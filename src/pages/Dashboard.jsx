@@ -10,8 +10,6 @@ import Button from '../components/ui/Button';
 import DataTable from '../components/ui/DataTable';
 import EmptyState from '../components/ui/EmptyState';
 import ErrorState from '../components/ui/ErrorState';
-import { Skeleton } from '../components/ui/Loading';
-import SimpleBarChart from '../components/charts/BarChartCard';
 import { useAuth } from '../context/AuthContext';
 import { useLookups } from '../context/LookupsContext';
 import Select from '../components/ui/Select';
@@ -167,17 +165,7 @@ export default function Dashboard() {
 
       <MyBatches code={target.code} own={!other} onChanged={reloadQuiet} />
 
-      <div className="mt-5 grid grid-cols-1 gap-5 xl:grid-cols-3">
-        <Card title="Activity mix this month" description="Hours by activity type" className="xl:col-span-2">
-          {loading || !data ? (
-            <Skeleton className="h-60 w-full" />
-          ) : data.byType.length === 0 ? (
-            <EmptyState title="No activity this month" />
-          ) : (
-            <SimpleBarChart data={[...data.byType].sort((a, b) => b.hours - a.hours)} layout="vertical" xKey="type" yKey="hours" xFormatter={(k) => ACTIVITY_LABEL[k]} height={Math.max(180, data.byType.length * 34)} />
-          )}
-        </Card>
-
+      <div className="mt-5 grid grid-cols-1 gap-5">
         <Card title={other ? `${other.name} this month` : 'Quick actions'}>
           {other ? (
             <dl className="space-y-2 text-[13px]">

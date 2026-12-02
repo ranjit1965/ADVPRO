@@ -219,6 +219,7 @@ def timesheet(month: str = Query(..., pattern=MONTH_RE), _: dict = Depends(staff
         for p in _staff():
             rows.setdefault(p["code"], {"code": p["code"], "name": p["name"], "days": {}})
     users = {u["code"]: u for u in db.users.find({"code": {"$in": list(rows)}}, {"_id": 0, "code": 1, "name": 1, "role": 1})}
+    rows = {c: r for c, r in rows.items() if users.get(c, {}).get("role") != "MANAGER"}  # v75: no Super Admin row
     for c, r in rows.items():
         r["name"] = users.get(c, {}).get("name", r["name"])
         r["role"] = users.get(c, {}).get("role", "")

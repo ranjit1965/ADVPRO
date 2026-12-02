@@ -161,7 +161,13 @@ def _claim_view(c: dict) -> dict:
 
 
 def notify_emails() -> list[str]:
-    return [e.strip() for e in (app_settings.incentive_notify_emails or "").split(",") if e.strip()]
+    """v75: every active Super Admin and MIS person (their official email, else personal email), plus INCENTIVE_NOTIFY_EMAILS."""
+    out = [e.strip() for e in (app_settings.incentive_notify_emails or "").split(",") if e.strip()]
+    for u in db.users.find({"role": {"$in": ["MANAGER", "MIS"]}, "active": {"$ne": False}}, {"_id": 0, "email": 1, "personalEmail": 1}):
+        e = (u.get("email") or u.get("personalEmail") or "").strip()
+        if e:
+            out.append(e)
+    return list(dict.fromkeys(out))
 
 
 @router.get("/ledger")
@@ -188,12 +194,12 @@ def claim(body: ClaimIn, me: dict = Depends(current_user)):
     mail = "sent"
     to = notify_emails()
     if not to:
-        mail = "not set (INCENTIVE_NOTIFY_EMAILS)"
+        mail = "no Super Admin / MIS email found"
     else:
         try:
             mailer.send_mail(to, f"Incentive claim: {me['name']} Rs {body.amount}",
-                             f"{me['name']} ({code}) claimed an incentive of Rs {body.amount}.\n\nEarned: {led['earned']}\nAlready claimed: {led['claimed']}\n\n"
-                             "Open the dashboard (MIS / Super Admin) and click Approved or Rejected.")
+                             f"Hello,\n\n{me['name']} ({code}) has claimed an incentive of Rs {body.amount}.\n\n"
+                             "Please open the Dashboard and click Approved or Rejected.\n\nRegards,\nDaily Entry Report")
         except Exception as exc:  # noqa: BLE001
             mail = f"failed: {exc}"
     return {**doc, "mail": mail}

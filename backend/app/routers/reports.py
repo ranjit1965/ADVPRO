@@ -231,7 +231,7 @@ def working_hours(month: str = MONTH, facultyCode: str | None = None, _: dict = 
     # Every employee (faculty, HR, admin, staff, manager) who is active or has entries this month.
     q = {"code": facultyCode} if facultyCode else {}
     out = []
-    for f in db.users.find(q).sort("name"):
+    for f in db.users.find({**q, "role": {"$ne": "MANAGER"}}).sort("name"):  # v75: the Super Admin enters no reports
         lst = fetch(build_query(facultyCode=f["code"], dateFrom=frm, dateTo=to))
         if not f.get("active", True) and not lst:
             continue

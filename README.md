@@ -1,4 +1,4 @@
-# Daily Entry Report
+# Daily Entry Report (v75)
 
 A modern React frontend for the Advpro **Faculty Daily Activity** application. It keeps the
 existing workflow (menu structure, the Faculty Daily Activity Entry screen with its nine
@@ -62,6 +62,178 @@ Other scripts:
 | `npm run dev` | Start the dev server with hot reload |
 | `npm run build` | Production build into `dist/` |
 | `npm run preview` | Serve the production build locally |
+
+## Current configuration and rules (v74)
+
+This section is the up-to-date summary. The version notes further down (v46 to v69) are the history of
+how each rule came about; where they differ from this section, this section wins.
+
+### How the application is put together
+
+| Part | Where | Notes |
+| --- | --- | --- |
+| Frontend | project root (`src/`), React + Vite | All data goes through `src/services/api.js`; build with `npm run build` (output `dist/`) |
+| Backend | `backend/app/` (FastAPI + PyMongo) | Start from `backend/`: `uvicorn app.main:app`; docs at `/docs` |
+| Database | MongoDB (`MONGODB_URI`, `MONGODB_DB`) | Collections are created on first use; `db/create_database.mongodb.js` creates them with indexes |
+| Hosting | Vercel (`vercel.json`) | One project, two services: `frontend` (Vite) and `backend` (`backend/`, entrypoint `app.main:app`); `/api/*` goes to the backend |
+| Master lists | `backend/app/masters.json` and `src/config/masters.json` | The two files must stay identical (fields and validation of External Faculty, Vendors and the other master screens) |
+| Dropdown lists | `backend/app/seed_data.json` and Master > Dropdown Values | Written to MongoDB on first start, then edited in the app |
+
+Backend settings (`backend/.env`, see `backend/.env.example` for every line):
+
+* `MONGODB_URI`, `MONGODB_DB`, `JWT_SECRET`, `JWT_EXPIRE_MINUTES`, `CORS_ORIGINS`.
+* Email: `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`, `SMTP_STARTTLS`, `OTP_EXPIRE_MINUTES`, `UTC_OFFSET_MINUTES` (330 for India).
+* `COURSE_REQUEST_EMAILS`, and `INCENTIVE_NOTIFY_EMAILS` (the two people who get an email when a faculty claims an incentive).
+* WhatsApp (Pinbot): `WA_API_BASE`, `WA_API_KEY`, `WA_PHONE_NUMBER_ID`, `WA_NOTIFY_NUMBERS`, and one `WA_*_TEMPLATE_NAME` / `_LANG` / `_PARAMS` trio for each message: course request, issue alert, missing entries (inactive), birthday and anniversary. `WA_*_TEMPLATE_NAME` must be the template **name** (for example `birthday_wish`), never its numeric ID. `PARAMS` lists what goes into `{{1}}`, `{{2}}` ... in order; a template with no variables needs none. If WhatsApp reports "(#132000) number of params", the code sends again with the number of variables the template expects. Leave a name empty to turn that message off.
+* Automatic jobs: `AUTO_INACTIVE_ENABLED`, `AUTO_INACTIVE_TIME`, `AUTO_INACTIVE_DAYS`, `AUTO_INACTIVE_WEEKLY_OFF` (6 = Sunday), `AUTO_INACTIVE_HOLIDAYS`, `AUTO_INACTIVE_START_DATE`, `CERT_FOLLOWUP_ENABLED`, `CERT_FOLLOWUP_TIME`, `CELEBRATION_REMINDER_DAYS`.
+
+Frontend `.env`: `VITE_API_BASE_URL=/api`, `VITE_API_PROXY_TARGET=http://localhost:8000`.
+
+Tests: the backend tests run on `mongomock`, for example
+`CERT_FOLLOWUP_ENABLED=false python test_v66.py backend`.
+
+### Roles and menus
+
+Roles: Faculty, Lab Support, MIS, Digital Marketing, Admin, Marketing, HR and the Super Admin (key `MANAGER`).
+Menus on the left follow that order. Roles and their menu access are edited in Master > Roles & Access (Super Admin).
+
+* **MIS menu**: HR Policy, Employees, External Faculty (Add, Monthly Report, External Certifications), Course and
+  Incentive (Incentive Amount, Faculty Referrals). Inactive Employees, Biometric, Dropdown Values and Attendance are
+  not in the MIS menu (Admin and HR keep them).
+* Only the Super Admin deletes records such as courses, batches, dropdown values and employees. MIS may also delete
+  incentive rows and external certifications; HR cannot delete incentive rows.
+
+### Daily Entry Submission (Attendance > Staff)
+
+* The sheet is filled automatically from the daily entries only; biometric files are not used here, except for `A`.
+  A day with an entry is **S**; a past working day without an entry is **#**.
+* An entry made on a Sunday or an official holiday counts as **S** (the entry wins over **H**). **H** shows only on a
+  holiday with no entry.
+* **A** comes from the biometric file (an `A` on a day with no entry). A day with only times in the biometric file
+  and no entry stays **#**.
+* Codes: S, #, P (permission), X (declared Leave), W (declared Week off), H (holiday), C (casual leave), E (earned
+  leave), A (absent), O (on duty at a college). S(L) was removed. `Add H` no longer asks for a confirmation.
+* **Print** page: choose the month and the **Roles**, then Print, **Excel** or **PDF**. Excel and PDF are landscape A4,
+  one page wide, as many pages down as needed ("Page 1 of N" in the footer; the code legend is in the footer).
+
+### Time Sheet (Attendance > Staff)
+
+* Only biometric data is used: letters A, O, H, C, E and # and the times. Each employee has four labelled rows
+  (Bio In, Entry In, Entry Out, Bio Out) before day 1.
+* A biometric `A` is also written to the Daily Entry Submission sheet. No biometric time and no letter: the cell stays
+  empty (a day with an entry shows S there, otherwise #).
+* A day **declared** by the employee on the entry form shows **W** (Week off) or **A** (Leave) in that date's cell when
+  there is no entry and no biometric letter.
+* Filter by **Roles** instead of employee name; Excel and PDF downloads follow the filter.
+
+### Declaring Leave or Week off (entry form)
+
+The Declare dropdown on the entry header saves **Leave** or **Week off** at once for that person and day (old
+"Absent" values are read as Leave). Declared days are skipped by the missing-entry check.
+
+### Week off balance (faculty dashboard and database)
+
+* Sunday is the default holiday; Monday to Saturday are working days.
+* **Every Sunday on which a faculty has an entry adds 1 week off.** (v72: the earlier rule that needed a full
+  Monday to Saturday week was removed.)
+* **Every day declared as Week off subtracts 1.** Available = Sundays worked - Week offs declared.
+  The figure is calculated in `backend/app/perks.py` (`week_off`) and shown as "Week off available" on the dashboard.
+* The big Week off card was removed from the dashboard; only the stat card remains. Week off is never reset.
+
+### Entry deadline and missing dates (v74)
+
+* The daily entry of a day can be completed until **12 midnight of the next day** (entries of Dec 2 can be finished
+  by the night of Dec 3). If a working day still has no entry, the login is made **Inactive on the morning of
+  Dec 4** (`backend/app/auto_inactive.py`, `GRACE_DAYS = 2`, `AUTO_INACTIVE_DAYS=1`; set that variable to 1 in
+  `.env` / Vercel if it was 3). WhatsApp / email notices are sent as before.
+* Sundays, holidays (Yearly Holidays / Add H) and days declared Leave / Week off are never counted as missing, on the
+  dashboard, in the Monthly Report or by the inactive job.
+* Faculty dashboard and **Monthly Report** show a notice listing the dates without an entry: "Not entered (deadline
+  passed)" and "Incomplete, enter by 12 midnight of ..." (`missing_days()` in `routers/reports.py`; fields
+  `missingInfo` of `/api/dashboard` and `/api/reports/monthly`). Today is never listed; yesterday is listed from the
+  next morning.
+
+### Screen sizes (v74)
+
+Phones (360px) to 4K / theatre screens. Tailwind breakpoints `3xl` (1920px) and `4xl` (2560px) were added in
+`src/index.css`; the root font size grows at 1920px (17.5px), 2560px (21px) and 3200px (26px), so every rem-based size
+scales up on big monitors and projectors, and the page width limit in `AppLayout.jsx` grows to 1900 / 2200px.
+
+### Mail, passwords and Super Admin (v75)
+
+* **Incentive claim mail**: when a faculty clicks Claim, a short mail goes to every active Super Admin and MIS person
+  (official email, else personal email in Employees), plus any `INCENTIVE_NOTIFY_EMAILS`.
+* **Passwords**: every password box (login, change password, Super Admin setting an employee's password, reset) has an
+  eye button: click to show, click again to hide (`components/ui/Input.jsx`).
+* **Super Admin** does not enter reports: not listed in the employee / faculty pickers, the Working Hrs report or the
+  Time Sheet, and has no entry menu.
+* The Activity mix card was removed from the faculty dashboard.
+
+### Faculty dashboard
+
+* Cards: Total batches taken, Students trained, Self learning, Faculty development, Week off available, My batches,
+  Incentive card (Earned, Claimed, Waiting, claim box) and "Students referred by you".
+* **Performance time** is not on the dashboard any more; it is only in the Monthly Report.
+  Performance = class + self learning + course preparation + faculty development (seminar, marketing and travelling
+  are not counted).
+* **Students referred by you**: the faculty enters name and phone. MIS verifies each one with the green tick; a
+  verified student is shown to the faculty for 1 hour and then disappears. HR, Admin and the Super Admin can
+  **Reset counts** (referred students, students trained, batches) from zero; a baseline is stored in
+  `counter_baselines`.
+* A birthday / wedding anniversary pop-up shows anywhere in the app for HR, Admin and the Super Admin
+  `CELEBRATION_REMINDER_DAYS` days ahead.
+
+### Incentive (MIS > Incentive)
+
+* **Incentive Amount** (MIS, HR, Admin, Super Admin): one row for each faculty / lab support person and month.
+  Fields: Faculty name, **Batch no** (optional), Month, **Total students**, **Total WoW Feedbacks**, No of referrals,
+  **Students Upgrade to Next certifications**, **Exam completion (within 45 days)**, and **Green Batch**.
+* Choosing a **Batch no** fills Total students from that batch (Master > Batch, `totalStudents`); MIS can still
+  change the number. Endpoint: `GET /api/incentives/batch-students?batchNo=`.
+* Each counted field is `count x Amount each`; for WoW the row reads
+  `Total WoW Feedbacks x Amount each + Extra amount = amount`. The old single "Amount" field was folded into
+  the WoW extra amount (the stored legacy `amount` still counts in the total).
+* **Green Batch** opens only when Total students = Exam completion (and is not 0); it then starts at the fixed Green
+  Batch value (set by MIS / Admin on the page, `settings` document `incentive`). Exam completion cannot be more than
+  Total students.
+* The form shows only **Total amount : value**. Main / Support faculty is no longer asked (old rows keep their value);
+  both get their own amounts from MIS.
+* **Total** = WoW lines + referrals x rate + next certifications x rate + exams x rate + legacy amount + Green Batch.
+  Saved totals are the faculty's **Earned** figure.
+* **Claims**: a faculty claims from the dashboard; MIS / Super Admin Approve or Reject (`incentive_claims`).
+  Available = Earned - approved - waiting. The claim history table was removed from the dashboard.
+* **Faculty Referrals** (MIS): lists the students referred; Verify (green tick) and Delete.
+
+### Monthly Report (Faculty > Monthly Report)
+
+Headline figures, day-by-day, by type, week and topic charts, daily and weekly summaries, calendar and activity
+log, with **Excel**, **PDF** and **Print**. The report has Performance time and its parts. The "Sessions" table
+(sessions per day) was removed in v71.
+
+### External Faculty (MIS, HR, Admin, Super Admin)
+
+* **Add External Faculty**: the fields in `masters.json`. Certification ID and Course name are no longer fields here.
+  Birthday / anniversary WhatsApp wishes are sent with "Send wishes" using their own templates.
+* **External Certifications** (collection `external_certifications`):
+  * Add: choose the faculty and enter **how many certifications** (1 to 20). That many boxes appear, each with
+    Certification ID, Certification Name, Certificate completed date and Expiry date (+ Status).
+  * Status logic: empty = Current until the expiry date passes, then Non-current; or set it by hand. Provider and
+    Notes were removed.
+  * The list is grouped by **faculty name** with an **Open** button that lists that faculty's certifications, each with
+    Edit and Delete (HR, MIS, Admin and Super Admin edit; MIS, Admin and Super Admin delete).
+* **External Faculty Monthly Report** shows the classes taken, with the faculty status; no Certification ID / Course.
+
+### Exports
+
+Excel (ExcelJS) and PDF (jsPDF + AutoTable) downloads share `src/utils/export.js` and `src/components/ui/ExportMenu.jsx`
+(Reports, Entry History, Master lists, Halfyearly, Monthly Report, Time Sheet). The Daily Entry Submission Print page
+has its own one-page-wide builder in `AttendancePrint.jsx`.
+
+### New collections since v59
+
+`external_certifications`, `incentives` (rows per month), `incentive_claims`, `referrals`, `counter_baselines`,
+`day_declarations` (Leave / Week off by date), `staff_attendance` (saved Daily Entry Submission marks), `holidays` (yearly holidays),
+`biometric_days` and `biometric_months` (uploaded biometric data), `external_faculty_bank` and `settings` documents (`incentive`, biometric and batch import maps).
 
 ## Screens
 

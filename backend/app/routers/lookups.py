@@ -154,7 +154,7 @@ def get_lookups(_: dict = Depends(current_user)):
     labels = {r["key"]: r["label"] for r in roles_list()}
     out["employees"] = sorted(
         ({**u, "active": u.get("active", True), "roleLabel": labels.get(u.get("role"), u.get("role"))}
-         for u in db.users.find({}, {"_id": 0, "userId": 1, "code": 1, "employeeId": 1, "name": 1, "role": 1, "active": 1, "joiningDate": 1})),
+         for u in db.users.find({"role": {"$ne": "MANAGER"}}, {"_id": 0, "userId": 1, "code": 1, "employeeId": 1, "name": 1, "role": 1, "active": 1, "joiningDate": 1})),  # v75: the Super Admin does not enter reports
         key=lambda u: (not u["active"], natural_key(u["name"])),
     )
     # Batch, asset, register-number and vendor dropdowns come from the Master collections.
