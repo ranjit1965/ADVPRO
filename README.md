@@ -186,10 +186,8 @@ scales up on big monitors and projectors, and the page width limit in `AppLayout
 ### Incentive (MIS > Incentive)
 
 * **Incentive Amount** (MIS, HR, Admin, Super Admin): one row for each faculty / lab support person and month.
-  Fields: Faculty name, **Batch no** (optional), Month, **Total students**, **Total WoW Feedbacks**, No of referrals,
+  Fields: Faculty name, Month, **Total students**, **Total WoW Feedbacks**, No of referrals,
   **Students Upgrade to Next certifications**, **Exam completion (within 45 days)**, and **Green Batch**.
-* Choosing a **Batch no** fills Total students from that batch (Master > Batch, `totalStudents`); MIS can still
-  change the number. Endpoint: `GET /api/incentives/batch-students?batchNo=`.
 * Each counted field is `count x Amount each`; for WoW the row reads
   `Total WoW Feedbacks x Amount each + Extra amount = amount`. The old single "Amount" field was folded into
   the WoW extra amount (the stored legacy `amount` still counts in the total).

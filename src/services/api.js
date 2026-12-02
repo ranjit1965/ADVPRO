@@ -417,9 +417,6 @@ export async function removePolicyPdf() {
 }
 
 /** v62: MIS › Incentive › Incentive Amount. */
-export async function getBatchStudents(batchNo) {
-  return request(`/incentives/batch-students?batchNo=${encodeURIComponent(batchNo)}`);
-}
 export async function getIncentives(month) {
   return request('/incentives', { params: { month } });
 }
