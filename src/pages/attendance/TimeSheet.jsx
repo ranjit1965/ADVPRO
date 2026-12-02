@@ -3,12 +3,14 @@ import { Printer } from 'lucide-react';
 import * as api from '../../services/api';
 import PageHeader from '../../components/ui/PageHeader';
 import Button from '../../components/ui/Button';
-import Input from '../../components/ui/Input';
+import Select from '../../components/ui/Select';
 import ErrorState from '../../components/ui/ErrorState';
 import EmptyState from '../../components/ui/EmptyState';
 import { useAsync } from '../../hooks/useAsync';
 import { MonthBar, SheetTable, holidaySet, monthTitle, thisMonth } from '../../components/attendance/AttendanceSheet';
 import StaffOnly from './StaffOnly';
+import ExportMenu from '../../components/ui/ExportMenu';
+import { exportTable } from '../../utils/export';
 
 const hm = (t) => {
   const [h, m] = t.split(':').map(Number);
@@ -31,9 +33,9 @@ export default function TimeSheet() {
 
 function TimeSheetPage() {
   const [month, setMonth] = useState(thisMonth());
-  const [search, setSearch] = useState('');
+  const [role, setRole] = useState('');
   const { data, loading, error, reload } = useAsync(() => api.getTimeSheet(month), [month]);
-  const employees = useMemo(() => (data?.employees || []).filter((p) => !search || p.name.toLowerCase().includes(search.toLowerCase())), [data, search]);
+  const employees = useMemo(() => (data?.employees || []).filter((p) => !role || p.role === role), [data, role]);
   const holidayDays = useMemo(() => holidaySet(data?.holidays), [data]);
   const byCode = useMemo(() => Object.fromEntries((data?.employees || []).map((p) => [p.code, p.days])), [data]);
   const totals = (code) => {
@@ -47,6 +49,20 @@ function TimeSheetPage() {
     ];
   };
 
+  // One line per employee and day: Bio In, Entry Start, Entry End, Bio Out (or the H / C / A / O letter).
+  const exportFile = (fmt) => {
+    const lines = employees.flatMap((p) => Object.entries(p.days).sort((a, b) => Number(a[0]) - Number(b[0])).map(([d, t]) => ({ p, d, t })));
+    return exportTable(fmt, `time-sheet-${month}`, [
+      { header: 'Employee', value: (x) => x.p.name },
+      { header: 'Role', value: (x) => x.p.role || '' },
+      { header: 'Date', value: (x) => `${String(x.d).padStart(2, '0')}/${month.slice(5)}/${month.slice(0, 4)}` },
+      { header: 'Bio In', value: (x) => x.t.mark || x.t.punchIn || '' },
+      { header: 'Entry Start', value: (x) => x.t.start || '' },
+      { header: 'Entry End', value: (x) => x.t.end || '' },
+      { header: 'Bio Out', value: (x) => x.t.mark || x.t.punchOut || '' },
+    ], lines, `Staff time sheet ${month}`);
+  };
+
   return (
     <>
       <div className="no-print">
@@ -57,8 +73,11 @@ function TimeSheetPage() {
         />
       </div>
       <MonthBar month={month} setMonth={setMonth}>
-        <Input label="Employee" className="w-56" placeholder="Search name" value={search} onChange={(e) => setSearch(e.target.value)} />
-        <Button className="ml-auto" icon={Printer} disabled={!employees.length} onClick={() => window.print()}>Print</Button>
+        <Select label="Roles" className="w-56" sort={false} placeholder="All roles" options={data?.roles || []} value={role} onChange={(e) => setRole(e.target.value)} />
+        <div className="ml-auto flex gap-2">
+          <ExportMenu onExport={exportFile} disabled={!employees.length} />
+          <Button icon={Printer} disabled={!employees.length} onClick={() => window.print()}>Print</Button>
+        </div>
       </MonthBar>
       {error ? (
         <ErrorState message={error} onRetry={reload} />

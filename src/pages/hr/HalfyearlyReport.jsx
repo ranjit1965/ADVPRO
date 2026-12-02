@@ -17,7 +17,8 @@ import { useToast } from '../../context/ToastContext';
 import { useConfirm } from '../../context/ConfirmContext';
 import { useAsync } from '../../hooks/useAsync';
 import { formatDate, personLabel } from '../../utils/format';
-import { downloadCsv } from '../../utils/export';
+import { exportTable } from '../../utils/export';
+import ExportMenu from '../../components/ui/ExportMenu';
 import { rowDates, sixMonthsEnd } from '../../utils/halfyearly';
 import ReportRows, { ReportHead, RESULTS } from '../../components/hr/CertificationRows';
 
@@ -165,11 +166,11 @@ export default function HalfyearlyReport() {
     return draft ? [{ ...draft, draft: true }, ...saved] : saved;
   }, [data, draft, editingId]);
 
-  const exportCsv = () => {
+  const exportFile = (fmt) => {
     const lines = (data || []).flatMap((r) =>
       Array.from({ length: Math.max(r.targets.length, r.deliveries.length, 1) }, (_, i) => ({ r, t: r.targets[i] || {}, d: r.deliveries[i] || {} })),
     );
-    downloadCsv('halfyearly-program-report.csv', [
+    return exportTable(fmt, 'halfyearly-program-report', [
       { header: 'Employee', value: (x) => `${x.r.employeeName} (${x.r.employeeCode})` },
       { header: 'Joining Date', value: (x) => (x.r.joiningDate ? formatDate(x.r.joiningDate) : '') },
       { header: 'Half-yearly', value: (x) => x.r.quarter || '' },
@@ -221,7 +222,7 @@ export default function HalfyearlyReport() {
         actions={
           <div className="flex flex-wrap gap-2">
             {isHr && <Button variant="secondary" icon={Send} onClick={() => navigate('/hr-report/certification-status')}>Mail to faculty</Button>}
-            <Button variant="secondary" icon={Download} disabled={!data?.length} onClick={exportCsv}>Export</Button>
+            <ExportMenu onExport={exportFile} disabled={!data?.length} />
           </div>
         }
       />

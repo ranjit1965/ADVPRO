@@ -23,7 +23,8 @@ import * as api from '../services/api';
 import { ACTIVITY_LABEL, ACTIVITY_TYPES, FACULTY_IN_OPTIONS, NON_PERFORMANCE_TYPES, facultyInLabel } from '../utils/constants';
 import { formatDate, formatDuration, formatTime, monthLabel, toISODate, personLabel } from '../utils/format';
 import { entrySummary } from '../utils/entry';
-import { downloadCsv } from '../utils/export';
+import { exportTable } from '../utils/export';
+import ExportMenu from '../components/ui/ExportMenu';
 import { cn } from '../utils/cn';
 import { canAccess, PEOPLE_VIEW_ROLES, roleLabel, WORKING_HOURS_ROLES } from '../utils/permissions';
 import { ShieldAlert } from 'lucide-react';
@@ -97,12 +98,13 @@ export default function Reports() {
     ? people.map((f) => ({ value: f.code, label: `${personLabel(f)}${f.role && f.role !== 'FACULTY' ? ` · ${f.role}` : ''}` }))
     : [{ value: user.code, label: `${personLabel(user)}` }];
 
-  const exportCsv = () => {
+  const exportFile = async (fmt) => {
     const d = state.data;
     if (!d) return;
-    const file = `${type}-report-${filters.month}.csv`;
+    const file = `${type}-report-${filters.month}`;
     if (type === 'monthly') {
-      downloadCsv(
+      await exportTable(
+        fmt,
         file,
         [
           { header: 'Date', value: (r) => formatDate(r.activityDate) },
@@ -115,9 +117,11 @@ export default function Reports() {
           { header: 'Section', value: (r) => (NON_PERFORMANCE_TYPES.includes(r.activityType) ? 'Others (not performance)' : 'Activity') },
         ],
         d.rows,
+        'Monthly report',
       );
     } else if (type === 'working-hours') {
-      downloadCsv(
+      await exportTable(
+        fmt,
         file,
         [
           { header: 'Employee', value: (r) => `${r.facultyName} (${r.facultyCode})` },
@@ -129,14 +133,15 @@ export default function Reports() {
           { header: 'College hrs', value: (r) => hrs(r.outstationMinutes) },
           { header: 'Corporate hrs', value: (r) => hrs(r.corporateMinutes) },
           { header: 'Work from home hrs', value: (r) => hrs(r.wfhMinutes) },
+          { header: 'Self learning hrs', value: (r) => hrs(r.selfLearningMinutes) },
           { header: 'Performance hrs', value: (r) => hrs(r.performanceMinutes) },
           { header: 'Others hrs', value: (r) => hrs(r.othersMinutes) },
           { header: 'Total hrs', value: (r) => hrs(r.totalMinutes) },
         ],
         d.rows,
+        'Monthly working hours',
       );
     }
-    toast.success('Report exported to CSV.');
   };
 
   return (
@@ -154,15 +159,13 @@ export default function Reports() {
               <Button variant="secondary" icon={FileSpreadsheet} onClick={downloadExcel} disabled={!state.data}>
                 Download Excel
               </Button>
-            </>
-          ) : (
-            <>
               <Button variant="secondary" icon={Printer} onClick={() => window.print()} disabled={!state.data}>
                 Print
               </Button>
-              <Button variant="secondary" icon={Download} onClick={exportCsv} disabled={!state.data}>
-                Export
-              </Button>
+            </>
+          ) : (
+            <>
+              <ExportMenu onExport={exportFile} print disabled={!state.data} />
             </>
           )
         }

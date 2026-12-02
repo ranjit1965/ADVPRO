@@ -461,6 +461,9 @@ export async function addReferral(body) {
 export async function verifyReferral(id, verified = true) {
   return request(`/incentives/referrals/${encodeURIComponent(id)}/verify`, { method: 'PUT', params: { verified } });
 }
+export async function deleteReferral(id) {
+  return request(`/incentives/referrals/${encodeURIComponent(id)}`, { method: 'DELETE' });
+}
 export async function resetCounters(code, keys) {
   return request('/incentives/reset', { method: 'POST', body: { code, keys } });
 }

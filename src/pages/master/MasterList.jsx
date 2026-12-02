@@ -26,7 +26,8 @@ import { useAsync } from '../../hooks/useAsync';
 import { masterByKey } from '../../config/masterMenu';
 import { lookupLabel, lookupOptions } from '../../components/master/lookupOptions';
 import { formatDate, formatDateTime, formatTime } from '../../utils/format';
-import { downloadCsv } from '../../utils/export';
+import { exportTable } from '../../utils/export';
+import ExportMenu from '../../components/ui/ExportMenu';
 import ExternalFacultyDetails from '../../components/master/ExternalFacultyDetails';
 
 const display = (f, v, lookups) => {
@@ -317,7 +318,7 @@ export default function MasterList() {
       setDeleting(false);
     }
   };
-  const exportCsv = () => downloadCsv(`${def.label.toLowerCase().replace(/\s+/g, '-')}.csv`, def.fields.map((f) => ({ header: f.label, value: (r) => display(f, r[f.key], lookups) })), rows);
+  const exportFile = (fmt) => exportTable(fmt, def.label.toLowerCase().replace(/\s+/g, '-'), def.fields.map((f) => ({ header: f.label, value: (r) => display(f, r[f.key], lookups) })), rows, def.label);
 
   const paged = rows.slice((page - 1) * pageSize, page * pageSize);
   const pageIds = paged.map((r) => r.id);
@@ -399,7 +400,7 @@ export default function MasterList() {
                 </Link>
               </>
             )}
-            <Button variant="secondary" icon={Download} onClick={exportCsv} disabled={!rows.length}>Export</Button>
+            <ExportMenu onExport={exportFile} disabled={!rows.length} />
             {canEdit && <Button icon={Plus} onClick={openNew}>Add {def.label}</Button>}
           </>
         }

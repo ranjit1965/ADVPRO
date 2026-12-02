@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import urllib.error
 import urllib.request
 
@@ -60,7 +61,7 @@ def send_template(to: str, params: list[str], template: str | None = None, lang:
         "template": {
             "name": template or settings.wa_template_name,
             "language": {"code": lang or settings.wa_template_lang or "en"},
-            "components": [{"type": "body", "parameters": [{"type": "text", "text": (p or "-")[:900]} for p in params]}],
+            **({"components": [{"type": "body", "parameters": [{"type": "text", "text": (p or "-")[:900]} for p in params]}]} if params else {}),
         },
     }
     req = urllib.request.Request(url, data=json.dumps(body).encode(), method="POST", headers={"Content-Type": "application/json", "apikey": settings.wa_api_key})
@@ -69,7 +70,13 @@ def send_template(to: str, params: list[str], template: str | None = None, lang:
             if res.status >= 300:
                 raise RuntimeError(f"HTTP {res.status}")
     except urllib.error.HTTPError as e:
-        raise RuntimeError(f"HTTP {e.code}: {e.read()[:300].decode(errors='replace')}") from e
+        text = e.read()[:600].decode(errors="replace")
+        # v67: the approved template has no {{1}} variables (or a different count) than the params sent
+        if e.code == 400 and "132000" in text and params:
+            m = re.search(r"expected number of params \((\d+)\)", text)
+            if m and int(m.group(1)) < len(params):
+                return send_template(to, params[: int(m.group(1))], template, lang)
+        raise RuntimeError(f"HTTP {e.code}: {text[:300]}") from e
 
 
 def notify(values: dict, extra_numbers: list[str] | None = None, template: str | None = None, spec: str | None = None, lang: str | None = None) -> dict:

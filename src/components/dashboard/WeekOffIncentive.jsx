@@ -1,13 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
-import { BadgeIndianRupee, CalendarOff, Check, CheckCircle2, GraduationCap, RotateCcw, UserPlus, Users } from 'lucide-react';
+import { BadgeIndianRupee, CalendarOff, Check, CheckCircle2, RotateCcw, UserPlus, Users } from 'lucide-react';
 import * as api from '../../services/api';
 import Card from '../ui/Card';
 import Button from '../ui/Button';
 import Input from '../ui/Input';
-import EmptyState from '../ui/EmptyState';
 import { useToast } from '../../context/ToastContext';
 import { useConfirm } from '../../context/ConfirmContext';
-import { formatDate } from '../../utils/format';
 
 export const CLAIM_STATUS_TONE = {
   Pending: 'bg-warning-50 text-warning-700',
@@ -45,7 +43,6 @@ function ClaimedPopup({ amount, onClose }) {
 export default function WeekOffIncentive({ code, own, data, loading, canReset, onChanged }) {
   const toast = useToast();
   const confirm = useConfirm();
-  const [ledger, setLedger] = useState(null);
   const [amount, setAmount] = useState('');
   const [busy, setBusy] = useState(false);
   const [popup, setPopup] = useState(null);
@@ -53,31 +50,21 @@ export default function WeekOffIncentive({ code, own, data, loading, canReset, o
   const [ref, setRef] = useState({ studentName: '', phone: '' });
   const [saving, setSaving] = useState(false);
 
-  const reloadAll = useCallback(() => {
-    api.getReferrals(own ? { mine: true } : { code }).then(setRefs).catch(() => setRefs([]));
-    onChanged?.();
-  }, [own, code, onChanged]);
+  const loadRefs = useCallback(() => api.getReferrals(own ? { mine: true } : { code }).then(setRefs).catch(() => setRefs([])), [own, code]);
   useEffect(() => {
     setRefs(null);
-    api.getReferrals(own ? { mine: true } : { code }).then(setRefs).catch(() => setRefs([]));
-  }, [own, code]);
+    loadRefs();
+    const t = setInterval(loadRefs, 60000); // a verified student drops off the list an hour after the verification
+    return () => clearInterval(t);
+  }, [loadRefs]);
 
   const led = data?.ledger;
   const counters = data?.counters;
   const wo = data?.weekOff;
-  const claims = ledger?.claims;
-  useEffect(() => {
-    setLedger(null);
-    fetchLedger();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [code, data?.ledger?.claimed, data?.ledger?.earned]);
-  function fetchLedger() {
-    api.getIncentiveLedger(code).then(setLedger).catch(() => setLedger({ claims: [] }));
-  }
+  const room = led?.available ?? 0;
 
   const claim = async () => {
     const n = Number(amount);
-    const room = led?.available ?? 0;
     if (!n || n <= 0) return toast.error('Enter the amount to claim.');
     if (n > room) return toast.error(`You can claim at most ${rupees(room)}.`);
     setBusy(true);
@@ -86,7 +73,6 @@ export default function WeekOffIncentive({ code, own, data, loading, canReset, o
       setAmount('');
       setPopup(n);
       if (r.mail && r.mail !== 'sent') toast.warning(`Claim saved. Email: ${r.mail}`);
-      fetchLedger();
       onChanged?.();
     } catch (e) {
       toast.error(e.message);
@@ -102,7 +88,7 @@ export default function WeekOffIncentive({ code, own, data, loading, canReset, o
       await api.addReferral({ studentName: ref.studentName.trim(), phone: ref.phone.replace(/[\s-]/g, '') });
       setRef({ studentName: '', phone: '' });
       toast.success('Saved. MIS will verify the student.');
-      reloadAll();
+      loadRefs();
     } catch (e) {
       toast.error(e.message);
     } finally {
@@ -120,96 +106,75 @@ export default function WeekOffIncentive({ code, own, data, loading, canReset, o
     }
   };
 
-  const stat = (label, value, note, tone) => (
-    <div className="rounded-lg border border-ink-200 px-3 py-2">
-      <p className="text-[11px] font-semibold tracking-wide text-ink-500 uppercase">{label}</p>
-      <p className={`text-xl font-bold tabular-nums ${tone || 'text-ink-900'}`}>{loading ? '…' : value}</p>
-      {note && <p className="text-[11px] text-ink-500">{note}</p>}
+  const row = (label, value, tone) => (
+    <div className="flex items-baseline justify-between gap-2 border-b border-ink-100 py-1.5 last:border-0">
+      <dt className="text-[12px] text-ink-500">{label}</dt>
+      <dd className={`text-[15px] font-bold tabular-nums ${tone || 'text-ink-900'}`}>{loading ? '…' : value}</dd>
     </div>
   );
+  const title = (Icon, text) => <span className="flex items-center gap-2 text-sm"><Icon className="size-4 text-brand-600" aria-hidden /> {text}</span>;
+  const cardCls = 'h-full';
 
   return (
     <>
-      <div className="mt-5 grid grid-cols-1 gap-5 xl:grid-cols-3">
-        <Card
-          className="xl:col-span-2"
-          title={<span className="flex items-center gap-2"><BadgeIndianRupee className="size-5 text-brand-600" aria-hidden /> Incentive</span>}
-          description="Earned is what MIS saved for you. Claim up to the earned amount; it moves to Claimed when MIS or the Super Admin approves."
-        >
-          <div className="mb-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {stat('Earned amount', rupees(led?.balance), 'Available with MIS entry', 'text-success-700')}
-            {stat('Waiting', rupees(led?.pending), 'Claimed, not approved yet')}
-            {stat('Claimed', rupees(led?.claimed), 'Approved so far')}
-            {stat('You can claim', rupees(led?.available), 'Earned minus waiting')}
-          </div>
+      <div className="mt-5 grid grid-cols-1 items-stretch gap-4 md:grid-cols-2 xl:grid-cols-4">
+        <Card className={cardCls} title={title(BadgeIndianRupee, 'Incentive')}>
+          <dl>
+            {row('Earned amount', rupees(led?.balance), 'text-success-700')}
+            {row('Claimed', rupees(led?.claimed))}
+            {row('Waiting for approval', rupees(led?.pending))}
+          </dl>
           {own && (
-            <div className="mb-4 flex flex-wrap items-end gap-3">
-              <Input label="Claim amount (₹)" className="w-52" inputMode="numeric" maxLength={8} placeholder="0" value={amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, ''))}
-                error={Number(amount) > (led?.available ?? 0) ? `More than ${rupees(led?.available)}` : undefined} />
-              <Button icon={Check} loading={busy} disabled={!amount || Number(amount) > (led?.available ?? 0)} onClick={claim} className="mb-0.5">Claim</Button>
+            <div className="mt-3 flex items-start gap-2">
+              <Input label="Claim amount (₹)" className="min-w-0 flex-1" inputMode="numeric" maxLength={8} placeholder="0" value={amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, ''))}
+                error={Number(amount) > room ? `Maximum ${rupees(room)}` : undefined} />
+              <Button icon={Check} loading={busy} disabled={!amount || Number(amount) > room} onClick={claim} className="mt-[26px]">Claim</Button>
             </div>
           )}
-          <div className="overflow-x-auto rounded-lg border border-ink-200">
-            <table className="w-full text-left text-[13px]">
-              <thead className="bg-ink-50 text-[11px] font-semibold tracking-wide text-ink-500 uppercase">
-                <tr><th className="px-3 py-2">Date</th><th className="px-3 py-2 text-right">Amount</th><th className="px-3 py-2">Status</th></tr>
-              </thead>
-              <tbody>
-                {!claims?.length ? (
-                  <tr><td colSpan={3}><EmptyState title="No claims yet" message="Your claims and their status show here." /></td></tr>
-                ) : claims.map((c) => (
-                  <tr key={c.id} className="border-t border-ink-100">
-                    <td className="px-3 py-2">{formatDate(c.requestedAt?.slice(0, 10))}</td>
-                    <td className="px-3 py-2 text-right font-medium tabular-nums">{rupees(c.amount)}</td>
-                    <td className="px-3 py-2"><span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${CLAIM_STATUS_TONE[c.status]}`}>{c.status}</span></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
         </Card>
 
-        <div className="flex flex-col gap-5">
-          <Card title={<span className="flex items-center gap-2"><CalendarOff className="size-5 text-brand-600" aria-hidden /> Week off</span>} description="A full week of entries (Mon to Sat and the Sunday) adds 1. Each declared week off takes 1 away.">
-            <div className="grid grid-cols-2 gap-3">
-              {stat('Your available week off', wo ? wo.available : '…', `Earned ${wo?.earned ?? 0} · taken ${wo?.taken ?? 0}`, 'text-brand-700')}
-              {stat('Leave declared', wo ? wo.leaves : '…', 'Declared as Leave')}
-            </div>
-          </Card>
-          <Card
-            title={<span className="flex items-center gap-2"><Users className="size-5 text-brand-600" aria-hidden /> Students</span>}
-            actions={canReset && <Button size="sm" variant="secondary" icon={RotateCcw} onClick={reset}>Reset counts</Button>}
-          >
-            <div className="grid grid-cols-2 gap-3">
-              {stat('Referred students', counters?.referred ?? 0, 'Verified by MIS')}
-              {stat('Students trained', counters?.students ?? 0, `College ${counters?.collegeStudents ?? 0} · Center ${counters?.centerStudents ?? 0}`)}
-            </div>
-            <p className="mt-2 flex items-center gap-1 text-[11px] text-ink-500"><GraduationCap className="size-3.5" aria-hidden /> From the Total Students of your batches.</p>
-          </Card>
-        </div>
-      </div>
+        <Card className={cardCls} title={title(CalendarOff, 'Week off')}>
+          <dl>
+            {row('Your available week off', wo ? wo.available : '…', 'text-brand-700')}
+            {row('Earned', wo ? wo.earned : '…')}
+            {row('Taken', wo ? wo.taken : '…')}
+            {row('Leave declared', wo ? wo.leaves : '…')}
+          </dl>
+        </Card>
 
-      <Card className="mt-5" title={<span className="flex items-center gap-2"><UserPlus className="size-5 text-brand-600" aria-hidden /> Students referred by you</span>} description="Add the name and phone of each student you referred. MIS verifies them, then they count above.">
-        {own && (
-          <div className="mb-4 flex flex-wrap items-end gap-3">
-            <Input label="Student name" className="w-64" maxLength={100} value={ref.studentName} onChange={(e) => setRef({ ...ref, studentName: e.target.value })} />
-            <Input label="Student phone no" className="w-52" inputMode="tel" maxLength={15} value={ref.phone} onChange={(e) => setRef({ ...ref, phone: e.target.value.replace(/[^\d+]/g, '') })} />
-            <Button icon={Check} loading={saving} onClick={saveRef} className="mb-0.5">Save</Button>
-          </div>
-        )}
-        {!refs?.length ? (
-          <p className="text-[13px] text-ink-500">{refs ? 'No referred students yet.' : 'Loading…'}</p>
-        ) : (
-          <ul className="divide-y divide-ink-100 rounded-lg border border-ink-200 text-[13px]">
-            {refs.map((r) => (
-              <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
-                <span><b className="text-ink-900">{r.studentName}</b> <span className="text-ink-500">· {r.phone}</span></span>
-                <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${r.verified ? 'bg-success-50 text-success-700' : 'bg-ink-100 text-ink-600'}`}>{r.verified ? 'Verified' : 'Waiting for MIS'}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Card>
+        <Card className={cardCls} title={title(UserPlus, 'Students referred by you')}>
+          {own && (
+            <div className="mb-3 grid grid-cols-1 gap-2">
+              <Input label="Student name" maxLength={100} value={ref.studentName} onChange={(e) => setRef({ ...ref, studentName: e.target.value })} />
+              <div className="flex items-end gap-2">
+                <Input label="Student phone no" className="min-w-0 flex-1" inputMode="tel" maxLength={15} value={ref.phone} onChange={(e) => setRef({ ...ref, phone: e.target.value.replace(/[^\d+]/g, '') })} />
+                <Button icon={Check} loading={saving} onClick={saveRef} className="mb-5">Save</Button>
+              </div>
+            </div>
+          )}
+          {!refs?.length ? (
+            <p className="text-[12px] text-ink-500">{refs ? 'No students to show.' : 'Loading…'}</p>
+          ) : (
+            <ul className="max-h-32 divide-y divide-ink-100 overflow-y-auto rounded-lg border border-ink-200 text-[12px]">
+              {refs.map((r) => (
+                <li key={r.id} className="flex items-center justify-between gap-2 px-2 py-1.5">
+                  <span className="min-w-0 truncate"><b className="text-ink-900">{r.studentName}</b> <span className="text-ink-500">{r.phone}</span></span>
+                  <span className={`shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${r.verified ? 'bg-success-50 text-success-700' : 'bg-ink-100 text-ink-600'}`}>{r.verified ? 'Verified' : 'Waiting'}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+
+        <Card className={cardCls} title={title(Users, 'Students')} actions={canReset && <Button size="sm" variant="secondary" icon={RotateCcw} onClick={reset}>Reset</Button>}>
+          <dl>
+            {row('Referred students (verified)', counters?.referred ?? 0)}
+            {row('Students trained', counters?.students ?? 0)}
+            {row('College', counters?.collegeStudents ?? 0)}
+            {row('Center', counters?.centerStudents ?? 0)}
+          </dl>
+        </Card>
+      </div>
       {popup != null && <ClaimedPopup amount={popup} onClose={() => setPopup(null)} />}
     </>
   );

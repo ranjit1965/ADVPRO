@@ -34,10 +34,10 @@ const KINDS = ['Main', 'Support'];
 const thisMonth = () => new Date().toISOString().slice(0, 7);
 const rupees = (n) => `₹${Number(n || 0).toLocaleString('en-IN')}`;
 const greenOpen = (f) => Number(f.students) > 0 && Number(f.students) === Number(f.examBefore45);
-const blank = (month) => ({ month, facultyCode: '', kind: 'Main', students: '', wowFeedbacks: '', referrals: '', nextCertifications: '', examBefore45: '', rateWow: '', rateReferrals: '', rateNext: '', rateExam: '', amount: '', greenBatch: '' });
+const blank = (month) => ({ month, facultyCode: '', kind: 'Main', students: '', wowFeedbacks: '', referrals: '', nextCertifications: '', examBefore45: '', rateWow: '', rateReferrals: '', rateNext: '', rateExam: '', wowExtra: '', greenBatch: '' });
 const n = (v) => (v === '' || v == null ? 0 : Number(v));
-const lineOf = (f, k) => n(f[k]) * n(f[RATE_OF[k]]);
-const totalOf = (f) => Object.keys(RATE_OF).reduce((s, k) => s + lineOf(f, k), 0) + n(f.amount) + (greenOpen(f) ? n(f.greenBatch) : 0);
+const lineOf = (f, k) => n(f[k]) * n(f[RATE_OF[k]]) + (k === 'wowFeedbacks' ? n(f.wowExtra) : 0);
+const totalOf = (f) => Object.keys(RATE_OF).reduce((s, k) => s + lineOf(f, k), 0) + (greenOpen(f) ? n(f.greenBatch) : 0);
 
 /**
  * MIS › Incentive › Incentive Amount (v62): one row a month for each faculty / lab support person with No of
@@ -88,7 +88,7 @@ export default function IncentiveAmount() {
     if (Object.keys(e).length) return;
     setSaving(true);
     try {
-      const body = { month: form.month, facultyCode: form.facultyCode, amount: num(form.amount), greenBatch: greenOpen(form) ? num(form.greenBatch) : 0 };
+      const body = { month: form.month, facultyCode: form.facultyCode, amount: 0, wowExtra: num(form.wowExtra), greenBatch: greenOpen(form) ? num(form.greenBatch) : 0 };
       body.kind = form.kind || 'Main';
       [...NUMBER_FIELDS.map(([k]) => k), ...RATE_KEYS].forEach((k) => (body[k] = num(form[k])));
       await api.saveIncentive(form.id, body);
@@ -123,7 +123,7 @@ export default function IncentiveAmount() {
   };
   const open = (r) => {
     setErrors({});
-    setForm(r ? { ...r, kind: r.kind || 'Main', ...Object.fromEntries([...NUMBER_FIELDS.map(([k]) => k), ...RATE_KEYS, 'amount', 'greenBatch'].map((k) => [k, String(r[k] ?? '')])) } : blank(month));
+    setForm(r ? { ...r, kind: r.kind || 'Main', wowExtra: String((r.wowExtra || 0) + (r.amount || 0) || ''), ...Object.fromEntries([...NUMBER_FIELDS.map(([k]) => k), ...RATE_KEYS, 'greenBatch'].map((k) => [k, String(r[k] ?? '')])) } : blank(month));
   };
 
   const rows = data || [];
@@ -159,7 +159,6 @@ export default function IncentiveAmount() {
                   <th className="px-3 py-2.5">Faculty name</th>
                   <th className="px-3 py-2.5">Type</th>
                   {NUMBER_FIELDS.map(([k, l]) => <th key={k} className="px-3 py-2.5 text-right">{l}</th>)}
-                  <th className="px-3 py-2.5 text-right">Amount</th>
                   <th className="px-3 py-2.5 text-right">Green Batch</th>
                   <th className="px-3 py-2.5 text-right">Total</th>
                   <th className="px-3 py-2.5 text-right">Edit / Delete</th>
@@ -173,10 +172,9 @@ export default function IncentiveAmount() {
                     {NUMBER_FIELDS.map(([k]) => (
                       <td key={k} className="px-3 py-2 text-right tabular-nums">
                         {r[k] ?? 0}
-                        {RATE_OF[k] && <div className="text-[11px] text-ink-500">× {rupees(r[RATE_OF[k]])} = {rupees((r[k] || 0) * (r[RATE_OF[k]] || 0))}</div>}
+                        {RATE_OF[k] && <div className="text-[11px] text-ink-500">× {rupees(r[RATE_OF[k]])}{k === 'wowFeedbacks' && r.wowExtra ? ` + ${rupees(r.wowExtra)}` : ''} = {rupees(r.lines?.[{ wowFeedbacks: 'wow', referrals: 'referrals', nextCertifications: 'next', examBefore45: 'exam' }[k]])}</div>}
                       </td>
                     ))}
-                    <td className="px-3 py-2 text-right tabular-nums">{rupees(r.amount)}</td>
                     <td className="px-3 py-2 text-right tabular-nums">{r.greenOpen ? <span className="font-medium text-success-700">{rupees(r.greenBatch)}</span> : <span className="text-ink-400">–</span>}</td>
                     <td className="px-3 py-2 text-right font-semibold tabular-nums">{rupees(r.total)}</td>
                     <td className="px-3 py-2">
@@ -207,12 +205,14 @@ export default function IncentiveAmount() {
                   <span className="pt-8 text-ink-500">×</span>
                   <Input label="Amount each (₹)" inputMode="numeric" maxLength={7} placeholder="0" value={form[RATE_OF[k]]} onChange={(e) => set(RATE_OF[k], e.target.value.replace(/\D/g, ''))} />
                   <p className="min-w-24 pt-8 text-right text-[13px] font-semibold text-ink-900 tabular-nums">= {rupees(lineOf(form, k))}</p>
+                  {k === 'wowFeedbacks' && (
+                    <Input label="Extra amount (₹)" className="col-span-4 max-w-xs" inputMode="numeric" maxLength={8} placeholder="0" value={form.wowExtra} onChange={(e) => set('wowExtra', e.target.value.replace(/\D/g, ''))} hint="Added to the wow feedback amount, e.g. 10 of 20 students gave wow" />
+                  )}
                 </div>
               ) : (
                 <Input key={k} label={l} inputMode="numeric" maxLength={6} placeholder="0" value={form[k]} error={errors[k]} onChange={(e) => set(k, e.target.value.replace(/\D/g, ''))} />
               )
             ))}
-            <Input label="Amount (₹)" inputMode="numeric" maxLength={8} placeholder="0" value={form.amount} onChange={(e) => set('amount', e.target.value.replace(/\D/g, ''))} hint="Can be changed at any time" />
             <div>
               <Input
                 label={<span className="inline-flex items-center gap-1"><Leaf className="size-3.5 text-success-600" aria-hidden /> Green Batch (₹)</span>}

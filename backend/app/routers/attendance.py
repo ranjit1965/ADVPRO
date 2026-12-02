@@ -3,12 +3,12 @@
 v54: the sheet fills itself ("auto" marks), a manual mark saved by HR / Admin always wins:
   1. H on a date added with "Add H" (holidays for everyone, `holidays`),
   2. H or C written in the day cell of the biometric time in / time out file (`biometric_days.mark`),
-  3. S when the employee has daily entries that day (S(L) when the biometric Time In is after the first
+  3. S when the employee has daily entries that day (v67: no late mark any more; it was S(L) when the biometric Time In was after the first
      entry's start time),
   4. # when the biometric file has a Time In that day but there is no daily entry.
 
 * Attendance Entry: HR, Admin and the Super Admin mark each employee for each day of a month with one code
-  (S, S(L), #, P, X, W, H), typed with one key or picked from a dropdown, like the old software's sheet.
+  (S, #, P, X, W, H, C, E, A, O), typed with one key or picked from a dropdown, like the old software's sheet.
   Stored in `staff_attendance`, one document per employee per month: {code, name, month, days: {"1": "S"}}.
 * Print: the same sheet, read-only, for printing.
 * Time Sheet: for each employee and day, the start time of the first daily entry and the end time of the last
@@ -42,19 +42,19 @@ col = db.db.staff_attendance
 # code, meaning, key typed in the sheet
 CODES = [
     {"code": "S", "label": "Report Submitted", "key": "S"},
-    {"code": "S(L)", "label": "Report Submitted, Late to office", "key": "L"},
     {"code": "#", "label": "Report Not Submitted", "key": "N"},
     {"code": "P", "label": "Permission Taken", "key": "P"},
     {"code": "X", "label": "Leave", "key": "X"},
     {"code": "W", "label": "Week off", "key": "W"},
     {"code": "H", "label": "Official Holiday", "key": "H"},
-    {"code": "C", "label": "C (from the biometric file)", "key": "C"},
+    {"code": "C", "label": "Casual Leave (from the biometric file)", "key": "C"},
+    {"code": "E", "label": "Earned Leave (from the biometric file)", "key": "E"},
     {"code": "A", "label": "Absent (from the biometric file)", "key": "A"},
     {"code": "O", "label": "On Duty, at a college (from the biometric file)", "key": "O"},
 ]
 VALID = {c["code"] for c in CODES}
 # v59: what a letter in the biometric file's day cell shows in Daily Entry Submission
-BIO_MARKS = {"C": "X", "E": "X", "A": "A", "O": "O", "H": "H", "W": "W"}  # v66: A and O show as they are
+BIO_MARKS = {"C": "C", "E": "E", "A": "A", "O": "O", "H": "H", "W": "W"}  # v67: every letter shows as it is (C casual, E earned leave)
 DECLARE_MARKS = {"Week off": "W", "Leave": "X", "Absent": "X"}  # v60: the Declare dropdown of the daily entry
 
 
@@ -96,10 +96,10 @@ def auto_marks(month: str, today: date | None = None) -> dict[str, dict[str, str
             if day >= today or day.weekday() == 6 or (since and iso < since) or (p["code"], iso) in first_start:
                 continue
             out.setdefault(p["code"], {})[str(d)] = "#"
-    # 2. S / S(L) from the daily entries (S(L) when the biometric Time In is after the first entry's start)
+    # 2. S from the daily entries (v67: no S(L))
     for (code, d8), start in first_start.items():
         t_in = (bio.get((code, d8)) or {}).get("timeIn")
-        out.setdefault(code, {})[str(int(d8[8:]))] = "S(L)" if t_in and start != "99:99" and t_in > start else "S"
+        out.setdefault(code, {})[str(int(d8[8:]))] = "S"
     # 3. the letter of the biometric file: C / E / A -> X, H -> H, W -> W
     for (code, d8), b in bio.items():
         if b.get("mark") in BIO_MARKS:

@@ -111,5 +111,5 @@ def incentive_ledger(code: str) -> dict:
 
 def total_of(r: dict) -> int:
     g = lambda k: int(r.get(k) or 0)  # noqa: E731
-    return (g("wowFeedbacks") * g("rateWow") + g("referrals") * g("rateReferrals") + g("nextCertifications") * g("rateNext")
+    return (g("wowFeedbacks") * g("rateWow") + g("wowExtra") + g("referrals") * g("rateReferrals") + g("nextCertifications") * g("rateNext")
             + g("examBefore45") * g("rateExam") + g("amount") + g("greenBatch"))

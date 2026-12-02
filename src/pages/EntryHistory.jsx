@@ -21,7 +21,8 @@ import * as api from '../services/api';
 import { ACTIVITY_LABEL, facultyInLabel } from '../utils/constants';
 import { formatDate, formatDuration, formatTime } from '../utils/format';
 import { entrySummary } from '../utils/entry';
-import { downloadCsv } from '../utils/export';
+import { exportTable } from '../utils/export';
+import ExportMenu from '../components/ui/ExportMenu';
 
 const EMPTY_FILTERS = { q: '', dateFrom: '', dateTo: '', activityType: '', facultyCode: '', facultyIn: '' };
 
@@ -73,10 +74,11 @@ export default function EntryHistory() {
     }
   };
 
-  const exportCsv = async () => {
+  const exportFile = async (fmt) => {
     const { items } = await api.getDailyEntries({ ...query, page: 1, pageSize: 0 });
-    downloadCsv(
-      `daily-entries-${new Date().toISOString().slice(0, 10)}.csv`,
+    await exportTable(
+      fmt,
+      `daily-entries-${new Date().toISOString().slice(0, 10)}`,
       [
         { header: 'Date', value: (r) => formatDate(r.activityDate) },
         { header: 'Faculty', value: (r) => `${r.facultyName} (${r.facultyCode})` },
@@ -88,8 +90,8 @@ export default function EntryHistory() {
         { header: 'Details', value: (r) => entrySummary(r) },
       ],
       items,
+      'Daily entries',
     );
-    toast.success(`Exported ${items.length} entries to CSV.`);
   };
 
   const columns = [
@@ -148,9 +150,7 @@ export default function EntryHistory() {
         description="All daily activity entries. Search, filter and open any entry."
         actions={
           <>
-            <Button variant="secondary" icon={Download} onClick={exportCsv} disabled={!data?.total}>
-              Export CSV
-            </Button>
+            <ExportMenu onExport={exportFile} disabled={!data?.total} />
             {makesEntries(user) && (
               <Button icon={FilePlus2} onClick={() => navigate('/faculty/daily-activity/entry')}>
                 New entry

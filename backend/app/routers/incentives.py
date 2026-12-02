@@ -6,7 +6,7 @@ Amount, and Green Batch. Green Batch opens only when No of students == Exam comp
 not 0); it starts at the fixed Green Batch value (settings `incentive.greenBatchValue`). Otherwise only the
 Amount can be changed. Stored in `incentives` ({id "INC-0001", month, facultyCode, ...}).
 """
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -45,6 +45,7 @@ class IncentiveIn(BaseModel):
     kind: Literal["Main", "Support"] = "Main"
     wowFeedbacks: int = Field(default=0, ge=0, le=100000)
     rateWow: int = Field(default=0, ge=0, le=1_000_000)
+    wowExtra: int = Field(default=0, ge=0, le=10_000_000)  # v67: extra amount added to the wow feedback amount
     rateReferrals: int = Field(default=0, ge=0, le=1_000_000)
     rateNext: int = Field(default=0, ge=0, le=1_000_000)
     rateExam: int = Field(default=0, ge=0, le=1_000_000)
@@ -72,7 +73,7 @@ def view(r: dict) -> dict:
     r["greenOpen"] = green_open(r)
     r.setdefault("kind", "Main")
     r["lines"] = {
-        "wow": (r.get("wowFeedbacks") or 0) * (r.get("rateWow") or 0),
+        "wow": (r.get("wowFeedbacks") or 0) * (r.get("rateWow") or 0) + (r.get("wowExtra") or 0),
         "referrals": (r.get("referrals") or 0) * (r.get("rateReferrals") or 0),
         "next": (r.get("nextCertifications") or 0) * (r.get("rateNext") or 0),
         "exam": (r.get("examBefore45") or 0) * (r.get("rateExam") or 0),
@@ -218,11 +219,17 @@ class ReferralIn(BaseModel):
 def list_referrals(code: str | None = None, mine: bool = False, me: dict = Depends(current_user)):
     """The faculty sees own referred students; MIS, HR, Admin and Super Admin see all (or one person's)."""
     q: dict = {}
-    if mine or me["role"] not in VIEW_ALL:
+    own = mine or me["role"] not in VIEW_ALL
+    if own:
         q["facultyCode"] = me["code"]
     elif code:
         q["facultyCode"] = code
-    return [_claim_view(r) for r in referrals.find(q).sort("createdAt", -1).limit(500)]
+    rows = [_claim_view(r) for r in referrals.find(q).sort("createdAt", -1).limit(500)]
+    if code and not own and not mine or own:
+        # v67: on a faculty dashboard a verified student shows for 1 hour after the verification, then the record goes
+        cut = (datetime.now(timezone.utc) - timedelta(hours=1)).isoformat()
+        rows = [r for r in rows if not r.get("verified") or (r.get("verifiedAt") or "") >= cut]
+    return rows
 
 
 @router.post("/referrals", status_code=201)
@@ -240,6 +247,13 @@ def verify_referral(rid: str, verified: bool = True, me: dict = Depends(claim_ro
         raise HTTPException(404, "Referral not found")
     referrals.update_one({"id": rid}, {"$set": {"verified": verified, "verifiedBy": me["name"] if verified else None, "verifiedAt": now() if verified else None}})
     return _claim_view(referrals.find_one({"id": rid}))
+
+
+@router.delete("/referrals/{rid}")
+def delete_referral(rid: str, _: dict = Depends(claim_roles)):
+    if not referrals.delete_one({"id": rid}).deleted_count:
+        raise HTTPException(404, "Referral not found")
+    return True
 
 
 class ResetIn(BaseModel):

@@ -23,7 +23,7 @@ function PrintPage() {
   const { data, loading, error, reload } = useAsync(() => api.getStaffAttendance(month), [month]);
   const days = Array.from({ length: data?.days || 0 }, (_, i) => i + 1);
   const count = (code, mark) => days.filter((d) => effectiveMark(data.marks, data.auto, code, d) === mark).length;
-  const shown = (data?.codes || []).filter((c) => ['S', 'S(L)', '#', 'P', 'X', 'H', 'C'].includes(c.code));
+  const shown = (data?.codes || []).filter((c) => ['S', '#', 'P', 'X', 'H', 'C', 'E', 'A', 'O', 'W'].includes(c.code));
 
   return (
     <>

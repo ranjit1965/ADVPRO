@@ -85,21 +85,44 @@ export default function MonthlyReportView({ report, faculty, courses, biometric 
         </div>
       </header>
 
-      <div className="grid grid-cols-2 gap-2 md:grid-cols-4 xl:grid-cols-5">
+      <div className="grid grid-cols-2 gap-2 md:grid-cols-4 xl:grid-cols-6">
         <Kpi label="Total batches taken" value={report.batchStats?.batches ?? '-'} sub="Batches running in this month" color="#8b5cf6" />
         <Kpi label="Total students trained" value={report.batchStats?.students ?? '-'} sub="Total Students of those batches" color="#8b5cf6" />
-        <Kpi label="Self learning / sharing" value={hm(kpi.selfLearning)} sub={`${pct(kpi.total ? kpi.selfLearning / kpi.total : 0)} of logged time`} color="#2b78d6" />
-      </div>
-
-      <div className="grid grid-cols-2 gap-2 md:grid-cols-4 xl:grid-cols-7">
+        <Kpi label="Total sessions" value={kpi.entries} sub="Entries made in the month" color={NAVY} />
         <Kpi label="Working days" value={kpi.workingDays} sub={`of ${kpi.calendarDays} calendar days`} color={NAVY} />
         <Kpi label="Average day" value={hm(kpi.averageDay)} sub="per working day" color={NAVY} />
         <Kpi label="Longest day" value={kpi.longest ? hm(kpi.longest.minutes) : '-'} sub={kpi.longest ? `${kpi.longest.dayName} ${kpi.longest.day}` : ''} color={NAVY} />
-        <Kpi label="Performance time" value={hm(kpi.performance)} sub={`${pct(kpi.total ? kpi.performance / kpi.total : 0)}: class + self learning + preparation + development`} color="#1f9d55" />
+        <Kpi label="Performance time" value={hm(kpi.performance)} sub={`${pct(kpi.total ? kpi.performance / kpi.total : 0)} of logged time`} color="#1f9d55" />
         <Kpi label="Class and seminar" value={hm(kpi.classSeminar)} sub={`${pct(kpi.total ? kpi.classSeminar / kpi.total : 0)} of logged time`} color="#2b78d6" />
         <Kpi label="Preparation / learning" value={hm(kpi.preparation)} sub={`${pct(kpi.total ? kpi.preparation / kpi.total : 0)} of logged time`} color="#e9a20a" />
+        <Kpi label="Self learning / sharing" value={hm(kpi.selfLearning)} sub={`${pct(kpi.total ? kpi.selfLearning / kpi.total : 0)} of logged time`} color="#2b78d6" />
+        <Kpi label="Faculty development" value={hm(kpi.facultyDevelopment)} sub={`${pct(kpi.total ? kpi.facultyDevelopment / kpi.total : 0)} of logged time`} color="#0ea5a4" />
         <Kpi label="Others" value={hm(kpi.others)} sub={`${pct(kpi.total ? kpi.others / kpi.total : 0)}, counted separately`} color="#8a93a6" />
       </div>
+      <p className="-mt-5 text-[11px] text-ink-500 italic">Performance time = class + self learning + course preparation + faculty development.</p>
+
+      <Section title="Sessions" note="The entries made each day of the month, and the total.">
+        <div className="overflow-x-auto">
+          <table className="w-full border-collapse text-[12px]">
+            <thead style={{ background: HEAD }}>
+              <tr><Th className="text-left">Date</Th><Th className="text-left">Day</Th><Th className="text-right">Sessions (entries)</Th><Th className="text-right">Hours</Th></tr>
+            </thead>
+            <tbody>
+              {days.filter((d) => d.entries.length).map((d) => (
+                <tr key={d.date} className="border-t border-ink-100">
+                  <Td className="text-left">{dateLabel(d.date)}</Td>
+                  <Td className="text-left">{d.dayName}</Td>
+                  <Td className="text-right font-semibold">{d.entries.length}</Td>
+                  <Td className="text-right">{hm(d.minutes)}</Td>
+                </tr>
+              ))}
+            </tbody>
+            <tfoot style={{ background: FOOT }}>
+              <tr className="border-t-2 border-ink-300 font-bold"><Td className="text-left" >Total</Td><Td />{' '}<Td className="text-right">{kpi.entries}</Td><Td className="text-right">{hm(kpi.total)}</Td></tr>
+            </tfoot>
+          </table>
+        </div>
+      </Section>
 
       <Section no="1" title="Day by day" note="Each column is one calendar day, stacked by activity type, with the day's total above it. Days without a column had nothing logged.">
         <ChartBox title="Working hours per day" height={320}>

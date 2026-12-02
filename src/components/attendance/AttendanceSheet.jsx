@@ -13,7 +13,9 @@ const WD = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
 /** Colours of the codes on screen and in print. */
 export const CODE_TONE = {
   S: 'text-ink-900',
-  'S(L)': 'text-amber-700',
+  E: 'text-brand-700',
+  A: 'text-danger-700',
+  O: 'text-info-700',
   '#': 'text-danger-700',
   P: 'text-brand-700',
   X: 'text-danger-700',
@@ -38,7 +40,7 @@ export function MonthBar({ month, setMonth, children }) {
   );
 }
 
-/** "S - Report Submitted / S(L) - ... " legend line. */
+/** "S - Report Submitted / # - ... " legend line. */
 export function Legend({ codes }) {
   return (
     <p className="text-[11px] text-ink-600">
@@ -55,7 +57,7 @@ export function Legend({ codes }) {
 
 /**
  * The monthly sheet: EMPLOYEE NAME and the days 1 … 31 as headings, a row per employee.
- * `editable`: each cell is a dropdown; typing a code's key (S, L, N, P, X, W, H) fills it and moves to the next
+ * `editable`: each cell is a dropdown; typing a code's key (S, N, P, X, W, H, C, E, A, O) fills it and moves to the next
  * day, Backspace / Delete / Space clears it, the arrow keys move between cells.
  * `cell(code, day)` renders a read-only cell (Print and Time Sheet).
  * `auto`: the automatic marks, shown (lighter, italic) where nothing was saved by hand.

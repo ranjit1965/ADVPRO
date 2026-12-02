@@ -1,6 +1,6 @@
 import { effectiveMark, monthTitle } from '../components/attendance/AttendanceSheet';
 
-const FILL = { S: 'FFFFFFFF', 'S(L)': 'FFFEF3C7', '#': 'FFFEE2E2', X: 'FFFEE2E2', H: 'FFDCFCE7', W: 'FFF1F5F9', P: 'FFE0E7FF', C: 'FFE0E7FF' };
+const FILL = { S: 'FFFFFFFF', E: 'FFE0E7FF', A: 'FFFEE2E2', O: 'FFFEF3C7', '#': 'FFFEE2E2', X: 'FFFEE2E2', H: 'FFDCFCE7', W: 'FFF1F5F9', P: 'FFE0E7FF', C: 'FFE0E7FF' };
 
 /**
  * v59: Daily Entry Submission as an Excel file: EMPLOYEE NAME, ROLE, days 1 … 31 and a count of each code,

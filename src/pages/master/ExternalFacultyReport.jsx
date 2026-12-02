@@ -9,7 +9,8 @@ import ErrorState from '../../components/ui/ErrorState';
 import EmptyState from '../../components/ui/EmptyState';
 import { useLookups } from '../../context/LookupsContext';
 import { formatDate } from '../../utils/format';
-import { downloadCsv } from '../../utils/export';
+import { exportTable } from '../../utils/export';
+import ExportMenu from '../../components/ui/ExportMenu';
 
 const QUARTERS = [
   { key: 'Q1', label: 'Q1', months: 'Jan – Mar' },
@@ -54,12 +55,12 @@ export default function ExternalFacultyReport() {
   };
 
   const period = data ? `${data.quarters.length ? data.quarters.join(', ') : 'Q1 – Q4'} ${data.year}` : '';
-  const exportCsv = () => {
+  const exportFile = (fmt) => {
     const lines = data.faculties.flatMap((f) => {
       const n = Math.max(f.batches.length, f.certifications.length, 1);
       return Array.from({ length: n }, (_, i) => ({ f, b: f.batches[i] || {}, c: f.certifications[i] }));
     });
-    downloadCsv(`external-faculty-report-${data.year}${data.quarters.length ? `-${data.quarters.join('')}` : ''}.csv`, [
+    return exportTable(fmt, `external-faculty-report-${data.year}${data.quarters.length ? `-${data.quarters.join('')}` : ''}`, [
       { header: 'Name', value: (x) => x.f.name },
       { header: 'Batch Name', value: (x) => x.b.batchNo || '' },
       { header: 'Start Date', value: (x) => (x.b.startDate ? formatDate(x.b.startDate) : '') },
@@ -109,8 +110,7 @@ export default function ExternalFacultyReport() {
           <Button icon={FileBarChart} loading={loading} onClick={generate}>Generate report</Button>
           {data?.faculties?.length > 0 && (
             <div className="ml-auto flex gap-2">
-              <Button variant="secondary" icon={Download} onClick={exportCsv}>Excel (CSV)</Button>
-              <Button variant="secondary" icon={Printer} onClick={() => window.print()}>Print</Button>
+              <ExportMenu onExport={exportFile} print />
             </div>
           )}
         </div>

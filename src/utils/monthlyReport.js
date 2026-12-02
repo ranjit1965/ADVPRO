@@ -130,6 +130,7 @@ export function buildMonthlyReport(rows, month, courses = []) {
     // v66: performance = class + self learning + course preparation + faculty development (nothing else)
     performance: ['class', 'selfLearning', 'learning', 'facultyDevelopment'].reduce((s, t) => s + typeMin(t), 0),
     selfLearning: typeMin('selfLearning'),
+    facultyDevelopment: typeMin('facultyDevelopment'),
     classes: sorted.filter((e) => e.activityType === 'class').length,
     seminars: sorted.filter((e) => e.activityType === 'seminar').length,
     sessions: sessions.length,

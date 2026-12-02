@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { BadgeCheck, UserPlus } from 'lucide-react';
+import { BadgeCheck, Trash2, UserPlus } from 'lucide-react';
 import * as api from '../../services/api';
 import PageHeader from '../../components/ui/PageHeader';
 import Card from '../../components/ui/Card';
@@ -9,6 +9,7 @@ import ErrorState from '../../components/ui/ErrorState';
 import EmptyState from '../../components/ui/EmptyState';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
+import { useConfirm } from '../../context/ConfirmContext';
 import { useAsync } from '../../hooks/useAsync';
 import { formatDate } from '../../utils/format';
 
@@ -23,6 +24,7 @@ const STATUS = ['Waiting', 'Verified'];
 export default function FacultyReferrals() {
   const { user } = useAuth();
   const toast = useToast();
+  const confirm = useConfirm();
   const canVerify = VERIFY_ROLES.includes(user.role);
   const { data, loading, error, reload } = useAsync(() => api.getReferrals({}), []);
   const [status, setStatus] = useState('');
@@ -44,9 +46,20 @@ export default function FacultyReferrals() {
     }
   };
 
+  const remove = async (r) => {
+    if (!(await confirm({ title: 'Delete record', message: `Delete the referred student ${r.studentName} of ${r.facultyName}? A verified student is then no longer counted.`, confirmLabel: 'Delete', tone: 'danger' }))) return;
+    try {
+      await api.deleteReferral(r.id);
+      toast.success('Deleted.');
+      reload();
+    } catch (e) {
+      toast.error(e.message);
+    }
+  };
+
   return (
     <>
-      <PageHeader title="Faculty Referrals" breadcrumb={[{ label: 'MIS' }, { label: 'Incentive' }, { label: 'Faculty Referrals' }]} description="Students referred by the faculty. Click the green tick to verify; verified students count in the faculty dashboard." />
+      <PageHeader title="Faculty Referrals" breadcrumb={[{ label: 'MIS' }, { label: 'Incentive' }, { label: 'Faculty Referrals' }]} description="Students referred by the faculty. Click Verify (green tick); verified students count in the faculty dashboard, where the record shows for 1 hour." />
       <Card bodyClassName="p-0">
         <div className="flex flex-wrap items-end gap-3 border-b border-ink-100 p-4">
           <Select label="Faculty" searchable className="w-72" placeholder="All" options={people} value={faculty} onChange={(e) => setFaculty(e.target.value)} />
@@ -69,7 +82,7 @@ export default function FacultyReferrals() {
                   <th className="px-3 py-2.5">Phone</th>
                   <th className="px-3 py-2.5">Referred on</th>
                   <th className="px-3 py-2.5">Status</th>
-                  <th className="px-3 py-2.5 text-right">Verify</th>
+                  <th className="px-3 py-2.5 text-right">Verify / Delete</th>
                 </tr>
               </thead>
               <tbody>
@@ -84,9 +97,12 @@ export default function FacultyReferrals() {
                     </td>
                     <td className="px-3 py-2 text-right">
                       {canVerify && (
+                        <div className="flex justify-end gap-1">
                         <Button size="sm" variant={r.verified ? 'secondary' : 'ghost'} icon={BadgeCheck} loading={busy === r.id} className={r.verified ? '' : 'text-success-700 hover:!bg-success-50'} onClick={() => toggle(r)} title={r.verified ? 'Click to remove verification' : 'Verify'} aria-label={`Verify ${r.studentName}`}>
                           {r.verified ? 'Verified' : 'Verify'}
                         </Button>
+                        <Button size="sm" variant="ghost" icon={Trash2} className="hover:!bg-danger-50 hover:!text-danger-600" onClick={() => remove(r)}>Delete</Button>
+                        </div>
                       )}
                     </td>
                   </tr>
