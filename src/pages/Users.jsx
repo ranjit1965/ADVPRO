@@ -255,10 +255,10 @@ export default function Users() {
               title={r.adminAccess === false ? 'Give Admin access' : 'Remove Admin access'}
             />
           )}
-          {canEdit && r.role !== ROLES.MANAGER && (
+          {canEdit && (r.role !== ROLES.MANAGER || isSuperAdmin(user)) && (
             <>
             <Button size="sm" variant="ghost" icon={Pencil} onClick={() => openEdit(r)} aria-label={`Edit ${r.name}`} />
-            <Button size="sm" variant="ghost" icon={r.active ? UserX : UserCheck} onClick={() => toggleActive(r)} aria-label={r.active ? `Make ${r.name} inactive` : `Make ${r.name} active`} title={r.active ? 'Make inactive' : 'Make active'} />
+            {r.role !== ROLES.MANAGER && <Button size="sm" variant="ghost" icon={r.active ? UserX : UserCheck} onClick={() => toggleActive(r)} aria-label={r.active ? `Make ${r.name} inactive` : `Make ${r.name} active`} title={r.active ? 'Make inactive' : 'Make active'} />}
             {isSuperAdmin(user) && <Button size="sm" variant="ghost" icon={KeyRound} onClick={() => openLogin(r)} aria-label={`Login of ${r.name}`} title={r.hasLogin ? 'Change login' : 'Give login'} />}
             </>
           )}
@@ -373,7 +373,7 @@ export default function Users() {
           <Input label="Phone (WhatsApp)" required inputMode="tel" maxLength={15} value={form.phone} error={errors.phone} onChange={set('phone')} />
           <Input label="Personal email" required type="email" value={form.personalEmail} error={errors.personalEmail} onChange={set('personalEmail')} />
           <Input label="Official email" type="email" value={form.email} error={errors.email} onChange={set('email')} hint="Optional, can be added later" />
-          <Select label="Role" required options={roleOptions} value={form.role} onChange={set('role')} hint={user.role === ROLES.MANAGER ? 'Roles are created in Master › Roles & Access' : undefined} />
+          <Select label="Role" required disabled={form.role === ROLES.MANAGER} options={form.role === ROLES.MANAGER && !roleOptions.some((o) => o.value === ROLES.MANAGER) ? [...roleOptions, { value: ROLES.MANAGER, label: 'Super Admin' }] : roleOptions} value={form.role} onChange={set('role')} hint={user.role === ROLES.MANAGER ? 'Roles are created in Master › Roles & Access' : undefined} />
           <div>
             <Input label="Branch" list="branch-list" value={form.branch} onChange={set('branch')} hint="Pick one or type any place name" />
             <datalist id="branch-list">{branches.map((b) => <option key={b} value={b} />)}</datalist>

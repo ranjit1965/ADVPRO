@@ -45,7 +45,7 @@ export default function IncentiveAmount() {
   const { data, loading, error, reload } = useAsync(() => api.getIncentives(month), [month]);
   const cfg = useAsync(() => api.getIncentiveSettings(), []);
   const [fixed, setFixed] = useState('');
-  useEffect(() => cfg.data && setFixed(String(cfg.data.greenBatchValue ?? 0)), [cfg.data]);
+  useEffect(() => { if (cfg.data) setFixed(String(cfg.data.greenBatchValue ?? 0)); }, [cfg.data]);
   const [form, setForm] = useState(null);
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
