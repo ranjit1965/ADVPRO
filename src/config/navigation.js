@@ -42,6 +42,8 @@ const ADMIN_PAGES = [
   { key: 'admin-biometric', label: 'Biometric', to: '/master/biometric' },
   { key: 'admin-dropdown-values', label: 'Dropdown Values', to: '/master/dropdown-values' },
 ];
+// v71: not in the MIS menu
+const MIS_HIDDEN = ['admin-inactive-employees', 'admin-biometric', 'admin-dropdown-values'];
 const HR_PAGE_ROLES = ['HR', 'MIS', 'ADMIN', 'MANAGER'];
 // v60: Attendance is inside the Admin and HR menus (no longer its own menu on the left).
 const ATTENDANCE_GROUP = (prefix) => ({
@@ -98,9 +100,8 @@ export const NAVIGATION = [
     roles: ['MIS', 'MANAGER'],
     children: [
       { key: 'mis-hr-policy', label: 'HR Policy', to: '/hr-report/policy' },
-      ...ADMIN_PAGES.filter((p) => p.roles !== ADMIN_ONLY).map((p) => ({ ...p, key: `mis-${p.key}`, roles: p.roles || HR_PAGE_ROLES })),
+      ...ADMIN_PAGES.filter((p) => p.roles !== ADMIN_ONLY && !MIS_HIDDEN.includes(p.key)).map((p) => ({ ...p, key: `mis-${p.key}`, roles: p.roles || HR_PAGE_ROLES })),
       { key: 'mis-incentive', label: 'Incentive', roles: ['MIS', 'HR', 'ADMIN', 'MANAGER'], children: [{ key: 'mis-incentive-amount', label: 'Incentive Amount', to: '/mis/incentive-amount' }, { key: 'mis-faculty-referrals', label: 'Faculty Referrals', to: '/mis/faculty-referrals' }] },
-      ATTENDANCE_GROUP('mis'),
     ],
   },
   { key: 'mis-locked', label: 'MIS', icon: BarChart3, restricted: true, section: 'mis', hideRoles: ['MIS', 'MANAGER'] },

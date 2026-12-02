@@ -24,7 +24,7 @@ from ..security import require_roles
 router = APIRouter(prefix="/external", tags=["external faculty"])
 ext_roles = require_roles("HR", "MIS", "ADMIN", "MANAGER")
 bank_roles = require_roles("HR", "ADMIN", "MANAGER")  # bank details: not MIS
-delete_roles = require_roles("ADMIN", "MANAGER")
+delete_roles = require_roles("MIS", "ADMIN", "MANAGER")
 faculty = db.db.master_externalFaculty
 bank = db.db.external_faculty_bank
 certs = db.db.external_certifications

@@ -101,29 +101,6 @@ export default function MonthlyReportView({ report, faculty, courses, biometric 
       </div>
       <p className="-mt-5 text-[11px] text-ink-500 italic">Performance time = class + self learning + course preparation + faculty development.</p>
 
-      <Section title="Sessions" note="The entries made each day of the month, and the total.">
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-[12px]">
-            <thead style={{ background: HEAD }}>
-              <tr><Th className="text-left">Date</Th><Th className="text-left">Day</Th><Th className="text-right">Sessions (entries)</Th><Th className="text-right">Hours</Th></tr>
-            </thead>
-            <tbody>
-              {days.filter((d) => d.entries.length).map((d) => (
-                <tr key={d.date} className="border-t border-ink-100">
-                  <Td className="text-left">{dateLabel(d.date)}</Td>
-                  <Td className="text-left">{d.dayName}</Td>
-                  <Td className="text-right font-semibold">{d.entries.length}</Td>
-                  <Td className="text-right">{hm(d.minutes)}</Td>
-                </tr>
-              ))}
-            </tbody>
-            <tfoot style={{ background: FOOT }}>
-              <tr className="border-t-2 border-ink-300 font-bold"><Td className="text-left" >Total</Td><Td />{' '}<Td className="text-right">{kpi.entries}</Td><Td className="text-right">{hm(kpi.total)}</Td></tr>
-            </tfoot>
-          </table>
-        </div>
-      </Section>
-
       <Section no="1" title="Day by day" note="Each column is one calendar day, stacked by activity type, with the day's total above it. Days without a column had nothing logged.">
         <ChartBox title="Working hours per day" height={320}>
           <BarChart data={dayData} margin={{ top: 18, right: 8, left: -14, bottom: 4 }}>

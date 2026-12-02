@@ -43,6 +43,7 @@ class IncentiveIn(BaseModel):
     greenBatch: int = Field(default=0, ge=0, le=10_000_000)
     # v66: Main or Support faculty, Wow feedbacks, and the rate (Rs per count) of the four counted fields
     kind: Literal["Main", "Support"] = "Main"
+    batchNo: str = Field(default="", max_length=60)  # v71: batch the students are picked from
     wowFeedbacks: int = Field(default=0, ge=0, le=100000)
     rateWow: int = Field(default=0, ge=0, le=1_000_000)
     wowExtra: int = Field(default=0, ge=0, le=10_000_000)  # v67: extra amount added to the wow feedback amount
@@ -98,6 +99,15 @@ def get_settings(_: dict = Depends(inc_roles)):
 def save_settings(body: SettingsIn, me: dict = Depends(require_roles("MIS", "ADMIN", "MANAGER"))):
     db.db.settings.update_one({"_id": "incentive"}, {"$set": {"greenBatchValue": body.greenBatchValue, "updatedBy": me["name"], "updatedAt": now()}}, upsert=True)
     return settings_doc()
+
+
+@router.get("/batch-students")
+def batch_students(batchNo: str = Query(..., min_length=1), _: dict = Depends(inc_roles)):
+    """Total students of a batch (from Master > Batch), so MIS can pick them instead of typing."""
+    b = db.db.master_batches.find_one({"batchNo": batchNo}, {"_id": 0, "totalStudents": 1})
+    if not b:
+        raise HTTPException(404, "Batch not found")
+    return {"batchNo": batchNo, "students": int(b.get("totalStudents") or 0)}
 
 
 @router.get("")

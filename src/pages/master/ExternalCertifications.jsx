@@ -26,21 +26,27 @@ const MAX_COUNT = 20;
  * External Faculty › External Certifications (v60, v67): pick the faculty, enter how many certifications to add, and that
  * many boxes appear, each with Certification ID, Certification Name, Certificate completed date and Expiry date.
  * Status stays Current or Non-current (left empty: Current until the expiry date passes).
- * HR, MIS, Admin and the Super Admin add and edit; Admin and the Super Admin delete.
+ * HR, MIS, Admin and the Super Admin add and edit; MIS, Admin and the Super Admin delete.
  */
 export default function ExternalCertifications() {
   const { user } = useAuth();
   const { lookups } = useLookups();
   const toast = useToast();
   const confirm = useConfirm();
-  const canDelete = ['ADMIN', 'MANAGER'].includes(user.role);
+  const canDelete = ['MIS', 'ADMIN', 'MANAGER'].includes(user.role);
   const [facultyId, setFacultyId] = useState('');
   const [status, setStatus] = useState('');
   const { data, loading, error, reload } = useAsync(() => api.getExternalCerts(facultyId), [facultyId]);
   const [form, setForm] = useState(null);
+  const [openIds, setOpenIds] = useState({});
   const [saving, setSaving] = useState(false);
   const faculties = useMemo(() => (lookups?.externalFaculties || []).map((f) => ({ value: f.value, label: `${f.label} (${f.value})` })), [lookups]);
   const rows = (data || []).filter((c) => !status || c.status === status);
+  const groups = useMemo(() => {
+    const m = new Map();
+    rows.forEach((c) => { if (!m.has(c.facultyId)) m.set(c.facultyId, { facultyId: c.facultyId, facultyName: c.facultyName, items: [] }); m.get(c.facultyId).items.push(c); });
+    return [...m.values()].sort((a, b) => (a.facultyName || '').localeCompare(b.facultyName || ''));
+  }, [rows]);
 
   const save = async () => {
     if (!form.facultyId) return toast.error('Choose the external faculty.');
@@ -100,41 +106,57 @@ export default function ExternalCertifications() {
         ) : !rows.length ? (
           <EmptyState icon={Award} title="No certifications" message="Use Add certification to record one." />
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[900px] text-left text-[13px]">
-              <thead className="bg-ink-50 text-xs font-semibold uppercase tracking-wide text-ink-500">
-                <tr>
-                  <th className="px-3 py-2.5">External faculty</th>
-                  <th className="px-3 py-2.5">Certification</th>
-                  <th className="px-3 py-2.5">Certification ID</th>
-                  <th className="px-3 py-2.5">Completed</th>
-                  <th className="px-3 py-2.5">Expiry</th>
-                  <th className="px-3 py-2.5">Status</th>
-                  <th className="px-3 py-2.5 text-right">Edit / Delete</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((c) => (
-                  <tr key={c.id} className="border-t border-ink-100">
-                    <td className="px-3 py-2 font-medium text-ink-900">{c.facultyName}</td>
-                    <td className="px-3 py-2">{c.name || '–'}</td>
-                    <td className="px-3 py-2">{c.certificationId || '–'}</td>
-                    <td className="px-3 py-2 whitespace-nowrap">{c.issueDate ? formatDate(c.issueDate) : '–'}</td>
-                    <td className="px-3 py-2 whitespace-nowrap">{c.expiryDate ? formatDate(c.expiryDate) : '–'}</td>
-                    <td className="px-3 py-2">
-                      <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${c.status === 'Current' ? 'bg-success-50 text-success-700' : 'bg-ink-100 text-ink-600'}`}>{c.status}</span>
-                      {c.statusAuto && <div className="text-[11px] text-ink-400">by expiry date</div>}
-                    </td>
-                    <td className="px-3 py-2">
-                      <div className="flex justify-end gap-1">
-                        <Button size="sm" variant="ghost" icon={Pencil} onClick={() => setForm({ id: c.id, facultyId: c.facultyId, certificationId: c.certificationId || '', name: c.name || '', issueDate: c.issueDate || '', expiryDate: c.expiryDate || '', status: c.statusAuto ? '' : c.status })}>Edit</Button>
-                        {canDelete && <Button size="sm" variant="ghost" icon={Trash2} className="hover:!bg-danger-50 hover:!text-danger-600" onClick={() => remove(c)}>Delete</Button>}
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="divide-y divide-ink-100">
+            {groups.map((g) => {
+              const isOpen = !!openIds[g.facultyId];
+              return (
+                <div key={g.facultyId}>
+                  <div className="flex items-center justify-between gap-3 px-4 py-3">
+                    <div>
+                      <p className="font-medium text-ink-900">{g.facultyName}</p>
+                      <p className="text-xs text-ink-500">{g.items.length} certification{g.items.length === 1 ? '' : 's'}</p>
+                    </div>
+                    <Button size="sm" variant="secondary" onClick={() => setOpenIds((o) => ({ ...o, [g.facultyId]: !o[g.facultyId] }))}>{isOpen ? 'Close' : 'Open'}</Button>
+                  </div>
+                  {isOpen && (
+                    <div className="overflow-x-auto bg-ink-50/50 px-4 pb-3">
+                      <table className="w-full min-w-[800px] text-left text-[13px]">
+                        <thead className="text-xs font-semibold uppercase tracking-wide text-ink-500">
+                          <tr>
+                            <th className="px-3 py-2">Certification</th>
+                            <th className="px-3 py-2">Certification ID</th>
+                            <th className="px-3 py-2">Completed</th>
+                            <th className="px-3 py-2">Expiry</th>
+                            <th className="px-3 py-2">Status</th>
+                            <th className="px-3 py-2 text-right">Edit / Delete</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {g.items.map((c) => (
+                            <tr key={c.id} className="border-t border-ink-100">
+                              <td className="px-3 py-2">{c.name || '–'}</td>
+                              <td className="px-3 py-2">{c.certificationId || '–'}</td>
+                              <td className="px-3 py-2 whitespace-nowrap">{c.issueDate ? formatDate(c.issueDate) : '–'}</td>
+                              <td className="px-3 py-2 whitespace-nowrap">{c.expiryDate ? formatDate(c.expiryDate) : '–'}</td>
+                              <td className="px-3 py-2">
+                                <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${c.status === 'Current' ? 'bg-success-50 text-success-700' : 'bg-ink-100 text-ink-600'}`}>{c.status}</span>
+                                {c.statusAuto && <div className="text-[11px] text-ink-400">by expiry date</div>}
+                              </td>
+                              <td className="px-3 py-2">
+                                <div className="flex justify-end gap-1">
+                                  <Button size="sm" variant="ghost" icon={Pencil} onClick={() => setForm({ id: c.id, facultyId: c.facultyId, certificationId: c.certificationId || '', name: c.name || '', issueDate: c.issueDate || '', expiryDate: c.expiryDate || '', status: c.statusAuto ? '' : c.status })}>Edit</Button>
+                                  {canDelete && <Button size="sm" variant="ghost" icon={Trash2} className="hover:!bg-danger-50 hover:!text-danger-600" onClick={() => remove(c)}>Delete</Button>}
+                                </div>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </div>
         )}
       </Card>
