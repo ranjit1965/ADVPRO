@@ -237,7 +237,7 @@ function MonthlyView({ data, loading, report, faculty, courses }) {
   }
   return (
     <div className="print-full overflow-hidden rounded-xl border border-ink-200 shadow-card">
-      <MonthlyReportView report={{ ...report, batchStats: data?.batchStats }} faculty={faculty} courses={courses || []} biometric={data?.biometric} />
+      <MonthlyReportView report={{ ...report, batchStats: data?.batchStats }} faculty={faculty} courses={courses || []} biometric={data?.biometric} missing={data?.missingInfo || []} />
     </div>
   );
 }

@@ -62,10 +62,30 @@
   --shadow-pop: 0 12px 32px -8px rgb(16 24 40 / 0.18), 0 4px 8px -4px rgb(16 24 40 / 0.08);
 }
 
+/* v74: extra-wide screens (big monitors, projectors, theatre screens): two more breakpoints. */
+@theme {
+  --breakpoint-3xl: 120rem; /* 1920px: Full HD and wider */
+  --breakpoint-4xl: 160rem; /* 2560px: QHD / 4K projector */
+}
+
 @layer base {
   html {
     -webkit-font-smoothing: antialiased;
+    -webkit-text-size-adjust: 100%;
   }
+  /* Everything is sized in rem, so a larger root size scales the whole app up on large displays. */
+  @media (min-width: 1920px) {
+    html { font-size: 17.5px; }
+  }
+  @media (min-width: 2560px) {
+    html { font-size: 21px; }
+  }
+  @media (min-width: 3200px) {
+    html { font-size: 26px; }
+  }
+  /* Phones: no sideways scrolling, tables scroll inside their own box. */
+  body { overflow-x: hidden; }
+  img, svg, video, canvas { max-width: 100%; }
   body {
     @apply bg-canvas font-sans text-sm text-ink-800;
   }

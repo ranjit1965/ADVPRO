@@ -90,11 +90,7 @@ def dashboard(facultyCode: str, month: str | None = Query(None, pattern=r"^\d{4}
     month_name = month or t[:7]
     month = month_rows
     with_entries = {e["activityDate"] for e in month}
-    missing, d = [], today.replace(day=1)
-    while d < today:
-        if d.weekday() != 6 and d.isoformat() not in with_entries:
-            missing.append(d.isoformat())
-        d += timedelta(days=1)
+    missing = missing_days(facultyCode, today.replace(day=1), today - timedelta(days=1), today)
     last7 = []
     for i in range(6, -1, -1):
         iso = (today - timedelta(days=i)).isoformat()
@@ -117,7 +113,8 @@ def dashboard(facultyCode: str, month: str | None = Query(None, pattern=r"^\d{4}
         "monthEntries": len(month),
         "monthMinutes": sum(e["minutes"] for e in month if e["activityType"] not in NON_PERFORMANCE),
         "monthTotalMinutes": sum(e["minutes"] for e in month),
-        "missingDays": missing,
+        "missingDays": [m["date"] for m in missing],
+        "missingInfo": missing,
         "last7": last7,
         "byType": [{"type": k, "hours": hours(v)} for k, v in by_type.items()],
         "todayList": todays,
@@ -163,6 +160,27 @@ def set_batch_students(batch_id: str, body: StudentsIn, me: dict = Depends(curre
     return {"id": batch_id, "totalStudents": body.students}
 
 
+def missing_days(code: str, frm: date, to: date, today: date | None = None) -> list[dict]:
+    """v74: days with no entry from `frm` to `to` (never today). Sundays, holidays (Yearly Holidays / H) and days the
+    person declared Leave / Week off are not missing. A day can be completed until 12 midnight of the NEXT day
+    (deadline); after that it is overdue, and the login becomes inactive on the morning after the deadline."""
+    today = today or date.today()
+    to = min(to, today - timedelta(days=1))
+    if frm > to:
+        return []
+    hol = {h["_id"] for h in db.db.holidays.find({}, {"_id": 1})} | {h.get("date") for h in db.db.holidays.find({}, {"_id": 0, "date": 1})}
+    declared = {d["date"] for d in db.db.day_declarations.find({"code": code}, {"_id": 0, "date": 1})}
+    done = {e["activityDate"] for e in db.entries.find({"facultyCode": code, "activityDate": {"$gte": frm.isoformat(), "$lte": to.isoformat()}}, {"_id": 0, "activityDate": 1})}
+    out, d = [], frm
+    while d <= to:
+        iso = d.isoformat()
+        if d.weekday() != 6 and iso not in hol and iso not in declared and iso not in done:
+            deadline = d + timedelta(days=1)
+            out.append({"date": iso, "deadline": deadline.isoformat(), "overdue": deadline < today})
+        d += timedelta(days=1)
+    return out
+
+
 @router.get("/reports/monthly")
 def monthly_report(month: str = MONTH, facultyCode: str | None = None, activityType: str | None = None, facultyIn: str | None = None, me: dict = Depends(current_user)):
     facultyCode = scoped_code(me, facultyCode)
@@ -184,7 +202,9 @@ def monthly_report(month: str = MONTH, facultyCode: str | None = None, activityT
 
         day_rows = rows if not (activityType or facultyIn) else fetch(build_query(facultyCode=facultyCode, dateFrom=frm, dateTo=to))
         biometric = compare_month(facultyCode, month, day_rows)
+    today = date.today()
     return {
+        "missingInfo": missing_days(facultyCode, date.fromisoformat(frm), date.fromisoformat(to), today) if facultyCode else [],
         "biometric": biometric,
         "rows": rows,
         "summary": {

@@ -133,13 +133,16 @@ export default function Dashboard() {
 
       <CertificationTargets employeeCode={target.code} canUpdate={HR_ROLES.includes(user.role)} />
 
-      {data?.missingDays?.length > 0 && (
-        <div className="mb-5 flex flex-wrap items-center gap-3 rounded-xl border border-warning-600/25 bg-warning-50 px-4 py-3 text-[13px] text-warning-700" role="status">
-          <AlertTriangle className="size-5 shrink-0" aria-hidden />
-          <p className="flex-1">
-            {other ? `${other.name} needs to enter the daily entries of the remaining working days this month.` : 'You need to enter your daily entries for the remaining working days this month.'}
-          </p>
-          {!other && <Link to={`/faculty/daily-activity/entry?date=${data.missingDays[0]}`} className="font-semibold underline-offset-2 hover:underline">
+      {data?.missingInfo?.length > 0 && (
+        <div className="mb-5 flex flex-wrap items-start gap-3 rounded-xl border border-warning-600/25 bg-warning-50 px-4 py-3 text-[13px] text-warning-700" role="status">
+          <AlertTriangle className="mt-0.5 size-5 shrink-0" aria-hidden />
+          <div className="min-w-0 flex-1 space-y-1">
+            <p className="font-semibold">{other ? `${other.name} has` : 'You have'} {data.missingInfo.length} date{data.missingInfo.length === 1 ? '' : 's'} without a daily entry this month.</p>
+            {data.missingInfo.some((m) => m.overdue) && <p>Not entered (deadline passed): <b>{data.missingInfo.filter((m) => m.overdue).map((m) => formatDate(m.date)).join(', ')}</b></p>}
+            {data.missingInfo.some((m) => !m.overdue) && <p>Incomplete, to be entered by 12 midnight of {data.missingInfo.filter((m) => !m.overdue).map((m) => `${formatDate(m.deadline)} (for ${formatDate(m.date)})`).join(', ')}.</p>}
+            <p className="text-[12px]">A day left without an entry after its deadline makes the login inactive the next morning. Holidays (H), Sundays and declared Leave / Week off are not listed.</p>
+          </div>
+          {!other && <Link to={`/faculty/daily-activity/entry?date=${data.missingInfo[0].date}`} className="font-semibold underline-offset-2 hover:underline">
             Add entry
           </Link>}
         </div>

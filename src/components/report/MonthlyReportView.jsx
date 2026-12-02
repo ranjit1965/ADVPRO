@@ -52,7 +52,22 @@ const legendProps = { iconType: 'square', iconSize: 9, wrapperStyle: { fontSize:
 const tooltipProps = { formatter: (v, n) => [`${v} h`, n], contentStyle: { fontSize: 12 } };
 
 /** The monthly report, laid out like the September activity report sample. Printable (A4 landscape). */
-export default function MonthlyReportView({ report, faculty, courses, biometric }) {
+/** v74: dates without a daily entry. Open until 12 midnight of the next day; after that overdue. */
+function MissingNotice({ missing }) {
+  if (!missing?.length) return null;
+  const overdue = missing.filter((m) => m.overdue);
+  const open = missing.filter((m) => !m.overdue);
+  return (
+    <div className="no-print rounded-lg border border-warning-600/30 bg-warning-50 px-4 py-3 text-[12px] text-warning-700" role="status">
+      <p className="font-semibold">Daily entry is incomplete for {missing.length} date{missing.length === 1 ? '' : 's'}.</p>
+      {overdue.length > 0 && <p className="mt-1">Not entered (deadline passed): <b>{overdue.map((m) => dateLabel(m.date)).join(', ')}</b></p>}
+      {open.length > 0 && <p className="mt-1">Incomplete, enter by 12 midnight of {open.map((m) => `${dateLabel(m.deadline)} (for ${dateLabel(m.date)})`).join(', ')}.</p>}
+      <p className="mt-1 text-[11px]">If an entry is still missing after its deadline, the login becomes inactive the next morning. Sundays, holidays and declared Leave / Week off are not counted.</p>
+    </div>
+  );
+}
+
+export default function MonthlyReportView({ report, faculty, courses, biometric, missing }) {
   const { kpi, days, weeks, groups, topics, log } = report;
   const issues = report.issues || [];
   const longIssues = issues.filter((i) => i.over1h);
@@ -73,6 +88,7 @@ export default function MonthlyReportView({ report, faculty, courses, biometric 
 
   return (
     <div id="monthly-report" className="report space-y-8 bg-white p-4 text-[12px] text-ink-800 sm:p-6">
+      <MissingNotice missing={missing} />
       <header className="flex flex-wrap items-end justify-between gap-4 border-l-4 border-brand-500 px-5 py-4" style={{ background: HEAD, color: NAVY }}>
         <div>
           <h1 className="text-2xl font-bold">{report.monthName} · Activity Report</h1>

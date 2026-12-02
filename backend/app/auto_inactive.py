@@ -1,4 +1,10 @@
-"""Make an employee inactive when they saved no daily entry on their last 3 working days.
+"""Make an employee inactive when a working day was left without a daily entry past its deadline.
+
+v74: the entry of a day can be completed until 12 midnight of the NEXT day (entries of Dec 2 can be finished
+by the night of Dec 3). On the morning of Dec 4 (AUTO_INACTIVE_TIME) a faculty with no entry on Dec 2 is made
+inactive. Sundays, holidays and days declared Leave / Week off are not counted. AUTO_INACTIVE_DAYS (now 1)
+is the number of working days in a row that must be missed.
+(The text below describes the older 3-day rule.)
 
 v60:
 * The Super Admin picks which roles are checked (Employees › Missing entries check), e.g. Faculty, Lab Support
@@ -41,7 +47,7 @@ NEVER = ("MANAGER", "ADMIN", "HR", "MIS")  # never made inactive by this job
 NOTICE_SUBJECT = "Daily entry not submitted: your login is made inactive"
 NOTICE_TEXT = """Dear {name},
 
-Our records show that no daily entry was submitted in the Daily Entry Report for {count} working days in a row: {days}.
+Our records show that no daily entry was submitted in the Daily Entry Report for: {days}. Entries can be completed until 12 midnight of the next day.
 
 As per the office rule, your login is made inactive from today ({date}). Your entries and records are kept.
 
@@ -63,6 +69,7 @@ def set_roles(roles: list[str], by: str) -> list[str]:
     clean = sorted({r.strip().upper() for r in roles if r.strip() and r.strip().upper() not in NEVER})
     db.db.settings.update_one({"_id": SETTINGS_ID}, {"$set": {"roles": clean, "rolesBy": by, "rolesAt": datetime.now(timezone.utc).isoformat()}}, upsert=True)
     return clean
+GRACE_DAYS = 2  # v74: the entry of day D is due by the end of D+1; on the morning of D+2 the login is made inactive
 MAX_LOOKBACK_DAYS = 60  # 3 working days are always found well inside this window
 
 
@@ -123,7 +130,7 @@ def check_user(u: dict, today: date, start_date: date, off: set[int], hol: set[s
         d = _local_date(u.get(key))
         if d and d + timedelta(days=1) > first:
             first = d + timedelta(days=1)  # count only the days after creation / reactivation
-    last = today - timedelta(days=1)
+    last = today - timedelta(days=GRACE_DAYS)  # v74: a day can be completed until 12 midnight of the next day
     if first > last:
         return None
     first = max(first, last - timedelta(days=MAX_LOOKBACK_DAYS))
