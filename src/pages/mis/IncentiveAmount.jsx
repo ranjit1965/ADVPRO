@@ -211,14 +211,17 @@ export default function IncentiveAmount() {
             <Input label="Month" type="month" value={form.month} onChange={(e) => e.target.value && set('month', e.target.value)} />
             {NUMBER_FIELDS.map(([k, l]) => (
               RATE_OF[k] ? (
-                <div key={k} className="grid grid-cols-[1fr_auto_1fr_auto] items-start gap-2 sm:col-span-2">
-                  <Input label={l} inputMode="numeric" maxLength={6} placeholder="0" value={form[k]} error={errors[k]} onChange={(e) => set(k, e.target.value.replace(/\D/g, ''))} />
+                <div key={k} className="flex flex-wrap items-start gap-2 sm:col-span-2">
+                  <Input label={l} className="w-32" inputMode="numeric" maxLength={6} placeholder="0" value={form[k]} error={errors[k]} onChange={(e) => set(k, e.target.value.replace(/\D/g, ''))} />
                   <span className="pt-8 text-ink-500">×</span>
-                  <Input label="Amount each (₹)" inputMode="numeric" maxLength={7} placeholder="0" value={form[RATE_OF[k]]} onChange={(e) => set(RATE_OF[k], e.target.value.replace(/\D/g, ''))} />
-                  <p className="min-w-24 pt-8 text-right text-[13px] font-semibold text-ink-900 tabular-nums">= {rupees(lineOf(form, k))}</p>
+                  <Input label="Amount each (₹)" className="w-28" inputMode="numeric" maxLength={7} placeholder="0" value={form[RATE_OF[k]]} onChange={(e) => set(RATE_OF[k], e.target.value.replace(/\D/g, ''))} />
                   {k === 'wowFeedbacks' && (
-                    <Input label="Extra amount (₹)" className="col-span-4 max-w-xs" inputMode="numeric" maxLength={8} placeholder="0" value={form.wowExtra} onChange={(e) => set('wowExtra', e.target.value.replace(/\D/g, ''))} hint="Added to the wow feedback amount, e.g. 10 of 20 students gave wow" />
+                    <>
+                      <span className="pt-8 text-ink-500">+</span>
+                      <Input label="Extra amount (₹)" className="w-28" inputMode="numeric" maxLength={8} placeholder="0" value={form.wowExtra} onChange={(e) => set('wowExtra', e.target.value.replace(/\D/g, ''))} />
+                    </>
                   )}
+                  <p className="pt-8 text-[13px] font-semibold text-ink-900 tabular-nums">= {rupees(lineOf(form, k))}</p>
                 </div>
               ) : (
                 <Input key={k} label={l} inputMode="numeric" maxLength={6} placeholder="0" value={form[k]} error={errors[k]} onChange={(e) => set(k, e.target.value.replace(/\D/g, ''))} />

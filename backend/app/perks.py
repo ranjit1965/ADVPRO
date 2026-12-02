@@ -1,8 +1,7 @@
 """v66: week off balance, batch / student counters and the incentive ledger shown on the faculty dashboard.
 
-* Week off (every employee): Monday to Saturday are working days, Sunday is the default holiday. A week
-  in which the person has an entry on every working day (an official holiday counts as covered) AND on the
-  Sunday adds 1 available week off. Each declared Week off takes 1 away.
+* Week off (every employee): Sunday is the default holiday. Each Sunday the person worked (has an entry)
+  adds 1 available week off. Each declared Week off takes 1 away.
 * Counters: batches taken and students trained (the "Total Students" of the batches of the faculty, split into
   College and Center by the batch mode), and verified referred students. HR / Admin / Super Admin can reset a
   counter: the figure then counts from zero again (a baseline is stored; week off is never reset).
@@ -22,24 +21,9 @@ def _iso_dates(rows) -> set[str]:
 def week_off(code: str, today: date | None = None) -> dict:
     today = today or date.today()
     days = _iso_dates(db.entries.find({"facultyCode": code}, {"_id": 0, "activityDate": 1}))
-    hols = {h["date"] for h in db.db.holidays.find({}, {"_id": 0, "date": 1})}
-    earned = 0
-    weeks: list[str] = []
-    if days:
-        first = date.fromisoformat(min(days))
-        mon = first - timedelta(days=first.weekday())
-        while mon + timedelta(days=6) <= today:
-            sunday = (mon + timedelta(days=6)).isoformat()
-            ok = sunday in days
-            for i in range(6):
-                d = (mon + timedelta(days=i)).isoformat()
-                if d not in days and d not in hols:
-                    ok = False
-                    break
-            if ok:
-                earned += 1
-                weeks.append(sunday)
-            mon += timedelta(days=7)
+    # v72: every Sunday worked (an entry on a Sunday up to today) adds 1 week off
+    weeks = sorted(d for d in days if date.fromisoformat(d).weekday() == 6 and date.fromisoformat(d) <= today)
+    earned = len(weeks)
     taken = db.db.day_declarations.count_documents({"code": code, "kind": "Week off"})
     leaves = db.db.day_declarations.count_documents({"code": code, "kind": {"$in": ["Leave", "Absent"]}})
     return {"earned": earned, "taken": taken, "available": earned - taken, "leaves": leaves, "weeks": weeks[-10:]}
