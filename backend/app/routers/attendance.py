@@ -107,11 +107,12 @@ def auto_marks(month: str, today: date | None = None) -> dict[str, dict[str, str
     for dcl in db.db.day_declarations.find({"date": rng}, {"_id": 0, "code": 1, "date": 1, "kind": 1}):
         if (dcl["code"], dcl["date"]) not in first_start:
             out.setdefault(dcl["code"], {})[str(int(dcl["date"][8:]))] = DECLARE_MARKS.get(dcl.get("kind"), "X")
-    # 4. holidays for everyone
+    # 4. holidays for everyone; v67: a person who made an entry on the holiday shows S, the others H
     hols = holidays.in_month(month)
     for p in staff:
         for d8 in hols:
-            out.setdefault(p["code"], {})[str(int(d8[8:]))] = "H"
+            if (p["code"], d8) not in first_start:
+                out.setdefault(p["code"], {})[str(int(d8[8:]))] = "H"
     return out
 
 
@@ -243,10 +244,7 @@ def add_holiday(body: HolidayIn, me: dict = Depends(staff_roles)):
         datetime.strptime(body.date, "%Y-%m-%d")
     except ValueError as exc:
         raise HTTPException(422, "Not a valid date") from exc
-    if not body.force:
-        names = _entries_on(body.date)
-        if names:
-            raise HTTPException(409, {"message": f"{len(names)} employee(s) have daily entries on this date", "names": names})
+    # v67: no check any more: whoever made an entry on that date still shows S, everybody else H.
     doc = {"date": body.date, "name": body.name.strip() or "Official Holiday", "by": me["name"], "at": datetime.now(timezone.utc).isoformat()}
     holidays.col.update_one({"_id": body.date}, {"$set": doc}, upsert=True)
     return doc
