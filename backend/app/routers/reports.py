@@ -1,9 +1,10 @@
 import calendar
 from datetime import date, timedelta
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel, Field
 
-from .. import db
+from .. import db, perks
 from ..security import current_user, require_roles
 from .entries import build_query, with_minutes
 
@@ -11,6 +12,8 @@ FACULTY_IN_LABEL = {"Center": "Center", "Outstation": "College", "Corporate": "C
 
 router = APIRouter(tags=["dashboard & reports"])
 NON_PERFORMANCE = {"others"}
+# v66: performance time = class + self learning + course preparation + faculty development (nothing else)
+PERFORMANCE = {"class", "selfLearning", "learning", "facultyDevelopment"}
 MONTH = Query(..., pattern=r"^\d{4}-\d{2}$")
 
 
@@ -61,7 +64,9 @@ def totals(entries: list[dict]) -> dict:
         rows = [e for e in entries if e["activityType"] == kind]
         return {"count": len(rows), "minutes": sum(e["minutes"] for e in rows)}
 
-    return {"days": len({e["activityDate"] for e in entries}), "entries": len(entries), "class": of("class"), "learning": of("learning"), "others": of("others")}
+    perf = sum(e["minutes"] for e in entries if e["activityType"] in PERFORMANCE)
+    return {"days": len({e["activityDate"] for e in entries}), "entries": len(entries), "class": of("class"), "learning": of("learning"), "others": of("others"),
+            "selfLearning": of("selfLearning"), "facultyDevelopment": of("facultyDevelopment"), "performance": {"minutes": perf}}
 
 
 def scoped_code(user: dict, code: str | None) -> str | None:
@@ -70,14 +75,20 @@ def scoped_code(user: dict, code: str | None) -> str | None:
 
 
 @router.get("/dashboard")
-def dashboard(facultyCode: str, me: dict = Depends(current_user)):
+def dashboard(facultyCode: str, month: str | None = Query(None, pattern=r"^\d{4}-(0[1-9]|1[0-2])$"), me: dict = Depends(current_user)):
     facultyCode = scoped_code(me, facultyCode)
     today = date.today()
     t = today.isoformat()
     month_start = today.replace(day=1).isoformat()
     mine = fetch({"facultyCode": facultyCode})
     todays = [e for e in mine if e["activityDate"] == t]
-    month = [e for e in mine if month_start <= e["activityDate"] <= t]
+    if month and month != t[:7]:  # v66: HR picks another month: the month cards show that month
+        frm, to = month_range(month)
+        month_rows = [e for e in mine if frm <= e["activityDate"] <= to]
+    else:
+        month_rows = [e for e in mine if month_start <= e["activityDate"] <= t]
+    month_name = month or t[:7]
+    month = month_rows
     with_entries = {e["activityDate"] for e in month}
     missing, d = [], today.replace(day=1)
     while d < today:
@@ -93,6 +104,10 @@ def dashboard(facultyCode: str, me: dict = Depends(current_user)):
         by_type[e["activityType"]] = by_type.get(e["activityType"], 0) + e["minutes"]
     return {
         "today": t,
+        "monthName": month_name,
+        "weekOff": perks.week_off(facultyCode),
+        "counters": perks.counters(facultyCode),
+        "ledger": perks.incentive_ledger(facultyCode),
         # v49 cards: this month and all time
         "month": totals(month),
         "allTime": totals(mine),
@@ -110,6 +125,44 @@ def dashboard(facultyCode: str, me: dict = Depends(current_user)):
     }
 
 
+def batch_stats(code: str, month: str) -> dict:
+    """v66: batches taken in the month (running any day of it) and the students of those batches."""
+    frm, to = month_range(month)
+    n = students = 0
+    for b in db.db.master_batches.find({"facultyCode": code, "startDate": {"$lte": to}, "endDate": {"$gte": frm}}, {"_id": 0, "totalStudents": 1}):
+        n += 1
+        try:
+            students += int(float(b.get("totalStudents") or 0))
+        except (TypeError, ValueError):
+            pass
+    return {"batches": n, "students": students}
+
+
+@router.get("/dashboard/batches")
+def my_batches(facultyCode: str, me: dict = Depends(current_user)):
+    """v66: the faculty's batches (newest first) with their Total Students."""
+    code = scoped_code(me, facultyCode)
+    return [b for b in db.db.master_batches.find({"facultyCode": code}, {"_id": 0, "id": 1, "batchNo": 1, "courseId": 1, "startDate": 1, "endDate": 1, "status": 1, "mode": 1, "totalStudents": 1}).sort("startDate", -1).limit(100)]
+
+
+class StudentsIn(BaseModel):
+    students: int = Field(ge=0, le=100000)
+
+
+@router.put("/dashboard/batches/{batch_id}/students")
+def set_batch_students(batch_id: str, body: StudentsIn, me: dict = Depends(current_user)):
+    """v66: the batch's own faculty (or Admin / Super Admin) enters Total Students once the batch is Completed."""
+    b = db.db.master_batches.find_one({"id": batch_id})
+    if not b:
+        raise HTTPException(404, "Batch not found")
+    if me["role"] not in ("ADMIN", "MANAGER") and b.get("facultyCode") != me["code"]:
+        raise HTTPException(403, "Only the faculty of this batch can enter its students")
+    if b.get("status") != "Completed":
+        raise HTTPException(409, "Total students can be entered once the batch is Completed")
+    db.db.master_batches.update_one({"id": batch_id}, {"$set": {"totalStudents": body.students, "updatedBy": me["name"]}})
+    return {"id": batch_id, "totalStudents": body.students}
+
+
 @router.get("/reports/monthly")
 def monthly_report(month: str = MONTH, facultyCode: str | None = None, activityType: str | None = None, facultyIn: str | None = None, me: dict = Depends(current_user)):
     facultyCode = scoped_code(me, facultyCode)
@@ -122,7 +175,7 @@ def monthly_report(month: str = MONTH, facultyCode: str | None = None, activityT
         t["entries"] += 1
         t["minutes"] += e["minutes"]
         days[e["activityDate"]] = days.get(e["activityDate"], 0) + e["minutes"]
-    perf = [e for e in rows if e["activityType"] not in NON_PERFORMANCE]
+    perf = [e for e in rows if e["activityType"] in PERFORMANCE]
     others = [e for e in rows if e["activityType"] in NON_PERFORMANCE]
     # Biometric Time In / Out against the day's entries (always all entries of the day, whatever the filters).
     biometric = None
@@ -140,11 +193,13 @@ def monthly_report(month: str = MONTH, facultyCode: str | None = None, activityT
             "performanceMinutes": sum(e["minutes"] for e in perf),
             "othersEntries": len(others),
             "othersMinutes": sum(e["minutes"] for e in others),
+            "selfLearningMinutes": sum(e["minutes"] for e in rows if e["activityType"] == "selfLearning"),
             "outstation": sum(e["facultyIn"] == "Outstation" for e in rows),
             "activeDays": len(days),
         },
         "byType": [{**t, "hours": hours(t["minutes"])} for t in types.values()],
         "byDay": [{"date": d, "hours": hours(m)} for d, m in sorted(days.items())],
+        "batchStats": batch_stats(facultyCode, month) if facultyCode else None,
         "issues": issue_rows(rows),
         "issueFlagMinutes": ISSUE_FLAG_MINUTES,
     }
@@ -173,7 +228,9 @@ def working_hours(month: str = MONTH, facultyCode: str | None = None, _: dict = 
                 "outstationMinutes": s(lambda e: e["facultyIn"] == "Outstation"),  # shown as College (v60)
                 "corporateMinutes": s(lambda e: e["facultyIn"] == "Corporate"),
                 "wfhMinutes": s(lambda e: e["facultyIn"] == "WFH"),
-                "performanceMinutes": s(lambda e: e["activityType"] not in NON_PERFORMANCE),
+                "performanceMinutes": s(lambda e: e["activityType"] in PERFORMANCE),
+                "learningMinutes": s(lambda e: e["activityType"] == "learning"),
+                "selfLearningMinutes": s(lambda e: e["activityType"] == "selfLearning"),
                 "othersMinutes": s(lambda e: e["activityType"] in NON_PERFORMANCE),
                 "totalMinutes": s(lambda e: True),
             }

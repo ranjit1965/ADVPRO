@@ -23,7 +23,7 @@ function summaryOf(e, d) {
     case 'learning':
       return [d.materialType, d.courseId, d.chapterNo && `Ch ${d.chapterNo}`, d.storedLocation && `Stored: ${d.storedLocation}`].filter(Boolean).join(' · ');
     case 'selfLearning':
-      return [d.learningType, d.courseId, d.chapterNo && `Ch ${d.chapterNo}`, d.chapterType, d.materialType, d.classMode].filter(Boolean).join(' · ');
+      return [d.learningType, d.labFaculty && `for ${d.labFaculty}`, d.courseId, d.chapterNo && `Ch ${d.chapterNo}`, d.chapterType, d.materialType, d.classMode].filter(Boolean).join(' · ');
     case 'database':
       return [d.databaseName, d.fileName, d.records && `${d.records} records`].filter(Boolean).join(' · ');
     case 'travelling':
@@ -71,7 +71,7 @@ function cType(e) {
     case 'learning':
       return 'CP';
     case 'selfLearning':
-      return d.learningType === 'Knowledge Sharing' ? 'KS' : d.learningType === 'Class Attended' ? 'CA' : 'SL';
+      return d.learningType === 'Knowledge Sharing' ? 'KS' : d.learningType === 'Class Attended' ? 'CA' : d.learningType === 'Lab Support' ? 'LS' : 'SL';
     case 'facultyDevelopment':
       return 'FD';
     case 'database':
@@ -119,7 +119,7 @@ export function reportRow(e, courses = []) {
       row.topic = join(d.materialType, d.chapterDetails, d.pages && `Qty ${d.pages}`);
       break;
     case 'selfLearning':
-      row.topic = join(d.learningType, d.classFaculty && `by ${d.classFaculty}`, d.classMode, d.trainee && `to ${d.trainee}`, d.materialType, d.chapterDetails);
+      row.topic = join(d.learningType, d.classFaculty && `by ${d.classFaculty}`, d.labFaculty && `for ${d.labFaculty}`, d.classMode, d.trainee && `to ${d.trainee}`, d.materialType, d.chapterDetails, d.labDetails);
       break;
     case 'seminar':
       row.topic = join(d.seminarType, d.chapterDetails, d.totalStudent && `${d.totalStudent} students`, d.remarks);

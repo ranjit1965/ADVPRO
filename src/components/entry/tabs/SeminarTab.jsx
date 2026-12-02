@@ -35,7 +35,7 @@ export default function SeminarTab({ values, errors, set, setMany, lookups, onAd
         <>
           <CourseFields f={f} values={values} set={set} setMany={setMany} lookups={lookups} onAddCourse={onAddCourse} courseClass="col-span-2 lg:col-span-6" chapterClass="lg:col-span-3" />
           <Select label="Chap / Session Type" className="lg:col-span-3" options={SESSION_KINDS} sort={false} {...f('chapterType')} />
-          <Textarea label="Chapter / Session Details" required className="col-span-2 lg:col-span-12" rows={2} maxLength={500} placeholder="What was covered in the internship" {...f('chapterDetails')} />
+          <Textarea label="Session Details (what you have done)" required className="col-span-2 lg:col-span-12" rows={2} maxLength={500} placeholder="What was covered in the internship" {...f('chapterDetails')} />
         </>
       ) : (
         <>

@@ -22,7 +22,7 @@ export default function LearningTab({ values, errors, set, setMany, lookups, onR
         {...f('storedLocation')}
         value={values.storedLocation ?? STORED_LOCATION_ROOT}
       />
-      <Textarea label="Chapter / Session Details" className="sm:col-span-2 lg:col-span-6" rows={2} maxLength={500} placeholder="Type the chapter / session details" {...f('chapterDetails')} />
+      <Textarea label="Session Details (what you have done)" className="sm:col-span-2 lg:col-span-6" rows={2} maxLength={500} placeholder="Type the chapter / session details" {...f('chapterDetails')} />
     </div>
   );
 }

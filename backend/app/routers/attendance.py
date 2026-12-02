@@ -49,12 +49,13 @@ CODES = [
     {"code": "W", "label": "Week off", "key": "W"},
     {"code": "H", "label": "Official Holiday", "key": "H"},
     {"code": "C", "label": "C (from the biometric file)", "key": "C"},
-    {"code": "A", "label": "Absent (declared in the daily entry)", "key": "A"},
+    {"code": "A", "label": "Absent (from the biometric file)", "key": "A"},
+    {"code": "O", "label": "On Duty, at a college (from the biometric file)", "key": "O"},
 ]
 VALID = {c["code"] for c in CODES}
 # v59: what a letter in the biometric file's day cell shows in Daily Entry Submission
-BIO_MARKS = {"C": "X", "E": "X", "A": "X", "H": "H", "W": "W"}
-DECLARE_MARKS = {"Week off": "W", "Absent": "A"}  # v60: the Declare dropdown of the daily entry
+BIO_MARKS = {"C": "X", "E": "X", "A": "A", "O": "O", "H": "H", "W": "W"}  # v66: A and O show as they are
+DECLARE_MARKS = {"Week off": "W", "Leave": "X", "Absent": "X"}  # v60: the Declare dropdown of the daily entry
 
 
 class Mark(BaseModel):
@@ -106,7 +107,7 @@ def auto_marks(month: str, today: date | None = None) -> dict[str, dict[str, str
     # 3b. v60: declared in the daily entry: Week off -> W, Absent -> A (an entry that day still shows S)
     for dcl in db.db.day_declarations.find({"date": rng}, {"_id": 0, "code": 1, "date": 1, "kind": 1}):
         if (dcl["code"], dcl["date"]) not in first_start:
-            out.setdefault(dcl["code"], {})[str(int(dcl["date"][8:]))] = DECLARE_MARKS.get(dcl.get("kind"), "A")
+            out.setdefault(dcl["code"], {})[str(int(dcl["date"][8:]))] = DECLARE_MARKS.get(dcl.get("kind"), "X")
     # 4. holidays for everyone
     hols = holidays.in_month(month)
     for p in staff:

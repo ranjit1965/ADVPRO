@@ -24,7 +24,7 @@ import { useToast } from '../context/ToastContext';
 import { useConfirm } from '../context/ConfirmContext';
 import * as api from '../services/api';
 import { ACTIVITY_TYPES, ACTIVITY_LABEL, DAY_START } from '../utils/constants';
-import { EMPTY_DETAILS, EMPTY_OUTSTATION, LONG_ENTRY_MINUTES, OTHERS_CONFIRM_MINUTES, buildPayload, emptyHeader, freshDetails, validateEntry } from '../utils/entryForm';
+import { EMPTY_DETAILS, EMPTY_OUTSTATION, LONG_ENTRY_MINUTES, OTHERS_CONFIRM_MINUTES, buildPayload, clearSessionDetails, emptyHeader, freshDetails, validateEntry } from '../utils/entryForm';
 import { formatDate, formatDuration, minutesBetween, toISODate } from '../utils/format';
 
 const NO_ERRORS = { header: {}, details: {}, outstation: {} };
@@ -189,7 +189,15 @@ export default function DailyEntry() {
         await api.createDailyEntry(payload);
         toast.success('Daily entry saved successfully.');
       }
-      resetTab({ keepTimes: true });
+      if (editingId) {
+        resetTab({ keepTimes: true });
+      } else {
+        // v66: a new entry saved: dropdown choices stay, only the time and the session details are cleared.
+        setDetails((d) => ({ ...d, [tab]: clearSessionDetails(tab, d[tab]) }));
+        setErrors(NO_ERRORS);
+        setDirty(false);
+        if (routeId) navigate('/faculty/daily-activity/entry', { replace: true });
+      }
       const items = await loadGrid();
       const nextFrom = lastEndTime(items) || header.timeTo || DAY_START;
       autoFromRef.current = nextFrom;
@@ -345,11 +353,11 @@ export default function DailyEntry() {
         </Card>
 
         <Card bodyClassName="p-0">
-          <div className="border-b border-ink-100 bg-ink-50/40 p-5">
-            <EntryTimeFields header={header} errors={errors.header} onChange={changeHeader} lastEnd={editingId ? '' : lastEndTime(grid.rows)} />
-          </div>
           <div className="border-b border-ink-100 p-3">
             <Tabs tabs={ACTIVITY_TYPES.map((t) => ({ ...t, badge: tabCounts[t.key] }))} value={tab} onChange={setTab} idPrefix="activity" />
+          </div>
+          <div className="border-b border-ink-100 bg-ink-50/40 p-5">
+            <EntryTimeFields header={header} errors={errors.header} onChange={changeHeader} lastEnd={editingId ? '' : lastEndTime(grid.rows)} />
           </div>
           <div id="activity-panel" role="tabpanel" aria-labelledby={`activity-${tab}`} className="p-5">
             <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">

@@ -116,6 +116,7 @@ export function buildMonthlyReport(rows, month, courses = []) {
     REPORT_GROUPS.forEach((g) => (w.byGroup[g.key] += d.byGroup[g.key]));
   });
 
+  const typeMin = (t) => sorted.filter((e) => e.activityType === t).reduce((s, e) => s + (e.minutes || 0), 0);
   const sessions = sorted.filter((e) => e.activityType === 'class' || e.activityType === 'seminar');
   const kpi = {
     total,
@@ -126,7 +127,9 @@ export function buildMonthlyReport(rows, month, courses = []) {
     classSeminar: byGroup.class + byGroup.seminar,
     preparation: byGroup.preparation,
     others: byGroup.others,
-    performance: total - byGroup.others, // every activity except Others (moved here from the Dashboard)
+    // v66: performance = class + self learning + course preparation + faculty development (nothing else)
+    performance: ['class', 'selfLearning', 'learning', 'facultyDevelopment'].reduce((s, t) => s + typeMin(t), 0),
+    selfLearning: typeMin('selfLearning'),
     classes: sorted.filter((e) => e.activityType === 'class').length,
     seminars: sorted.filter((e) => e.activityType === 'seminar').length,
     sessions: sessions.length,

@@ -29,7 +29,7 @@ export const EMPTY_DETAILS = {
     databaseName: '', fileName: '', records: '', storedPlace: '', labCreation: '', noOfStudents: '',
   },
   learning: { courseId: '', materialType: '', chapterNo: '', pages: '', storedLocation: STORED_LOCATION_ROOT, chapterDetails: '' },
-  selfLearning: { learningType: 'Self Learning', courseId: '', chapterNo: '', chapterType: '', materialType: '', classFaculty: '', classMode: '', trainee: '', chapterDetails: '' },
+  selfLearning: { learningType: 'Self Learning', courseId: '', chapterNo: '', chapterType: '', materialType: '', classFaculty: '', classMode: '', trainee: '', chapterDetails: '', labFaculty: '', labDetails: '' },
   facultyDevelopment: { fdType: '', remarks: '' },
   database: { databaseName: '', fileName: '', records: '', storedPlace: '' },
   travelling: { fromType: '', fromPlace: '', toType: '', toPlace: '', mode: '', purpose: '', remarks: '' },
@@ -69,7 +69,8 @@ export const DAY_ORDERS = Array.from({ length: 20 }, (_, i) => String(i + 1));
 
 // Self Learning / Knowledge Sharing tab. Class Attended also asks who took the class and Online / Offline;
 // Knowledge Sharing asks who learned (trainee) and uses Today's Session Type values as Chap / Session Type.
-export const SELF_LEARNING_TYPES = ['Self Learning', 'Knowledge Sharing', 'Class Attended'];
+export const SELF_LEARNING_TYPES = ['Self Learning', 'Knowledge Sharing', 'Class Attended', 'Lab Support'];
+export const LAB_SUPPORT = 'Lab Support';
 export const SESSION_KINDS = ['Theory', 'Lab'];
 export const CLASS_MODES = ['Online', 'Offline'];
 /** Class tab: a class can also run Online and Offline at the same time. */
@@ -113,6 +114,17 @@ export const OTHERS_CUSTOM = 'Others';
 export const ISSUE_FLAG_MINUTES = 60;
 export const OTHERS_CONFIRM_MINUTES = 60;
 
+/** After Save the dropdown choices stay; only these (what you have done) and the issue boxes are cleared. */
+export const SESSION_DETAIL_FIELDS = {
+  class: ['todaySessionDetail'], seminar: ['chapterDetails', 'remarks'], marketing: ['remarks'], learning: ['chapterDetails'],
+  selfLearning: ['chapterDetails', 'labDetails'], facultyDevelopment: ['remarks'], travelling: ['remarks', 'purpose'], others: ['remarks'],
+};
+export const clearSessionDetails = (tab, d) => ({
+  ...d,
+  ...Object.fromEntries((SESSION_DETAIL_FIELDS[tab] || []).filter((k) => k in d).map((k) => [k, ''])),
+  ...ISSUE_FIELDS,
+});
+
 export const freshDetails = () => JSON.parse(JSON.stringify(EMPTY_DETAILS));
 
 const REQUIRED = {
@@ -143,9 +155,15 @@ export function validateEntry({ header, tab, details, outstation }) {
   if (!header.timeTo) errors.header.timeTo = 'Required';
   if (header.timeFrom && header.timeTo && minutesBetween(header.timeFrom, header.timeTo) <= 0) errors.header.timeTo = 'Must be after Time From';
 
+  const labSupport = tab === 'selfLearning' && details.learningType === LAB_SUPPORT;
   REQUIRED[tab].forEach((f) => {
+    if (labSupport && ['courseId', 'chapterDetails'].includes(f)) return; // Lab Support asks the faculty and the support details instead
     if (!String(details[f] ?? '').trim()) errors.details[f] = 'Required';
   });
+  if (labSupport) {
+    if (!details.labFaculty) errors.details.labFaculty = 'Required';
+    if (!String(details.labDetails || '').trim()) errors.details.labDetails = 'Required';
+  }
   if (details.issueFaced === 'Yes') {
     if (!details.issueType) errors.details.issueType = 'Required';
     if (!String(details.issueDetails || '').trim()) errors.details.issueDetails = 'Required';
@@ -223,6 +241,12 @@ export function buildPayload({ header, tab, details, outstation }) {
     d.classMode = '';
   }
   if (tab === 'selfLearning' && d.learningType !== 'Knowledge Sharing') d.trainee = '';
+  if (tab === 'selfLearning' && d.learningType !== LAB_SUPPORT) {
+    d.labFaculty = '';
+    d.labDetails = '';
+  } else if (tab === 'selfLearning') {
+    ['courseId', 'chapterNo', 'chapterType', 'materialType', 'chapterDetails'].forEach((k) => (d[k] = ''));
+  }
   if (tab === 'selfLearning' && !d.chapterType) d.materialType = '';
   if (tab === 'learning') d.storedLocation = String(d.storedLocation || '').trim() === STORED_LOCATION_ROOT ? '' : String(d.storedLocation || '').trim();
   // Internship has no Remarks.

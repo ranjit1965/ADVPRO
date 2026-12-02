@@ -5,7 +5,7 @@ import Textarea from '../../ui/Textarea';
 import CourseFields from './CourseFields';
 import LookupSelect from '../LookupSelect';
 import { makeField, facultyOptions } from '../fieldProps';
-import { CLASS_MODES, SELF_LEARNING_TYPES, SESSION_KINDS, materialKind } from '../../../utils/entryForm';
+import { CLASS_MODES, LAB_SUPPORT, SELF_LEARNING_TYPES, SESSION_KINDS, materialKind } from '../../../utils/entryForm';
 import { personLabel } from '../../../utils/format';
 
 /**
@@ -21,9 +21,10 @@ export default function SelfLearningTab({ values, errors, set, setMany, lookups,
   const f = makeField('selfLearning', values, errors, set);
   const attended = values.learningType === 'Class Attended';
   const sharing = values.learningType === 'Knowledge Sharing';
+  const lab = values.learningType === LAB_SUPPORT;
   const kind = materialKind(values.chapterType);
   const employees = (lookups.employees || []).map((e) => ({ value: e.code, label: `${personLabel(e)}` }));
-  const onType = (v) => setMany({ learningType: v, chapterType: '', materialType: '', ...(v !== 'Class Attended' && { classFaculty: '', classMode: '' }), ...(v !== 'Knowledge Sharing' && { trainee: '' }) });
+  const onType = (v) => setMany({ learningType: v, chapterType: '', materialType: '', ...(v !== 'Class Attended' && { classFaculty: '', classMode: '' }), ...(v !== 'Knowledge Sharing' && { trainee: '' }), ...(v !== LAB_SUPPORT && { labFaculty: '', labDetails: '' }) });
   const onChapterType = (v) => setMany({ chapterType: v, materialType: '' });
 
   return (
@@ -43,6 +44,14 @@ export default function SelfLearningTab({ values, errors, set, setMany, lookups,
           <div className="hidden lg:col-span-6 lg:block" />
         </>
       )}
+      {lab ? (
+        <>
+          <SearchableSelect label="Faculty name (lab support given to)" className="col-span-2 lg:col-span-6" options={facultyOptions(lookups)} placeholder="Search faculty" {...f('labFaculty')} required />
+          <div className="hidden lg:col-span-6 lg:block" />
+          <Textarea label="Details of support done by you" className="col-span-2 lg:col-span-12" rows={6} maxLength={3000} placeholder="Write the lab support you gave: what, where and how long" {...f('labDetails')} required />
+        </>
+      ) : (
+        <>
       <CourseFields f={f} values={values} set={set} setMany={setMany} lookups={lookups} courseClass="col-span-2 lg:col-span-4" chapterClass="lg:col-span-2" />
       {sharing ? (
         <LookupSelect kind="sessionTypes" label="Chap / Session Type" className="lg:col-span-3" options={lookups.sessionTypes || []} onAddLookup={onAddLookup} {...f('chapterType')} onChange={(e) => onChapterType(e?.target ? e.target.value : e)} />
@@ -54,7 +63,9 @@ export default function SelfLearningTab({ values, errors, set, setMany, lookups,
       ) : (
         <Select label="Material Type" className="col-span-2 lg:col-span-3" options={[]} placeholder="Chap / Session Type first" disabled {...f('materialType')} />
       )}
-      <Textarea label="Chapter / Session Details" className="col-span-2 lg:col-span-12" rows={2} maxLength={500} placeholder="What you learned, shared or attended" {...f('chapterDetails')} />
+      <Textarea label="Session Details (what you have done)" className="col-span-2 lg:col-span-12" rows={2} maxLength={500} placeholder="What you learned, shared or attended" {...f('chapterDetails')} />
+        </>
+      )}
     </div>
   );
 }

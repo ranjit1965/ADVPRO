@@ -156,7 +156,7 @@ def list_entries(
 
 class DeclareIn(BaseModel):
     date: date
-    kind: Literal["Absent", "Week off", ""] = ""  # empty: remove the declaration
+    kind: Literal["Leave", "Absent", "Week off", ""] = ""  # empty: remove the declaration
     facultyCode: str | None = None  # Admin / Super Admin may declare for someone else
 
 
@@ -164,7 +164,7 @@ class DeclareIn(BaseModel):
 def declarations(month: str = Query(..., pattern=r"^\d{4}-(0[1-9]|1[0-2])$"), facultyCode: str | None = None, me: dict = Depends(current_user)):
     """v60: the days declared Absent / Week off in the daily entry (Declare dropdown)."""
     code = facultyCode if facultyCode and me["role"] in ("ADMIN", "MANAGER", "HR", "MIS") else me["code"]
-    return [{k: d[k] for k in ("date", "kind")} for d in db.db.day_declarations.find({"code": code, "date": {"$regex": f"^{month}-"}}).sort("date", 1)]
+    return [{"date": d["date"], "kind": "Leave" if d["kind"] == "Absent" else d["kind"]} for d in db.db.day_declarations.find({"code": code, "date": {"$regex": f"^{month}-"}}).sort("date", 1)]
 
 
 @router.put("/declarations")
@@ -175,6 +175,8 @@ def declare(body: DeclareIn, me: dict = Depends(current_user)):
     code = body.facultyCode if body.facultyCode and me["role"] in ("ADMIN", "MANAGER") else me["code"]
     if body.date > date.today() + timedelta(days=31):
         raise HTTPException(422, "Declare at most 31 days ahead")
+    if body.kind == "Absent":  # v66: Absent is now called Leave
+        body.kind = "Leave"
     key = f"{code}|{body.date.isoformat()}"
     if not body.kind:
         db.db.day_declarations.delete_one({"_id": key})

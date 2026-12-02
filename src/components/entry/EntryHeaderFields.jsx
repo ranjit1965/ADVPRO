@@ -32,11 +32,11 @@ export default function EntryHeaderFields({ header, errors, onChange, lookups })
   );
 }
 
-export const DECLARE_OPTIONS = ['Absent', 'Week off'];
+export const DECLARE_OPTIONS = ['Leave', 'Week off'];
 
 /**
- * v60: optional Declare dropdown. Absent or Week off is saved at once for that person and day:
- * Daily Entry Submission shows A or W, and the missing-entry check does not count the day.
+ * v60: optional Declare dropdown. Leave or Week off is saved at once for that person and day:
+ * Daily Entry Submission shows X or W, and the missing-entry check does not count the day.
  */
 function DeclareField({ code, date }) {
   const toast = useToast();
@@ -76,7 +76,7 @@ function DeclareField({ code, date }) {
       options={DECLARE_OPTIONS}
       value={value}
       onChange={(e) => change(e.target.value)}
-      hint="Absent shows A, Week off shows W"
+      hint="Leave shows X, Week off shows W"
     />
   );
 }
@@ -89,7 +89,7 @@ export function EntryTimeFields({ header, errors, onChange, lastEnd }) {
   // Shown at once, while choosing, not only on Save.
   const toWarning = header.timeFrom && header.timeTo && minutes <= 0 ? `Time To must be after Time From (${header.timeFrom})` : '';
   return (
-    <div className="grid grid-cols-2 gap-x-3 gap-y-4 sm:gap-4 lg:grid-cols-12">
+    <div className="grid grid-cols-3 gap-x-3 gap-y-4 sm:gap-4 lg:grid-cols-12">
       <TimeField
         id="timeFrom"
         label="Time From"
@@ -113,7 +113,7 @@ export function EntryTimeFields({ header, errors, onChange, lastEnd }) {
         label="Faculty in"
         required
         name="facultyIn"
-        className="col-span-2 lg:col-span-6 xl:col-span-6"
+        className="order-last col-span-3 lg:order-none lg:col-span-6 xl:col-span-6"
         value={header.facultyIn}
         onChange={set('facultyIn')}
         options={[
@@ -123,7 +123,7 @@ export function EntryTimeFields({ header, errors, onChange, lastEnd }) {
           { value: 'WFH', label: 'Work from home', icon: Home },
         ]}
       />
-      <FormField label="Worked Hours" className="col-span-2 lg:col-span-12 xl:col-span-2">
+      <FormField label="Worked Hours" className="col-span-1 lg:col-span-12 xl:col-span-2">
         <div className={cn('flex h-[38px] items-center gap-2 rounded-lg border px-3 font-semibold tabular-nums', valid ? 'border-brand-200 bg-brand-50 text-brand-700' : toWarning ? 'border-danger-500 bg-danger-50 text-danger-700' : 'border-ink-200 bg-ink-50 text-ink-400')} aria-live="polite">
           <Timer className="size-4" aria-hidden />
           {valid ? formatDuration(minutes) : '0h'}

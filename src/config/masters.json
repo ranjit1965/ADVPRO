@@ -119,6 +119,13 @@
           "required": true,
           "default": "Planned",
           "source": "batchStatuses"
+        },
+        {
+          "key": "totalStudents",
+          "label": "Total Students",
+          "type": "number",
+          "required": false,
+          "hint": "Enter the number of students when the batch is completed. Shown in the faculty and HR dashboards."
         }
       ]
     },

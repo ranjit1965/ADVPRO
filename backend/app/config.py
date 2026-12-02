@@ -20,6 +20,8 @@ class Settings(BaseSettings):
     # Local time shown in emails, as minutes from UTC (330 = India, UTC+05:30).
     utc_offset_minutes: int = 330
     # Who receives "Request new course" emails (comma separated). Empty = every active Super Admin and Admin with an email.
+    # v66: who gets the email when a faculty claims an incentive (comma separated)
+    incentive_notify_emails: str = ""
     course_request_emails: str = "ranjit@vectratech.in,admin@vectratech.in"
     # WhatsApp (Pinbot) message sent with every course request; see app/whatsapp.py. Empty = no WhatsApp.
     wa_api_base: str = "https://partnersv1.pinbot.ai/v3"

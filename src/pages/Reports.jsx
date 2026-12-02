@@ -234,7 +234,7 @@ function MonthlyView({ data, loading, report, faculty, courses }) {
   }
   return (
     <div className="print-full overflow-hidden rounded-xl border border-ink-200 shadow-card">
-      <MonthlyReportView report={report} faculty={faculty} courses={courses || []} biometric={data?.biometric} />
+      <MonthlyReportView report={{ ...report, batchStats: data?.batchStats }} faculty={faculty} courses={courses || []} biometric={data?.biometric} />
     </div>
   );
 }
@@ -248,7 +248,7 @@ function WorkingHoursView({ data, loading, month }) {
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="People" value={rows.length} sub="Employees and faculty" icon={Users} loading={busy} />
         <StatCard label="Total working time" value={formatDuration(sum('totalMinutes'))} icon={Clock3} tone="info" loading={busy} />
-        <StatCard label="Performance time" value={formatDuration(sum('performanceMinutes'))} sub="All activities except Others" icon={Gauge} tone="accent" loading={busy} />
+        <StatCard label="Performance time" value={formatDuration(sum('performanceMinutes'))} sub="Class + self learning + preparation + development" icon={Gauge} tone="accent" loading={busy} />
         <StatCard label="Others time" value={formatDuration(sum('othersMinutes'))} sub="Not part of performance" icon={StickyNote} tone="warning" loading={busy} />
       </div>
       <Card title="Total hours per person" description={monthLabel(month)}>

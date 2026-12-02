@@ -118,6 +118,8 @@ def send_wishes(body: dict, me: dict = Depends(hr_roles)):
     template = getattr(settings, f"wa_{kind}_template_name")
     if not template:
         raise HTTPException(400, f"Set WA_{kind.upper()}_TEMPLATE_NAME in the backend settings first")
+    if template.strip().isdigit():
+        raise HTTPException(400, f"WA_{kind.upper()}_TEMPLATE_NAME is {template}, a template ID. Put the template NAME (letters, like birthday_wishes) as approved in Pinbot / Meta.")
     if not settings.wa_api_key or not settings.wa_phone_number_id:
         raise HTTPException(400, "WhatsApp is not set up (WA_API_KEY / WA_PHONE_NUMBER_ID)")
     if not ev["phone"]:

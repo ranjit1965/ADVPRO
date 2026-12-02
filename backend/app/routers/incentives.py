@@ -7,12 +7,14 @@ not 0); it starts at the fixed Green Batch value (settings `incentive.greenBatch
 Amount can be changed. Stored in `incentives` ({id "INC-0001", month, facultyCode, ...}).
 """
 from datetime import datetime, timezone
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field, model_validator
 
-from .. import db
-from ..security import require_roles
+from .. import db, mailer, perks
+from ..config import settings as app_settings
+from ..security import current_user, require_roles
 
 router = APIRouter(prefix="/incentives", tags=["incentive"])
 inc_roles = require_roles("MIS", "HR", "ADMIN", "MANAGER")
@@ -39,6 +41,13 @@ class IncentiveIn(BaseModel):
     examBefore45: int = Field(default=0, ge=0, le=100000)
     amount: int = Field(default=0, ge=0, le=10_000_000)
     greenBatch: int = Field(default=0, ge=0, le=10_000_000)
+    # v66: Main or Support faculty, Wow feedbacks, and the rate (Rs per count) of the four counted fields
+    kind: Literal["Main", "Support"] = "Main"
+    wowFeedbacks: int = Field(default=0, ge=0, le=100000)
+    rateWow: int = Field(default=0, ge=0, le=1_000_000)
+    rateReferrals: int = Field(default=0, ge=0, le=1_000_000)
+    rateNext: int = Field(default=0, ge=0, le=1_000_000)
+    rateExam: int = Field(default=0, ge=0, le=1_000_000)
 
     @model_validator(mode="after")
     def check(self):
@@ -61,7 +70,14 @@ def settings_doc() -> dict:
 def view(r: dict) -> dict:
     r = {k: v for k, v in r.items() if k != "_id"}
     r["greenOpen"] = green_open(r)
-    r["total"] = (r.get("amount") or 0) + (r.get("greenBatch") or 0)
+    r.setdefault("kind", "Main")
+    r["lines"] = {
+        "wow": (r.get("wowFeedbacks") or 0) * (r.get("rateWow") or 0),
+        "referrals": (r.get("referrals") or 0) * (r.get("rateReferrals") or 0),
+        "next": (r.get("nextCertifications") or 0) * (r.get("rateNext") or 0),
+        "exam": (r.get("examBefore45") or 0) * (r.get("rateExam") or 0),
+    }
+    r["total"] = perks.total_of(r)
     return r
 
 
@@ -115,3 +131,125 @@ def delete(rid: str, _: dict = Depends(require_roles("MIS", "ADMIN", "MANAGER"))
     if not col.delete_one({"id": rid}).deleted_count:
         raise HTTPException(404, "Incentive row not found")
     return True
+
+
+# ---------------------------------------------------------------- v66: claims, referred students, resets
+claims = db.db.incentive_claims
+referrals = db.db.referrals
+claim_roles = require_roles("MIS", "ADMIN", "MANAGER")
+HR_RESET = require_roles("HR", "ADMIN", "MANAGER")
+VIEW_ALL = ("HR", "MIS", "ADMIN", "MANAGER")
+
+
+def _code(me: dict, code: str | None) -> str:
+    return code if code and me["role"] in VIEW_ALL else me["code"]
+
+
+def _claim_view(c: dict) -> dict:
+    return {k: v for k, v in c.items() if k != "_id"}
+
+
+def notify_emails() -> list[str]:
+    return [e.strip() for e in (app_settings.incentive_notify_emails or "").split(",") if e.strip()]
+
+
+@router.get("/ledger")
+def ledger(code: str | None = None, me: dict = Depends(current_user)):
+    """Faculty dashboard: Earned, Claimed, balance and the person's claims."""
+    code = _code(me, code)
+    rows = [_claim_view(c) for c in claims.find({"facultyCode": code}).sort("requestedAt", -1).limit(30)]
+    return {**perks.incentive_ledger(code), "claims": rows}
+
+
+class ClaimIn(BaseModel):
+    amount: int = Field(gt=0, le=10_000_000)
+
+
+@router.post("/claims", status_code=201)
+def claim(body: ClaimIn, me: dict = Depends(current_user)):
+    code = me["code"]
+    led = perks.incentive_ledger(code)
+    if body.amount > led["available"]:
+        raise HTTPException(422, f"You can claim at most {led['available']} (earned {led['earned']}, claimed {led['claimed']}, waiting {led['pending']})")
+    doc = {"id": f"CLM-{db.next_seq('incentive_claims'):04d}", "facultyCode": code, "facultyName": me["name"], "amount": body.amount,
+           "status": "Pending", "requestedAt": now()}
+    claims.insert_one(dict(doc))
+    mail = "sent"
+    to = notify_emails()
+    if not to:
+        mail = "not set (INCENTIVE_NOTIFY_EMAILS)"
+    else:
+        try:
+            mailer.send_mail(to, f"Incentive claim: {me['name']} Rs {body.amount}",
+                             f"{me['name']} ({code}) claimed an incentive of Rs {body.amount}.\n\nEarned: {led['earned']}\nAlready claimed: {led['claimed']}\n\n"
+                             "Open the dashboard (MIS / Super Admin) and click Approved or Rejected.")
+        except Exception as exc:  # noqa: BLE001
+            mail = f"failed: {exc}"
+    return {**doc, "mail": mail}
+
+
+@router.get("/claims")
+def list_claims(status: str | None = None, _: dict = Depends(claim_roles)):
+    q = {"status": status} if status else {}
+    return [_claim_view(c) for c in claims.find(q).sort("requestedAt", -1).limit(200)]
+
+
+@router.post("/claims/{cid}/{action}")
+def decide(cid: str, action: Literal["approve", "reject"], me: dict = Depends(claim_roles)):
+    c = claims.find_one({"id": cid})
+    if not c:
+        raise HTTPException(404, "Claim not found")
+    if c["status"] != "Pending":
+        raise HTTPException(409, f"Already {c['status'].lower()}")
+    if action == "approve":
+        led = perks.incentive_ledger(c["facultyCode"])
+        if c["amount"] > led["balance"]:
+            raise HTTPException(409, f"Only {led['balance']} is left in earned: cannot approve {c['amount']}")
+    claims.update_one({"id": cid}, {"$set": {"status": "Approved" if action == "approve" else "Rejected", "decidedBy": me["name"], "decidedAt": now()}})
+    return _claim_view(claims.find_one({"id": cid}))
+
+
+class ReferralIn(BaseModel):
+    studentName: str = Field(min_length=1, max_length=100)
+    phone: str = Field(pattern=r"^\+?\d{10,15}$")
+
+
+@router.get("/referrals")
+def list_referrals(code: str | None = None, mine: bool = False, me: dict = Depends(current_user)):
+    """The faculty sees own referred students; MIS, HR, Admin and Super Admin see all (or one person's)."""
+    q: dict = {}
+    if mine or me["role"] not in VIEW_ALL:
+        q["facultyCode"] = me["code"]
+    elif code:
+        q["facultyCode"] = code
+    return [_claim_view(r) for r in referrals.find(q).sort("createdAt", -1).limit(500)]
+
+
+@router.post("/referrals", status_code=201)
+def add_referral(body: ReferralIn, me: dict = Depends(current_user)):
+    doc = {"id": f"REF-{db.next_seq('referrals'):04d}", "facultyCode": me["code"], "facultyName": me["name"],
+           "studentName": body.studentName.strip(), "phone": body.phone, "verified": False, "createdAt": now()}
+    referrals.insert_one(dict(doc))
+    return doc
+
+
+@router.put("/referrals/{rid}/verify")
+def verify_referral(rid: str, verified: bool = True, me: dict = Depends(claim_roles)):
+    r = referrals.find_one({"id": rid})
+    if not r:
+        raise HTTPException(404, "Referral not found")
+    referrals.update_one({"id": rid}, {"$set": {"verified": verified, "verifiedBy": me["name"] if verified else None, "verifiedAt": now() if verified else None}})
+    return _claim_view(referrals.find_one({"id": rid}))
+
+
+class ResetIn(BaseModel):
+    code: str
+    keys: list[str] = Field(default_factory=lambda: list(perks.COUNTER_KEYS))
+
+
+@router.post("/reset")
+def reset(body: ResetIn, me: dict = Depends(HR_RESET)):
+    """HR, Admin and Super Admin: counters (referred students, students trained, batches) count from zero again."""
+    if not db.users.find_one({"code": body.code}):
+        raise HTTPException(404, "Employee not found")
+    return perks.reset_counters(body.code, body.keys, me["name"], now())

@@ -1,5 +1,8 @@
+import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { BookOpen, CalendarCheck, Coffee, GraduationCap, FilePlus2, FileText, ListChecks, Printer, AlertTriangle, ArrowRight, Users } from 'lucide-react';
+import Input from '../components/ui/Input';
+import { ClaimsCard } from '../components/incentive/Claims';
+import { BookOpen, CalendarCheck, Coffee, GraduationCap, FilePlus2, FileText, ListChecks, Printer, AlertTriangle, ArrowRight, Users, Layers, Gauge, Lightbulb, Presentation } from 'lucide-react';
 import PageHeader from '../components/ui/PageHeader';
 import StatCard from '../components/ui/StatCard';
 import Card from '../components/ui/Card';
@@ -19,6 +22,7 @@ import { useAsync } from '../hooks/useAsync';
 import { getDashboardSummary, HR_ROLES } from '../services/api';
 import CelebrationReminder from '../components/dashboard/CelebrationReminder';
 import WeekOffIncentive from '../components/dashboard/WeekOffIncentive';
+import MyBatches from '../components/dashboard/MyBatches';
 import { ACTIVITY_LABEL } from '../utils/constants';
 import { formatDate, formatDuration, formatTime, personLabel } from '../utils/format';
 import { entrySummary } from '../utils/entry';
@@ -55,7 +59,10 @@ export default function Dashboard() {
   const picked = viewAll ? params.get('code') : null;
   const other = picked && picked !== user.code ? people.find((p) => p.code === picked) || { code: picked, name: picked } : null;
   const target = other || user;
-  const { data, loading, error, reload } = useAsync(() => (viewAll && !other ? Promise.resolve(null) : getDashboardSummary(target.code)), [target.code, viewAll]);
+  const [month, setMonth] = useState(new Date().toISOString().slice(0, 7)); // HR: cumulative figures of the chosen month
+  const { data, loading, error, reload } = useAsync(() => (viewAll && !other ? Promise.resolve(null) : getDashboardSummary(target.code, viewAll ? month : undefined)), [target.code, viewAll, month]);
+  const reloadQuiet = () => reload();
+  const monthLbl = viewAll && month !== new Date().toISOString().slice(0, 7) ? month : 'This month';
   const pickPerson = (code) => setParams(code && code !== user.code ? { code } : {});
 
   if (error) return <ErrorState message={error} onRetry={reload} />;
@@ -71,6 +78,7 @@ export default function Dashboard() {
         value={other ? other.code : ''}
         onChange={(e) => pickPerson(e.target.value)}
       />
+      {other && <Input label="Month" type="month" className="w-44" value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} />}
       <p className="pb-2 text-[13px] text-ink-600">{other ? `Showing ${other.name}'s entries and hours.` : 'Pick a faculty or lab support person to see their dashboard.'}</p>
     </div>
   );
@@ -80,6 +88,7 @@ export default function Dashboard() {
       <>
         {HR_ROLES.includes(user.role) && <CelebrationReminder />}
         {canAccess(user, MASTER_ROLES) && <UploadReminder />}
+        <ClaimsCard />
         <PageHeader title={`${greeting()}, ${user.name}`} description={formatDate(new Date())} />
         {picker}
         <Card>
@@ -100,6 +109,7 @@ export default function Dashboard() {
     <>
       {!other && HR_ROLES.includes(user.role) && <CelebrationReminder />}
       {!other && canAccess(user, MASTER_ROLES) && <UploadReminder />}
+      {!other && <ClaimsCard />}
       {user.adminAccessRemoved && (
         <div className="mb-5 rounded-xl border border-warning-600/25 bg-warning-50 px-4 py-3 text-[13px] text-warning-700" role="status">
           Your Admin access was removed by the Super Admin. You can still enter and see your own work. Ask the Super Admin to give it back.
@@ -137,15 +147,24 @@ export default function Dashboard() {
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
         {/* This month in large type; all time underneath. */}
-        <StatCard label="Days with entries" value={days(data?.month?.days)} sub={`This month · all time ${days(data?.allTime?.days)}`} icon={CalendarCheck} tone="success" loading={loading} onClick={other ? undefined : () => navigate('/faculty/daily-activity/history')} />
-        <StatCard label="Total class taken" value={hrs(data?.month?.class)} sub={`This month · all time ${hrs(data?.allTime?.class)}`} icon={GraduationCap} loading={loading} />
-        <StatCard label="Total course preparation" value={hrs(data?.month?.learning)} sub={`This month · all time ${hrs(data?.allTime?.learning)}`} icon={BookOpen} tone="info" loading={loading} />
-        <StatCard label="Total Others time" value={hrs(data?.month?.others)} sub={`This month · all time ${hrs(data?.allTime?.others)}`} icon={Coffee} tone="warning" loading={loading} />
+        <StatCard label="Days with entries" value={days(data?.month?.days)} sub={`${monthLbl} · all time ${days(data?.allTime?.days)}`} icon={CalendarCheck} tone="success" loading={loading} onClick={other ? undefined : () => navigate('/faculty/daily-activity/history')} />
+        <StatCard label="Total class taken" value={hrs(data?.month?.class)} sub={`${monthLbl} · all time ${hrs(data?.allTime?.class)}`} icon={GraduationCap} loading={loading} />
+        <StatCard label="Total course preparation" value={hrs(data?.month?.learning)} sub={`${monthLbl} · all time ${hrs(data?.allTime?.learning)}`} icon={BookOpen} tone="info" loading={loading} />
+        <StatCard label="Total Others time" value={hrs(data?.month?.others)} sub={`${monthLbl} · all time ${hrs(data?.allTime?.others)}`} icon={Coffee} tone="warning" loading={loading} />
+        <StatCard label="Total batches taken" value={data?.counters?.batches ?? 0} sub="Batches given to you" icon={Layers} tone="accent" loading={loading} />
+      </div>
+      <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard label="Self learning / sharing" value={hrs(data?.month?.selfLearning)} sub={`${monthLbl} · all time ${hrs(data?.allTime?.selfLearning)}`} icon={Lightbulb} tone="info" loading={loading} />
+        <StatCard label="Faculty development" value={hrs(data?.month?.facultyDevelopment)} sub={`${monthLbl} · all time ${hrs(data?.allTime?.facultyDevelopment)}`} icon={Presentation} loading={loading} />
+        <StatCard label="Performance time" value={hrs(data?.month?.performance)} sub={`Class + self learning + preparation + development · all time ${hrs(data?.allTime?.performance)}`} icon={Gauge} tone="success" loading={loading} />
+        <StatCard label="Students trained" value={data?.counters?.students ?? 0} sub={`College ${data?.counters?.collegeStudents ?? 0} · Center ${data?.counters?.centerStudents ?? 0}`} icon={Users} tone="accent" loading={loading} />
       </div>
 
-      <WeekOffIncentive code={target.code} own={!other} />
+      <WeekOffIncentive code={target.code} own={!other} data={data} loading={loading} canReset={['HR', 'ADMIN', 'MANAGER'].includes(user.role) && !!other} onChanged={reloadQuiet} />
+
+      <MyBatches code={target.code} own={!other} onChanged={reloadQuiet} />
 
       <div className="mt-5 grid grid-cols-1 gap-5 xl:grid-cols-3">
         <Card title="Activity mix this month" description="Hours by activity type" className="xl:col-span-2">

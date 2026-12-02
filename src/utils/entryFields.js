@@ -28,7 +28,7 @@ export const DETAIL_FIELDS = {
     ['courseId', 'Course ID'],
     ['chapterNo', 'Chapter / Session No'],
     ['chapterType', 'Chap / Session Type'],
-    ['chapterDetails', 'Chapter / Session Details', true],
+    ['chapterDetails', 'Session Details (what you have done)', true],
     ['facultyRole', 'Faculty role'],
     ['mainFaculty', 'Main faculty'],
     ['assistance', 'Assistance'],
@@ -65,7 +65,7 @@ export const DETAIL_FIELDS = {
     ['chapterNo', 'Chapter / Session No'],
     ['pages', 'Activity Quantity'],
     ['storedLocation', 'Stored location'],
-    ['chapterDetails', 'Chapter / Session Details', true],
+    ['chapterDetails', 'Session Details (what you have done)', true],
   ],
   selfLearning: [
     ['learningType', 'Type'],
@@ -76,7 +76,9 @@ export const DETAIL_FIELDS = {
     ['classFaculty', 'Class taken by'],
     ['trainee', 'Trainee (learned from me)'],
     ['classMode', 'Online / Offline'],
-    ['chapterDetails', 'Chapter / Session Details', true],
+    ['labFaculty', 'Lab support for (faculty)'],
+    ['labDetails', 'Details of support done by you', true],
+    ['chapterDetails', 'Session Details (what you have done)', true],
   ],
   facultyDevelopment: [
     ['fdType', 'Type'],

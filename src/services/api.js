@@ -300,8 +300,8 @@ export async function deleteDailyEntry(id) {
 
 
 
-export async function getDashboardSummary(facultyCode) {
-  return request('/dashboard', { params: { facultyCode } });
+export async function getDashboardSummary(facultyCode, month) {
+  return request('/dashboard', { params: { facultyCode, month } });
 }
 
 /* -------------------------------------------------------------- Reports */
@@ -433,7 +433,39 @@ export async function saveIncentiveSettings(greenBatchValue) {
   return request('/incentives/settings', { method: 'PUT', body: { greenBatchValue } });
 }
 
-/** v60: Declare dropdown of the daily entry (Absent / Week off; '' removes it). */
+/** v66: incentive claims, referred students and counter resets. */
+export async function getMyBatches(facultyCode) {
+  return request('/dashboard/batches', { params: { facultyCode } });
+}
+export async function setBatchStudents(id, students) {
+  return request(`/dashboard/batches/${encodeURIComponent(id)}/students`, { method: 'PUT', body: { students } });
+}
+export async function getIncentiveLedger(code) {
+  return request('/incentives/ledger', { params: { code } });
+}
+export async function claimIncentive(amount) {
+  return request('/incentives/claims', { method: 'POST', body: { amount } });
+}
+export async function getClaims(status) {
+  return request('/incentives/claims', { params: { status } });
+}
+export async function decideClaim(id, action) {
+  return request(`/incentives/claims/${encodeURIComponent(id)}/${action}`, { method: 'POST' });
+}
+export async function getReferrals(params = {}) {
+  return request('/incentives/referrals', { params });
+}
+export async function addReferral(body) {
+  return request('/incentives/referrals', { method: 'POST', body });
+}
+export async function verifyReferral(id, verified = true) {
+  return request(`/incentives/referrals/${encodeURIComponent(id)}/verify`, { method: 'PUT', params: { verified } });
+}
+export async function resetCounters(code, keys) {
+  return request('/incentives/reset', { method: 'POST', body: { code, keys } });
+}
+
+/** v60: Declare dropdown of the daily entry (Leave / Week off; '' removes it). */
 export async function getDeclarations(month, facultyCode) {
   return request('/daily-entries/declarations', { params: { month, facultyCode } });
 }

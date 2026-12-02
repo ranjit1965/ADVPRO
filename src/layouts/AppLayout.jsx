@@ -3,6 +3,7 @@ import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import Sidebar from '../components/layout/Sidebar';
 import Header from '../components/layout/Header';
 import ErrorBoundary from '../components/ErrorBoundary';
+import { ClaimWatcher } from '../components/incentive/Claims';
 import { useAuth } from '../context/AuthContext';
 import { useConfirm } from '../context/ConfirmContext';
 import { useToast } from '../context/ToastContext';
@@ -30,6 +31,7 @@ export default function AppLayout() {
 
   return (
     <div className="min-h-screen">
+      <ClaimWatcher />
       <Sidebar collapsed={collapsed} onToggleCollapsed={() => setCollapsed((c) => !c)} mobileOpen={mobileOpen} onCloseMobile={() => setMobileOpen(false)} onLogout={handleLogout} />
       <div className={cn('flex min-h-screen flex-col transition-[padding] duration-200 print:!pl-0', collapsed ? 'lg:pl-[72px]' : 'lg:pl-64')}>
         <Header onOpenMobile={() => setMobileOpen(true)} onLogout={handleLogout} />

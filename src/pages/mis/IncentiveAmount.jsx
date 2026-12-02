@@ -7,6 +7,7 @@ import Button from '../../components/ui/Button';
 import Input from '../../components/ui/Input';
 import SearchableSelect from '../../components/ui/SearchableSelect';
 import Modal from '../../components/ui/Modal';
+import Select from '../../components/ui/Select';
 import ErrorState from '../../components/ui/ErrorState';
 import EmptyState from '../../components/ui/EmptyState';
 import { useAuth } from '../../context/AuthContext';
@@ -21,19 +22,27 @@ const LAB_SUPPORT = /lab\s*_?support/i;
 const isIncentivePerson = (p) => p.role === 'FACULTY' || LAB_SUPPORT.test(p.role || '') || LAB_SUPPORT.test(p.roleLabel || '');
 const NUMBER_FIELDS = [
   ['students', 'No of students'],
+  ['wowFeedbacks', 'No of wow feedbacks'],
   ['referrals', 'No of referrals'],
   ['nextCertifications', 'No of goto next certifications'],
-  ['examBefore45', 'Exam completed before 45 days'],
+  ['examBefore45', 'Exam completed students (within 45 days)'],
 ];
+/** Counted fields: count x rate (the rate is typed next to the count) = the line amount. */
+const RATE_OF = { wowFeedbacks: 'rateWow', referrals: 'rateReferrals', nextCertifications: 'rateNext', examBefore45: 'rateExam' };
+const RATE_KEYS = Object.values(RATE_OF);
+const KINDS = ['Main', 'Support'];
 const thisMonth = () => new Date().toISOString().slice(0, 7);
 const rupees = (n) => `₹${Number(n || 0).toLocaleString('en-IN')}`;
 const greenOpen = (f) => Number(f.students) > 0 && Number(f.students) === Number(f.examBefore45);
-const blank = (month, green) => ({ month, facultyCode: '', students: '', referrals: '', nextCertifications: '', examBefore45: '', amount: '', greenBatch: '', _green: green });
+const blank = (month) => ({ month, facultyCode: '', kind: 'Main', students: '', wowFeedbacks: '', referrals: '', nextCertifications: '', examBefore45: '', rateWow: '', rateReferrals: '', rateNext: '', rateExam: '', amount: '', greenBatch: '' });
+const n = (v) => (v === '' || v == null ? 0 : Number(v));
+const lineOf = (f, k) => n(f[k]) * n(f[RATE_OF[k]]);
+const totalOf = (f) => Object.keys(RATE_OF).reduce((s, k) => s + lineOf(f, k), 0) + n(f.amount) + (greenOpen(f) ? n(f.greenBatch) : 0);
 
 /**
  * MIS › Incentive › Incentive Amount (v62): one row a month for each faculty / lab support person with No of
  * students, referrals, goto next certifications and exams completed before 45 days, the Amount, and Green Batch.
- * Green Batch opens only when No of students = Exam completed before 45 days (it starts at the fixed Green Batch
+ * Green Batch opens only when No of students = Exam completed students (it starts at the fixed Green Batch
  * value); otherwise only the Amount can be changed.
  */
 export default function IncentiveAmount() {
@@ -80,7 +89,8 @@ export default function IncentiveAmount() {
     setSaving(true);
     try {
       const body = { month: form.month, facultyCode: form.facultyCode, amount: num(form.amount), greenBatch: greenOpen(form) ? num(form.greenBatch) : 0 };
-      NUMBER_FIELDS.forEach(([k]) => (body[k] = num(form[k])));
+      body.kind = form.kind || 'Main';
+      [...NUMBER_FIELDS.map(([k]) => k), ...RATE_KEYS].forEach((k) => (body[k] = num(form[k])));
       await api.saveIncentive(form.id, body);
       toast.success(form.id ? 'Incentive updated.' : 'Incentive added.');
       setForm(null);
@@ -113,7 +123,7 @@ export default function IncentiveAmount() {
   };
   const open = (r) => {
     setErrors({});
-    setForm(r ? { ...r, ...Object.fromEntries([...NUMBER_FIELDS.map(([k]) => k), 'amount', 'greenBatch'].map((k) => [k, String(r[k] ?? '')])) } : blank(month));
+    setForm(r ? { ...r, kind: r.kind || 'Main', ...Object.fromEntries([...NUMBER_FIELDS.map(([k]) => k), ...RATE_KEYS, 'amount', 'greenBatch'].map((k) => [k, String(r[k] ?? '')])) } : blank(month));
   };
 
   const rows = data || [];
@@ -123,7 +133,7 @@ export default function IncentiveAmount() {
       <PageHeader
         title="Incentive Amount"
         breadcrumb={[{ label: 'MIS' }, { label: 'Incentive' }, { label: 'Incentive Amount' }]}
-        description="Incentive of each faculty and lab support person for the month. Green Batch opens only when No of students = Exam completed before 45 days."
+        description="Incentive of each faculty and lab support person for the month. Green Batch opens only when No of students = Exam completed students."
         actions={<Button icon={Plus} onClick={() => open(null)}>Add incentive</Button>}
       />
       <Card bodyClassName="p-0">
@@ -143,10 +153,11 @@ export default function IncentiveAmount() {
           <EmptyState icon={BadgeIndianRupee} title="No incentives this month" message="Use Add incentive to enter the first one." />
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[1000px] text-left text-[13px]">
+            <table className="w-full min-w-[1250px] text-left text-[13px]">
               <thead className="bg-ink-50 text-[11px] font-semibold tracking-wide text-ink-500 uppercase">
                 <tr>
                   <th className="px-3 py-2.5">Faculty name</th>
+                  <th className="px-3 py-2.5">Type</th>
                   {NUMBER_FIELDS.map(([k, l]) => <th key={k} className="px-3 py-2.5 text-right">{l}</th>)}
                   <th className="px-3 py-2.5 text-right">Amount</th>
                   <th className="px-3 py-2.5 text-right">Green Batch</th>
@@ -158,7 +169,13 @@ export default function IncentiveAmount() {
                 {rows.map((r) => (
                   <tr key={r.id} className="border-t border-ink-100">
                     <td className="px-3 py-2 font-medium text-ink-900">{r.facultyName}<div className="text-xs font-normal text-ink-500">{r.facultyCode}</div></td>
-                    {NUMBER_FIELDS.map(([k]) => <td key={k} className="px-3 py-2 text-right tabular-nums">{r[k]}</td>)}
+                    <td className="px-3 py-2">{r.kind || 'Main'}</td>
+                    {NUMBER_FIELDS.map(([k]) => (
+                      <td key={k} className="px-3 py-2 text-right tabular-nums">
+                        {r[k] ?? 0}
+                        {RATE_OF[k] && <div className="text-[11px] text-ink-500">× {rupees(r[RATE_OF[k]])} = {rupees((r[k] || 0) * (r[RATE_OF[k]] || 0))}</div>}
+                      </td>
+                    ))}
                     <td className="px-3 py-2 text-right tabular-nums">{rupees(r.amount)}</td>
                     <td className="px-3 py-2 text-right tabular-nums">{r.greenOpen ? <span className="font-medium text-success-700">{rupees(r.greenBatch)}</span> : <span className="text-ink-400">–</span>}</td>
                     <td className="px-3 py-2 text-right font-semibold tabular-nums">{rupees(r.total)}</td>
@@ -181,9 +198,19 @@ export default function IncentiveAmount() {
         {form && (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <SearchableSelect label="Faculty name" required match="contains" options={people} placeholder="Search faculty / lab support" value={form.facultyCode} onChange={(v) => set('facultyCode', v)} error={errors.facultyCode} />
+            <Select label="Main or Support faculty" sort={false} options={KINDS} value={form.kind} onChange={(e) => set('kind', e.target.value || 'Main')} hint="Both can be given an amount by MIS" />
             <Input label="Month" type="month" value={form.month} onChange={(e) => e.target.value && set('month', e.target.value)} />
             {NUMBER_FIELDS.map(([k, l]) => (
-              <Input key={k} label={l} inputMode="numeric" maxLength={6} placeholder="0" value={form[k]} error={errors[k]} onChange={(e) => set(k, e.target.value.replace(/\D/g, ''))} />
+              RATE_OF[k] ? (
+                <div key={k} className="grid grid-cols-[1fr_auto_1fr_auto] items-start gap-2 sm:col-span-2">
+                  <Input label={l} inputMode="numeric" maxLength={6} placeholder="0" value={form[k]} error={errors[k]} onChange={(e) => set(k, e.target.value.replace(/\D/g, ''))} />
+                  <span className="pt-8 text-ink-500">×</span>
+                  <Input label="Amount each (₹)" inputMode="numeric" maxLength={7} placeholder="0" value={form[RATE_OF[k]]} onChange={(e) => set(RATE_OF[k], e.target.value.replace(/\D/g, ''))} />
+                  <p className="min-w-24 pt-8 text-right text-[13px] font-semibold text-ink-900 tabular-nums">= {rupees(lineOf(form, k))}</p>
+                </div>
+              ) : (
+                <Input key={k} label={l} inputMode="numeric" maxLength={6} placeholder="0" value={form[k]} error={errors[k]} onChange={(e) => set(k, e.target.value.replace(/\D/g, ''))} />
+              )
             ))}
             <Input label="Amount (₹)" inputMode="numeric" maxLength={8} placeholder="0" value={form.amount} onChange={(e) => set('amount', e.target.value.replace(/\D/g, ''))} hint="Can be changed at any time" />
             <div>
@@ -195,10 +222,10 @@ export default function IncentiveAmount() {
                 placeholder={greenOpen(form) ? '0' : 'Closed'}
                 value={form.greenBatch}
                 onChange={(e) => set('greenBatch', e.target.value.replace(/\D/g, ''))}
-                hint={greenOpen(form) ? 'Open: No of students = Exam completed before 45 days' : 'Opens only when No of students = Exam completed before 45 days'}
+                hint={greenOpen(form) ? 'Open: No of students = Exam completed students' : 'Opens only when No of students = Exam completed students'}
               />
             </div>
-            <p className="rounded-lg bg-ink-50 px-3 py-2 text-[13px] text-ink-700 sm:col-span-2">Total: <b>{rupees(num(form.amount) + (greenOpen(form) ? num(form.greenBatch) : 0))}</b></p>
+            <p className="rounded-lg bg-ink-50 px-3 py-2 text-[13px] text-ink-700 sm:col-span-2">Total: <b>{rupees(totalOf(form))}</b> <span className="text-ink-500">(wow + referrals + next certifications + exams, each count × amount, plus Amount and Green Batch). Saved totals show as Earned on the faculty dashboard.</span></p>
           </div>
         )}
       </Modal>
