@@ -168,22 +168,6 @@
           "hideInTable": true
         },
         {
-          "key": "certificationId",
-          "label": "Certification ID",
-          "type": "text",
-          "required": false,
-          "hint": "Main certification of this faculty.",
-          "hideInTable": true
-        },
-        {
-          "key": "courseName",
-          "label": "Certification Name",
-          "type": "text",
-          "required": false,
-          "hint": "Certification this faculty holds.",
-          "hideInTable": true
-        },
-        {
           "key": "address",
           "label": "Address",
           "type": "textarea",

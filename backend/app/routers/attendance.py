@@ -206,6 +206,13 @@ def timesheet(month: str = Query(..., pattern=MONTH_RE), _: dict = Depends(staff
         r = rows.setdefault(b["code"], {"code": b["code"], "name": b.get("name") or b["code"], "days": {}})
         cur = r["days"].setdefault(str(int(b["date"][8:10])), {"start": None, "end": None, "entries": 0})
         cur.update(punchIn=b.get("timeIn"), punchOut=b.get("timeOut"), mark=b.get("mark"))
+    # v67: a day declared in the daily entry (Week off -> W, Leave / Absent -> A) shows in that date's cell when there is
+    # no entry and no biometric letter that day
+    for dcl in db.db.day_declarations.find({"date": q["activityDate"]}, {"_id": 0, "code": 1, "date": 1, "kind": 1}):
+        r = rows.setdefault(dcl["code"], {"code": dcl["code"], "name": dcl["code"], "days": {}})
+        cur = r["days"].setdefault(str(int(dcl["date"][8:])), {"start": None, "end": None, "entries": 0})
+        if not cur.get("start") and not cur.get("mark"):
+            cur["mark"] = "W" if dcl.get("kind") == "Week off" else "A"
     # v59: holidays show as H for everyone, so every employee is listed
     hols = holidays.in_month(month)
     if hols:

@@ -6,7 +6,6 @@ import Card from '../../components/ui/Card';
 import Button from '../../components/ui/Button';
 import Input from '../../components/ui/Input';
 import Select from '../../components/ui/Select';
-import Textarea from '../../components/ui/Textarea';
 import DatePicker from '../../components/ui/DatePicker';
 import Modal from '../../components/ui/Modal';
 import ErrorState from '../../components/ui/ErrorState';
@@ -19,11 +18,14 @@ import { useAsync } from '../../hooks/useAsync';
 import { formatDate } from '../../utils/format';
 
 const STATUS = ['Current', 'Non-current'];
-const BLANK = { facultyId: '', certificationId: '', name: '', provider: '', status: '', issueDate: '', expiryDate: '', notes: '' };
+const ITEM = { certificationId: '', name: '', status: '', issueDate: '', expiryDate: '' };
+const BLANK = { facultyId: '', count: '1', items: [{ ...ITEM }] };
+const MAX_COUNT = 20;
 
 /**
- * External Faculty › External Certifications (v60): certifications of each external faculty, Current or
- * Non-current (left empty: Current until the expiry date passes). Every field but the faculty is optional.
+ * External Faculty › External Certifications (v60, v67): pick the faculty, enter how many certifications to add, and that
+ * many boxes appear, each with Certification ID, Certification Name, Certificate completed date and Expiry date.
+ * Status stays Current or Non-current (left empty: Current until the expiry date passes).
  * HR, MIS, Admin and the Super Admin add and edit; Admin and the Super Admin delete.
  */
 export default function ExternalCertifications() {
@@ -42,11 +44,17 @@ export default function ExternalCertifications() {
 
   const save = async () => {
     if (!form.facultyId) return toast.error('Choose the external faculty.');
-    if (form.issueDate && form.expiryDate && form.expiryDate < form.issueDate) return toast.error('Expiry date must be after the issue date.');
+    const items = form.id ? [form] : form.items;
+    if (!items.length) return toast.error('Enter how many certifications to add.');
+    for (const [i, it] of items.entries()) {
+      if (it.issueDate && it.expiryDate && it.expiryDate < it.issueDate) return toast.error(`${form.id ? '' : `Certification ${i + 1}: `}Expiry date must be after the completed date.`);
+    }
     setSaving(true);
     try {
-      await api.saveExternalCert({ ...form, issueDate: form.issueDate || null, expiryDate: form.expiryDate || null });
-      toast.success(form.id ? 'Certification updated.' : 'Certification added.');
+      for (const it of items) {
+        await api.saveExternalCert({ ...(form.id ? { id: form.id } : {}), facultyId: form.facultyId, certificationId: it.certificationId || '', name: it.name || '', status: it.status || '', issueDate: it.issueDate || null, expiryDate: it.expiryDate || null });
+      }
+      toast.success(form.id ? 'Certification updated.' : `${items.length} certification${items.length === 1 ? '' : 's'} added.`);
       setForm(null);
       reload();
     } catch (err) {
@@ -66,6 +74,11 @@ export default function ExternalCertifications() {
     }
   };
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
+  const setCount = (v) => {
+    const n = Math.min(MAX_COUNT, Number(v.replace(/\D/g, '')) || 0);
+    setForm((f) => ({ ...f, count: n ? String(n) : '', items: Array.from({ length: n }, (_, i) => f.items[i] || { ...ITEM }) }));
+  };
+  const setItem = (i, k, v) => setForm((f) => ({ ...f, items: f.items.map((it, x) => (x === i ? { ...it, [k]: v } : it)) }));
 
   return (
     <>
@@ -73,7 +86,7 @@ export default function ExternalCertifications() {
         title="External Certifications"
         breadcrumb={[{ label: 'Master', to: '/master' }, { label: 'External Faculty', to: '/master/externalFaculty' }, { label: 'External Certifications' }]}
         description="Certifications of the external faculty, current or non-current. They show in Open and in the monthly report (whole record)."
-        actions={<Button icon={Plus} onClick={() => setForm({ ...BLANK, facultyId })}>Add certification</Button>}
+        actions={<Button icon={Plus} onClick={() => setForm({ ...BLANK, facultyId, items: [{ ...ITEM }] })}>Add certification</Button>}
       />
       <Card bodyClassName="p-0">
         <div className="flex flex-wrap items-end gap-3 border-b border-ink-100 p-4">
@@ -94,7 +107,7 @@ export default function ExternalCertifications() {
                   <th className="px-3 py-2.5">External faculty</th>
                   <th className="px-3 py-2.5">Certification</th>
                   <th className="px-3 py-2.5">Certification ID</th>
-                  <th className="px-3 py-2.5">Issued</th>
+                  <th className="px-3 py-2.5">Completed</th>
                   <th className="px-3 py-2.5">Expiry</th>
                   <th className="px-3 py-2.5">Status</th>
                   <th className="px-3 py-2.5 text-right">Edit / Delete</th>
@@ -104,7 +117,7 @@ export default function ExternalCertifications() {
                 {rows.map((c) => (
                   <tr key={c.id} className="border-t border-ink-100">
                     <td className="px-3 py-2 font-medium text-ink-900">{c.facultyName}</td>
-                    <td className="px-3 py-2">{c.name || '–'}{c.provider && <div className="text-xs text-ink-500">{c.provider}</div>}</td>
+                    <td className="px-3 py-2">{c.name || '–'}</td>
                     <td className="px-3 py-2">{c.certificationId || '–'}</td>
                     <td className="px-3 py-2 whitespace-nowrap">{c.issueDate ? formatDate(c.issueDate) : '–'}</td>
                     <td className="px-3 py-2 whitespace-nowrap">{c.expiryDate ? formatDate(c.expiryDate) : '–'}</td>
@@ -114,7 +127,7 @@ export default function ExternalCertifications() {
                     </td>
                     <td className="px-3 py-2">
                       <div className="flex justify-end gap-1">
-                        <Button size="sm" variant="ghost" icon={Pencil} onClick={() => setForm({ ...BLANK, ...c, status: c.statusAuto ? '' : c.status })}>Edit</Button>
+                        <Button size="sm" variant="ghost" icon={Pencil} onClick={() => setForm({ id: c.id, facultyId: c.facultyId, certificationId: c.certificationId || '', name: c.name || '', issueDate: c.issueDate || '', expiryDate: c.expiryDate || '', status: c.statusAuto ? '' : c.status })}>Edit</Button>
                         {canDelete && <Button size="sm" variant="ghost" icon={Trash2} className="hover:!bg-danger-50 hover:!text-danger-600" onClick={() => remove(c)}>Delete</Button>}
                       </div>
                     </td>
@@ -130,13 +143,17 @@ export default function ExternalCertifications() {
         {form && (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Select label="External faculty" required searchable options={faculties} value={form.facultyId} onChange={(e) => set('facultyId', e.target.value)} />
-            <Input label="Certification name" maxLength={200} value={form.name} onChange={(e) => set('name', e.target.value)} />
-            <Input label="Certification ID" maxLength={80} value={form.certificationId} onChange={(e) => set('certificationId', e.target.value)} />
-            <Input label="Provider" maxLength={120} value={form.provider} onChange={(e) => set('provider', e.target.value)} />
-            <DatePicker label="Issue date" value={form.issueDate || ''} onChange={(e) => set('issueDate', e.target.value)} />
-            <DatePicker label="Expiry date" value={form.expiryDate || ''} min={form.issueDate || undefined} onChange={(e) => set('expiryDate', e.target.value)} />
-            <Select label="Status" sort={false} placeholder="By expiry date" options={STATUS} value={form.status} onChange={(e) => set('status', e.target.value)} hint="Empty: Current until the expiry date" />
-            <Textarea label="Notes" className="sm:col-span-2" rows={2} maxLength={1000} value={form.notes} onChange={(e) => set('notes', e.target.value)} />
+            {!form.id && <Input label="How many certifications" required inputMode="numeric" maxLength={2} value={form.count} onChange={(e) => setCount(e.target.value)} hint={`Number, up to ${MAX_COUNT}. That many boxes appear below.`} />}
+            {(form.id ? [form] : form.items).map((it, i) => (
+              <fieldset key={i} className="grid grid-cols-1 gap-4 rounded-lg border border-ink-200 p-3 sm:col-span-2 sm:grid-cols-2">
+                {!form.id && <legend className="px-1 text-[13px] font-semibold text-ink-700">Certification {i + 1}</legend>}
+                <Input label="Certification ID" maxLength={80} value={it.certificationId} onChange={(e) => (form.id ? set('certificationId', e.target.value) : setItem(i, 'certificationId', e.target.value))} />
+                <Input label="Certification Name" maxLength={200} value={it.name} onChange={(e) => (form.id ? set('name', e.target.value) : setItem(i, 'name', e.target.value))} />
+                <DatePicker label="Certificate completed date" value={it.issueDate || ''} onChange={(e) => (form.id ? set('issueDate', e.target.value) : setItem(i, 'issueDate', e.target.value))} />
+                <DatePicker label="Expiry date" value={it.expiryDate || ''} min={it.issueDate || undefined} onChange={(e) => (form.id ? set('expiryDate', e.target.value) : setItem(i, 'expiryDate', e.target.value))} />
+                <Select label="Status" sort={false} placeholder="By expiry date" options={STATUS} value={it.status} onChange={(e) => (form.id ? set('status', e.target.value) : setItem(i, 'status', e.target.value))} hint="Empty: Current until the expiry date" />
+              </fieldset>
+            ))}
           </div>
         )}
       </Modal>

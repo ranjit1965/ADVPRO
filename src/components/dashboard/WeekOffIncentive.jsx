@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { BadgeIndianRupee, CalendarOff, Check, CheckCircle2, RotateCcw, UserPlus, Users } from 'lucide-react';
+import { BadgeIndianRupee, Check, CheckCircle2, RotateCcw, UserPlus } from 'lucide-react';
 import * as api from '../../services/api';
 import Card from '../ui/Card';
 import Button from '../ui/Button';
@@ -117,7 +117,7 @@ export default function WeekOffIncentive({ code, own, data, loading, canReset, o
 
   return (
     <>
-      <div className="mt-5 grid grid-cols-1 items-stretch gap-4 md:grid-cols-2 xl:grid-cols-4">
+      <div className="mt-5 grid grid-cols-1 items-stretch gap-4 md:grid-cols-2">
         <Card className={cardCls} title={title(BadgeIndianRupee, 'Incentive')}>
           <dl>
             {row('Earned amount', rupees(led?.balance), 'text-success-700')}
@@ -133,16 +133,7 @@ export default function WeekOffIncentive({ code, own, data, loading, canReset, o
           )}
         </Card>
 
-        <Card className={cardCls} title={title(CalendarOff, 'Week off')}>
-          <dl>
-            {row('Your available week off', wo ? wo.available : '…', 'text-brand-700')}
-            {row('Earned', wo ? wo.earned : '…')}
-            {row('Taken', wo ? wo.taken : '…')}
-            {row('Leave declared', wo ? wo.leaves : '…')}
-          </dl>
-        </Card>
-
-        <Card className={cardCls} title={title(UserPlus, 'Students referred by you')}>
+        <Card className={cardCls} title={title(UserPlus, 'Students referred by you')} actions={canReset && <Button size="sm" variant="secondary" icon={RotateCcw} onClick={reset}>Reset counts</Button>}>
           {own && (
             <div className="mb-3 grid grid-cols-1 gap-2">
               <Input label="Student name" maxLength={100} value={ref.studentName} onChange={(e) => setRef({ ...ref, studentName: e.target.value })} />
@@ -166,14 +157,6 @@ export default function WeekOffIncentive({ code, own, data, loading, canReset, o
           )}
         </Card>
 
-        <Card className={cardCls} title={title(Users, 'Students')} actions={canReset && <Button size="sm" variant="secondary" icon={RotateCcw} onClick={reset}>Reset</Button>}>
-          <dl>
-            {row('Referred students (verified)', counters?.referred ?? 0)}
-            {row('Students trained', counters?.students ?? 0)}
-            {row('College', counters?.collegeStudents ?? 0)}
-            {row('Center', counters?.centerStudents ?? 0)}
-          </dl>
-        </Card>
       </div>
       {popup != null && <ClaimedPopup amount={popup} onClose={() => setPopup(null)} />}
     </>
