@@ -12,6 +12,12 @@ import StaffOnly from './StaffOnly';
 import ExportMenu from '../../components/ui/ExportMenu';
 import { exportTable } from '../../utils/export';
 
+const ROW_LABELS = [
+  { text: 'Bio In', className: 'text-brand-700' },
+  { text: 'Entry In', className: 'text-ink-900' },
+  { text: 'Entry Out', className: 'text-ink-900' },
+  { text: 'Bio Out', className: 'text-brand-700' },
+];
 const hm = (t) => {
   const [h, m] = t.split(':').map(Number);
   return h * 60 + m;
@@ -57,8 +63,8 @@ function TimeSheetPage() {
       { header: 'Role', value: (x) => x.p.role || '' },
       { header: 'Date', value: (x) => `${String(x.d).padStart(2, '0')}/${month.slice(5)}/${month.slice(0, 4)}` },
       { header: 'Bio In', value: (x) => x.t.mark || x.t.punchIn || '' },
-      { header: 'Entry Start', value: (x) => x.t.start || '' },
-      { header: 'Entry End', value: (x) => x.t.end || '' },
+      { header: 'Entry In', value: (x) => x.t.start || '' },
+      { header: 'Entry Out', value: (x) => x.t.end || '' },
       { header: 'Bio Out', value: (x) => x.t.mark || x.t.punchOut || '' },
     ], lines, `Staff time sheet ${month}`);
   };
@@ -89,14 +95,15 @@ function TimeSheetPage() {
         <div className="report rounded-xl border border-ink-200 bg-white p-4 print-full">
           <h2 className="mb-1 text-[15px] font-bold tracking-wide text-ink-900">STAFF TIME SHEET - {monthTitle(month)}</h2>
           <p className="mb-2 text-[11px] text-ink-600">
-            Each day, top to bottom: <span className="font-semibold text-brand-700">1. Bio In</span> (biometric time in),{' '}
-            <span className="font-semibold text-ink-900">2. Entry Start</span> (first entry start by the faculty),{' '}
-            <span className="font-semibold text-ink-900">3. Entry End</span> (last entry end by the faculty),{' '}
-            <span className="font-semibold text-brand-700">4. Bio Out</span> (biometric time out). 24-hour times. Green H = holiday.
+            Each day, top to bottom: <span className="font-semibold text-brand-700">Bio In</span> (biometric time in),{' '}
+            <span className="font-semibold text-ink-900">Entry In</span> (first entry start by the faculty),{' '}
+            <span className="font-semibold text-ink-900">Entry Out</span> (last entry end by the faculty),{' '}
+            <span className="font-semibold text-brand-700">Bio Out</span> (biometric time out). 24-hour times. A letter from the biometric file (A, O, H, C, E, #) shows in the Bio In and Bio Out lines. Green H = holiday.
           </p>
           <SheetTable
             month={month}
             days={data.days}
+            rowLabels={ROW_LABELS}
             employees={employees}
             holidayDays={holidayDays}
             cell={(code, d) => {
@@ -107,8 +114,8 @@ function TimeSheetPage() {
               return (
                 <span className="flex min-h-[76px] min-w-[42px] flex-col justify-center gap-0.5 px-1 py-1 leading-tight tabular-nums whitespace-nowrap">
                   <span className="text-brand-700" title="Bio In">{bio(t.punchIn)}</span>
-                  <span className="text-ink-900" title={`Entry Start (${t.entries} entr${t.entries === 1 ? 'y' : 'ies'})`}>{t.start || '–'}</span>
-                  <span className="text-ink-900" title="Entry End">{t.end || '–'}</span>
+                  <span className="text-ink-900" title={`Entry In (${t.entries} entr${t.entries === 1 ? 'y' : 'ies'})`}>{t.start || '–'}</span>
+                  <span className="text-ink-900" title="Entry Out">{t.end || '–'}</span>
                   <span className="text-brand-700" title="Bio Out">{bio(t.punchOut)}</span>
                 </span>
               );

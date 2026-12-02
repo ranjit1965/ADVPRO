@@ -63,7 +63,7 @@ export function Legend({ codes }) {
  * `auto`: the automatic marks, shown (lighter, italic) where nothing was saved by hand.
  * `holidayDays`: day numbers that are holidays for everyone; their column is green (v59).
  */
-export function SheetTable({ month, days, employees, codes, value, auto, onChange, editable = false, cell, totals, holidayDays }) {
+export function SheetTable({ month, days, employees, codes, value, auto, onChange, editable = false, cell, totals, holidayDays, rowLabels }) {
   const refs = useRef({});
   const byKey = Object.fromEntries((codes || []).map((c) => [c.key.toUpperCase(), c.code]));
   const focus = (r, d) => refs.current[`${r}-${d}`]?.focus();
@@ -97,6 +97,7 @@ export function SheetTable({ month, days, employees, codes, value, auto, onChang
         <thead>
           <tr className="bg-ink-50">
             <th className="sticky left-0 z-10 border border-ink-300 bg-ink-50 px-2 py-1 text-left font-semibold whitespace-nowrap">EMPLOYEE NAME</th>
+            {rowLabels && <th className="border border-ink-300 bg-ink-50 px-2 py-1 text-left font-semibold whitespace-nowrap">TIME</th>}
             {dayList.map((d) => (
               <th key={d} className={cn('min-w-[30px] border border-ink-300 px-0.5 py-1 text-center font-semibold', weekday(month, d) === 0 && 'bg-ink-200', isHol(d) && 'bg-success-100 text-success-700')} title={isHol(d) ? 'Holiday' : undefined}>
                 <div>{d}</div>
@@ -112,6 +113,13 @@ export function SheetTable({ month, days, employees, codes, value, auto, onChang
           {employees.map((p, r) => (
             <tr key={p.code} className="hover:bg-brand-50/40">
               <td className="sticky left-0 z-10 border border-ink-300 bg-white px-2 py-0.5 font-medium whitespace-nowrap">{p.name}</td>
+              {rowLabels && (
+                <td className="border border-ink-300 bg-ink-50/60 px-2 py-1 whitespace-nowrap">
+                  <span className="flex min-h-[76px] flex-col justify-center gap-0.5 text-[10px] leading-tight font-semibold">
+                    {rowLabels.map((l) => <span key={l.text} className={l.className}>{l.text}</span>)}
+                  </span>
+                </td>
+              )}
               {dayList.map((d) => {
                 const manual = value?.[p.code]?.[String(d)] || '';
                 const v = manual || auto?.[p.code]?.[String(d)] || '';

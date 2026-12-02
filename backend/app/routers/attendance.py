@@ -83,7 +83,6 @@ def auto_marks(month: str, today: date | None = None) -> dict[str, dict[str, str
     for e in db.entries.find({"activityDate": rng}, {"_id": 0, "facultyCode": 1, "activityDate": 1, "timeFrom": 1}):
         k = (e["facultyCode"], e["activityDate"])
         first_start[k] = min(first_start.get(k, e.get("timeFrom") or "99:99"), e.get("timeFrom") or "99:99")
-    bio = {(b["code"], b["date"]): b for b in db.db.biometric_days.find({"date": rng}, {"_id": 0, "code": 1, "date": 1, "timeIn": 1, "mark": 1})}
     # 1. # on every past working day (not Sunday) without a daily entry, from the day the employee was added
     today = today or local_today()
     y, m = map(int, month.split("-"))
@@ -98,12 +97,12 @@ def auto_marks(month: str, today: date | None = None) -> dict[str, dict[str, str
             out.setdefault(p["code"], {})[str(d)] = "#"
     # 2. S from the daily entries (v67: no S(L))
     for (code, d8), start in first_start.items():
-        t_in = (bio.get((code, d8)) or {}).get("timeIn")
         out.setdefault(code, {})[str(int(d8[8:]))] = "S"
-    # 3. the letter of the biometric file: C / E / A -> X, H -> H, W -> W
-    for (code, d8), b in bio.items():
-        if b.get("mark") in BIO_MARKS:
-            out.setdefault(code, {})[str(int(d8[8:]))] = BIO_MARKS[b["mark"]]
+    # 3. v67: Daily Entry Submission shows S (entry made) or # (no entry). The only letter taken from the biometric
+    #    file is A (absent), on a day without an entry; its times and the other letters show only in the Time Sheet.
+    for b in db.db.biometric_days.find({"date": rng, "mark": "A"}, {"_id": 0, "code": 1, "date": 1}):
+        if (b["code"], b["date"]) not in first_start:
+            out.setdefault(b["code"], {})[str(int(b["date"][8:]))] = "A"
     # 3b. v60: declared in the daily entry: Week off -> W, Absent -> A (an entry that day still shows S)
     for dcl in db.db.day_declarations.find({"date": rng}, {"_id": 0, "code": 1, "date": 1, "kind": 1}):
         if (dcl["code"], dcl["date"]) not in first_start:
