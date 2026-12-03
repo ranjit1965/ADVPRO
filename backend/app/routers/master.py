@@ -67,8 +67,22 @@ def add_course(body: CourseIn, me: dict = Depends(master_roles)):
 
 @router.put("/courses/{course_id:path}")
 def update_course(course_id: str, body: CourseIn, _: dict = Depends(master_roles)):
-    if not db.courses.update_one({"id": course_id}, {"$set": body.fields(), "$unset": OLD_COURSE_FIELDS}).matched_count:
+    new_id = body.id.strip().upper()
+    if not db.courses.find_one({"id": course_id}):
         raise HTTPException(404, "Course not found")
+    if new_id != course_id:  # v78: the Course ID can be changed too; everything that points to it follows
+        if db.courses.find_one({"id": new_id}):
+            raise HTTPException(409, f"Course {new_id} already exists")
+        db.chapters.update_many({"courseId": course_id}, {"$set": {"courseId": new_id}})
+        db.db.master_batches.update_many({"courseId": course_id}, {"$set": {"courseId": new_id}})
+        db.entries.update_many({"details.courseId": course_id}, {"$set": {"details.courseId": new_id}})
+        db.db.student_marks_records.update_many({"courseId": course_id}, {"$set": {"courseId": new_id}})
+        for h in db.db.halfyearly_reports.find({"targets.courseId": course_id}, {"id": 1, "targets": 1}):
+            for t in h.get("targets") or []:
+                if t.get("courseId") == course_id:
+                    t["courseId"] = new_id
+            db.db.halfyearly_reports.update_one({"_id": h["_id"]}, {"$set": {"targets": h["targets"]}})
+    db.courses.update_one({"id": course_id}, {"$set": {**body.fields(), "id": new_id}, "$unset": OLD_COURSE_FIELDS})
     return True
 
 

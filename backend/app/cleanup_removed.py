@@ -23,7 +23,7 @@ COLLECTIONS = (
 # v60: the collections the app uses (same list as db/create_database.mongodb.js). Any other one is unused.
 USED = {
     "users", "deleted_users", "deleted_records", "daily_entries", "day_declarations", "lookups", "settings", "roles",
-    "migrations", "counters", "manager_otps", "notifications", "student_marks", "courses", "chapters",
+    "migrations", "counters", "manager_otps", "notifications", "student_marks", "student_marks_records", "courses", "chapters",
     "course_requests", "batch_requests", "master_batches", "master_externalFaculty", "external_faculty_bank",
     "external_certifications", "biometric_days", "biometric_months", "biometric_unmatched", "staff_attendance",
     "holidays", "place_contacts", "halfyearly_reports", "hr_mail_templates", "celebration_seen", "celebration_sent", "incentives", "hr_policy_files", "incentive_claims", "referrals", "counter_baselines",

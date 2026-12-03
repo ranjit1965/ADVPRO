@@ -29,6 +29,7 @@ const COLLECTIONS = {
   biometric_months: [],
   biometric_unmatched: [],
   student_marks: [[{ batchNo: 1, courseId: 1, examType: 1 }, { unique: true }]],
+  student_marks_records: [[{ batchNo: 1, courseId: 1, examType: 1 }], [{ facultyCode: 1 }]],
   // dropdowns, courses and masters
   lookups: [], // {_id: "colleges", values: [...]}
   place_contacts: [],

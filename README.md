@@ -1,4 +1,4 @@
-# Daily Entry Report (v75)
+# Daily Entry Report (v78)
 
 A modern React frontend for the Advpro **Faculty Daily Activity** application. It keeps the
 existing workflow (menu structure, the Faculty Daily Activity Entry screen with its nine
@@ -168,6 +168,19 @@ scales up on big monitors and projectors, and the page width limit in `AppLayout
 * **Super Admin** does not enter reports: not listed in the employee / faculty pickers, the Working Hrs report or the
   Time Sheet, and has no entry menu.
 * The Activity mix card was removed from the faculty dashboard.
+
+### Students Mark Entry, course edit, table actions (v78)
+
+* **Students Mark Entry** (Faculty menu): choose **Add by batch** (only the batches assigned to that faculty; the course
+  fills from the batch) or **Add by student name** (choose the course), then exam type, **Total marks assigned** and one
+  row for each student with **Marks gained** (or AB). Each saved record keeps student name, batch, course, exam, marks
+  gained, total marks, percentage and who entered it (`student_marks_records`). Faculty see their own records; HR, MIS,
+  Admin and Super Admin see all. The saved list can be filtered and downloaded as **Excel** or **PDF**.
+* **Batch lists**: a faculty's Class entry and Mark entry offer only the batches assigned to that faculty (Master > Batch
+  or Batch Import). Batches with no faculty are no longer offered to everyone.
+* **Course edit**: Course ID and Course Name can both be changed. A new ID is applied to the chapters, batches, entries,
+  mark records and Halfyearly targets of that course; an ID that already exists is refused.
+* **Master tables**: Edit / Delete and the tick box are the last columns of each row, not the first.
 
 ### Faculty dashboard
 

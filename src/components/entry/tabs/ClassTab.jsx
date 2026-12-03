@@ -25,7 +25,7 @@ export default function ClassTab({ values, errors, set, setMany, lookups, facult
   // and any batch with no faculty at all: open batches first (newest first), then ones completed in the last 12 months.
   const batchOptions = useMemo(() => {
     const list = (lookups.batchList || [])
-      .filter((b) => b.faculty.includes(facultyCode) || (!b.faculty.length && !b.shortName))
+      .filter((b) => b.faculty.includes(facultyCode)) // v78: only the batches assigned to this faculty
       .sort((a, b) => (a.status === 'Completed') - (b.status === 'Completed') || (b.startDate || '').localeCompare(a.startDate || ''));
     const opts = list.map((b) => ({ value: b.batchNo, label: [b.batchNo, b.courseId, b.status === 'Completed' && 'Completed'].filter(Boolean).join(' · ') }));
     if (values.batchNo && !opts.some((o) => o.value === values.batchNo)) opts.push({ value: values.batchNo, label: values.batchNo });

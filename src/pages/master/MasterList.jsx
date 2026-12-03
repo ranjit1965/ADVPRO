@@ -329,10 +329,10 @@ export default function MasterList() {
 
   const actionsCol = {
       key: 'actions',
-      header: <span className={isExt ? '' : 'sr-only'}>{canDelete ? 'Edit / Delete' : 'Edit'}</span>,
-      headerClassName: isExt ? 'text-right' : undefined,
+      header: <span>{canDelete ? 'Edit / Delete' : 'Edit'}</span>,
+      headerClassName: 'text-right',
       render: (r) => (
-        <div className={`flex gap-1 whitespace-nowrap${isExt ? ' justify-end' : ''}`}>
+        <div className="flex justify-end gap-1 whitespace-nowrap">
           {canEdit && <Button size="sm" variant="ghost" icon={Pencil} aria-label={`Edit ${r[def.titleField] || r.id}`} title="Edit" onClick={() => editRow(r)}>Edit</Button>}
           {canDelete && <Button size="sm" variant="ghost" className="hover:!bg-danger-50 hover:!text-danger-600" icon={Trash2} aria-label={`Delete ${r[def.titleField] || r.id}`} title="Delete" onClick={() => remove(r)}>Delete</Button>}
           {wishes.filter((w) => w.facultyId === r.id).map((w) => (
@@ -344,23 +344,6 @@ export default function MasterList() {
       ),
   };
   const columns = [
-    canBulk && {
-      key: 'select',
-      header: (
-        <input
-          type="checkbox"
-          className={box}
-          aria-label="Select all rows on this page"
-          checked={pageAll}
-          ref={(el) => el && (el.indeterminate = !pageAll && pageSome)}
-          onChange={(e) => toggle(pageIds, e.target.checked)}
-        />
-      ),
-      headerClassName: 'w-10',
-      className: 'w-10',
-      render: (r) => <input type="checkbox" className={box} aria-label={`Select ${r[def.titleField] || r.id}`} checked={picked.has(r.id)} onChange={(e) => toggle([r.id], e.target.checked)} />,
-    },
-    !isExt && actionsCol,
     ...def.fields.filter((f) => !f.hideInTable && !f.hidden).map((f) => ({
       key: f.key,
       header: f.label,
@@ -379,7 +362,23 @@ export default function MasterList() {
         return <span className={f.key === def.titleField ? 'font-medium text-ink-900' : ''}>{m ?? display(f, r[f.key], lookups)}</span>;
       },
     })),
-    isExt && actionsCol,
+    actionsCol,
+    canBulk && {
+      key: 'select',
+      header: (
+        <input
+          type="checkbox"
+          className={box}
+          aria-label="Select all rows on this page"
+          checked={pageAll}
+          ref={(el) => el && (el.indeterminate = !pageAll && pageSome)}
+          onChange={(e) => toggle(pageIds, e.target.checked)}
+        />
+      ),
+      headerClassName: 'w-10',
+      className: 'w-10',
+      render: (r) => <input type="checkbox" className={box} aria-label={`Select ${r[def.titleField] || r.id}`} checked={picked.has(r.id)} onChange={(e) => toggle([r.id], e.target.checked)} />,
+    },
   ].filter(Boolean);
 
   return (

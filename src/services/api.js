@@ -192,8 +192,8 @@ export async function setCourseRequestStatus(id, status) {
 
 
 /** POST /api/master/courses (new) or PUT /api/master/courses/{id} */
-export async function saveCourse(course, isNew) {
-  return isNew ? request('/master/courses', { method: 'POST', body: course }) : request(`/master/courses/${encodeURIComponent(course.id)}`, { method: 'PUT', body: course });
+export async function saveCourse(course, isNew, oldId) {
+  return isNew ? request('/master/courses', { method: 'POST', body: course }) : request(`/master/courses/${encodeURIComponent(oldId || course.id)}`, { method: 'PUT', body: course });
 }
 
 /** DELETE /api/master/courses/{id}: also removes its chapters. */
@@ -383,12 +383,17 @@ export async function getWorkingHoursReport({ month, facultyCode }) {
 /* -------------------------------------------------- Students mark entry */
 
 
-export async function getStudentMarks(query) {
-  return request('/student-marks', { params: query });
+/** v78: Students Mark Entry: records by batch or by student name (marks gained out of total marks). */
+export async function getStudentMarks(params) {
+  return request('/student-marks', { params });
 }
 
-export async function saveStudentMarks(query, rows) {
-  return request('/student-marks', { method: 'POST', body: { ...query, rows } });
+export async function saveStudentMarks(body) {
+  return request('/student-marks', { method: 'POST', body });
+}
+
+export async function deleteStudentMark(id) {
+  return request(`/student-marks/${encodeURIComponent(id)}`, { method: 'DELETE' });
 }
 
 /** v63: HR Policy PDF, sent and read in 2 MB parts (Vercel takes about 4.5 MB per request). */

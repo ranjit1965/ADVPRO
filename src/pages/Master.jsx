@@ -75,7 +75,7 @@ export default function Master() {
     if (Object.keys(errs).length) return;
     const body = courseBody(courseForm);
     const id = body.id;
-    if (await run(() => api.saveCourse(body, courseForm.isNew), courseForm.isNew ? 'Course added.' : 'Course updated.')) {
+    if (await run(() => api.saveCourse(body, courseForm.isNew, courseForm.oldId), courseForm.isNew ? 'Course added.' : 'Course updated.')) {
       setSelected(id);
       setCourseForm(null);
       requests.reload(); // a matching request is closed as Added by the server
@@ -289,7 +289,7 @@ export default function Master() {
           actions={
             current && (
               <div className="flex flex-wrap gap-2">
-                <Button size="sm" variant="secondary" icon={Pencil} onClick={() => { setErrors({}); setCourseForm({ ...courseToForm(current), isNew: false }); }}>Edit course</Button>
+                <Button size="sm" variant="secondary" icon={Pencil} onClick={() => { setErrors({}); setCourseForm({ ...courseToForm(current), isNew: false, oldId: current.id }); }}>Edit course</Button>
                 {canDelete && <Button size="sm" variant="secondary" icon={Trash2} onClick={() => removeCourse(current)}>Delete course</Button>}
                 <Button size="sm" icon={Plus} onClick={openBulk}>Add chapter</Button>
               </div>
@@ -303,7 +303,7 @@ export default function Master() {
       <Modal open={!!courseForm} onClose={() => setCourseForm(null)} size="lg" title={courseForm?.isNew ? 'Add course' : 'Edit course'}
         footer={<><Button variant="secondary" onClick={() => setCourseForm(null)}>Cancel</Button><Button loading={saving} onClick={saveCourse}>Save</Button></>}>
         {courseForm && (
-          <CourseFormFields form={courseForm} errors={errors} idReadOnly={!courseForm.isNew} onChange={(f) => { setCourseForm(f); setErrors({}); }} />
+          <CourseFormFields form={courseForm} errors={errors} onChange={(f) => { setCourseForm(f); setErrors({}); }} />
         )}
       </Modal>
 
