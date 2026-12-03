@@ -19,7 +19,7 @@ import ErrorState from '../../components/ui/ErrorState';
 import EmptyState from '../../components/ui/EmptyState';
 import { useAuth } from '../../context/AuthContext';
 import { useLookups } from '../../context/LookupsContext';
-import { hasSection, isStaff, isSuperAdmin } from '../../utils/permissions';
+import { isSuperAdmin } from '../../utils/permissions';
 import { useToast } from '../../context/ToastContext';
 import { useConfirm } from '../../context/ConfirmContext';
 import { useAsync } from '../../hooks/useAsync';
@@ -113,7 +113,7 @@ export default function MasterList() {
   // Only the Super Admin deletes records; v60: Admin also deletes External Faculty. Admin / HR view, add and edit.
   const canDelete = isSuperAdmin(user) || (isExt && user.role === 'ADMIN');
   // v61: batches are added and changed by Admin and the Super Admin only (others view them)
-  const canEdit = key !== 'batches' || ['master', 'admin', 'hr'].some((s) => hasSection(user, s));
+  const canEdit = key !== 'batches' || ['HR', 'ADMIN', 'MANAGER'].includes(user.role);
   // v62: the tick boxes (Delete selected) only on Batch, whose records come from the batch Excel file
   const canBulk = canDelete && key === 'batches';
   const [opened, setOpened] = useState(null); // External Faculty › Open
@@ -123,7 +123,7 @@ export default function MasterList() {
   const [wishes, setWishes] = useState([]);
   const [sending, setSending] = useState('');
   useEffect(() => {
-    if (key !== 'externalFaculty' || !isStaff(user)) return setWishes([]);
+    if (key !== 'externalFaculty' || !api.HR_ROLES.includes(user.role)) return setWishes([]);
     api.getCelebrationsToday().then(setWishes).catch(() => setWishes([]));
   }, [key, user.role]);
   const sendWishes = async (w) => {

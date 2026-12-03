@@ -17,7 +17,6 @@ import { useToast } from '../context/ToastContext';
 import { useConfirm } from '../context/ConfirmContext';
 import { useAsync } from '../hooks/useAsync';
 import { exportTable } from '../utils/export';
-import { isStaff } from '../utils/permissions';
 import { formatDate } from '../utils/format';
 import * as api from '../services/api';
 
@@ -25,6 +24,7 @@ const EXAM_TYPES = ['Internal Test 1', 'Internal Test 2', 'Model Exam', 'Final P
 const MODES = [{ value: 'batch', label: 'Add by batch' }, { value: 'student', label: 'Add by student name' }];
 const ROW = () => ({ name: '', marks: '', absent: false });
 const EMPTY = { mode: 'batch', batchNo: '', courseId: '', examType: '', totalMarks: '100' };
+const VIEW_ALL = ['HR', 'MIS', 'ADMIN', 'MANAGER'];
 const pct = (r) => (r.absent || r.marksGained == null ? '' : `${Math.round((r.marksGained / r.totalMarks) * 1000) / 10}%`);
 
 /**
@@ -44,7 +44,7 @@ export default function StudentsMarkEntry() {
   const [saving, setSaving] = useState(false);
   const [filter, setFilter] = useState({ batchNo: '', examType: '', q: '' });
   const list = useAsync(() => api.getStudentMarks(filter), [filter.batchNo, filter.examType, filter.q]);
-  const seeAll = isStaff(user);
+  const seeAll = VIEW_ALL.includes(user.role);
 
   const batches = useMemo(() => (lookups?.batchList || [])
     .filter((b) => seeAll || b.faculty.includes(user.code)) // only the batches assigned to this faculty

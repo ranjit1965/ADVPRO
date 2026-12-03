@@ -32,10 +32,10 @@ from pymongo import UpdateOne
 from .. import db, holidays
 from ..auto_inactive import local_today
 from ..biometric_files import parse_date, rows_from_upload
-from ..security import BUILT_IN_LABELS, require_roles, require_staff, roles_list
+from ..security import BUILT_IN_LABELS, require_roles, roles_list
 
 router = APIRouter(prefix="/attendance", tags=["attendance"])
-staff_roles = require_staff  # v80: any role with the Master / Admin / HR / MIS menu
+staff_roles = require_roles("HR", "MIS", "ADMIN", "MANAGER")
 MONTH_RE = r"^\d{4}-(0[1-9]|1[0-2])$"
 col = db.db.staff_attendance
 

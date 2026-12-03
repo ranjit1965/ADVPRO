@@ -1,4 +1,4 @@
-# Daily Entry Report (v82)
+# Daily Entry Report (v83)
 
 A modern React frontend for the Advpro **Faculty Daily Activity** application. It keeps the
 existing workflow (menu structure, the Faculty Daily Activity Entry screen with its nine
@@ -1192,8 +1192,8 @@ Monthly Working Hrs Report is for HR, Admin and Manager.
 React 19, Vite 7, Tailwind CSS 4, React Router 7, Recharts, ExcelJS, lucide-react icons. JavaScript
 (JSX). Backend: FastAPI, PyMongo, PyJWT, bcrypt.
 
-### v82 (built on v79)
+### v83 (built on v79)
 * Faculty dashboard: a Faculty login sees only its own dashboard (no person picker) and records its own entries.
 * HR menu for Faculty (and any non-HR/MIS/Admin role): when the Super Admin ticks HR, only HR Policy and Certification Status (the certifications HR assigned each half-year, own rows, view-only) are shown.
-* v82: the MIS menu now appears for any role the Super Admin ticks (it was a locked item for non-MIS roles). Non-MIS roles see HR Policy and Certification Status only; MIS/Admin/HR-only pages stay role-limited. Same for the HR menu.
-* v82: ticks cross over both ways: HR role + MIS tick opens the MIS menu; MIS role + HR tick opens the HR menu (HR Policy and Certification Status for MIS).
+* v83: the MIS menu now appears for any role the Super Admin ticks (it was a locked item for non-MIS roles). Non-MIS roles see HR Policy and Certification Status only; MIS/Admin/HR-only pages stay role-limited. Same for the HR menu.
+* v83: ticks cross over both ways: HR role + MIS tick opens the MIS menu; MIS role + HR tick opens the HR menu (HR Policy and Certification Status for MIS).

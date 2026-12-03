@@ -81,11 +81,11 @@ SECTIONS = {
     "master": {"label": "Master", "default": ("ADMIN",)},
     "faculty": {"label": "Faculty (Daily Activity, reports)", "default": BUILT_IN_ROLES},
     "labSupport": {"label": "Lab Support", "default": BUILT_IN_ROLES},
-    "mis": {"label": "MIS", "default": ("MIS",)},
+    "mis": {"label": "MIS", "default": BUILT_IN_ROLES},
     "digitalMarketing": {"label": "Digital Marketing", "default": BUILT_IN_ROLES},
-    "admin": {"label": "Admin (Data Upload)", "default": ("ADMIN", "HR")},  # v80: HR has the Admin pages too
+    "admin": {"label": "Admin (Data Upload)", "default": ("ADMIN",)},
     "marketing": {"label": "Marketing", "default": BUILT_IN_ROLES},
-    "hr": {"label": "HR", "default": ("HR", "ADMIN")},
+    "hr": {"label": "HR", "default": BUILT_IN_ROLES},
 }
 BUILT_IN_LABELS = {"ADMIN": "Admin", "HR": "HR", "MIS": "MIS", "FACULTY": "Faculty"}
 
@@ -157,28 +157,6 @@ def me_view(user: dict) -> dict:
     return {**public_user(user), "sections": sections_for(user), "roleLabel": label}
 
 
-STAFF_SECTIONS = ("master", "admin", "hr", "mis")  # the menus whose people see and manage everyone's data
-
-
-def has_any(user: dict, *sections: str) -> bool:
-    """v80: the menu ticks of Master > Roles & Access decide: true when any of these menus is ticked for the user's role."""
-    if user.get("role") == "MANAGER":
-        return True
-    access = sections_for(user)
-    return any(access.get(s) for s in sections)
-
-
-def is_staff(user: dict) -> bool:
-    """Staff = a role that has the Master, Admin, HR or MIS menu: sees every employee's data, and does not record entries."""
-    return has_any(user, *STAFF_SECTIONS)
-
-
-def require_staff(user: dict = Depends(current_user)) -> dict:
-    if not is_staff(user):
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "You do not have access to this menu. Ask the Super Admin.")
-    return user
-
-
 def require_section(*sections: str, roles: tuple[str, ...] | None = None):
     """Allowed when any of `sections` is ticked for the user's role (and, if given, the role is in `roles`)."""
 
@@ -209,7 +187,9 @@ def can_manage(user: dict) -> bool:
     or the HR menu for HR / Admin roles (v50). Super Admin always."""
     if is_super_admin(user):
         return True
-    return is_staff(user)  # v80: any of the Master, Admin, HR or MIS menus ticked for the role
+    access = sections_for(user)
+    return bool(access.get("master") or access.get("admin") or (access.get("hr") and user.get("role") in MANAGE_ROLES_WITH_HR)
+                or (access.get("mis") and user.get("role") == "MIS"))  # v60: MIS has these pages in the MIS menu
 
 
 def manage_access(user: dict = Depends(current_user)) -> dict:

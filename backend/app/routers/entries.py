@@ -6,7 +6,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 from .. import db, issue_alerts
-from ..security import current_user, is_staff
+from ..security import current_user
 
 router = APIRouter(prefix="/daily-entries", tags=["daily entries"])
 
@@ -80,7 +80,7 @@ NO_ENTRY_ROLES = VIEW_ALL  # HR, Admin and Super Admin only view faculty entries
 
 
 def can_see(user: dict, faculty_code: str) -> None:
-    if not is_staff(user) and user["code"] != faculty_code:
+    if user["role"] not in VIEW_ALL and user["code"] != faculty_code:
         raise HTTPException(403, "You can only see your own entries")
 
 
@@ -139,7 +139,7 @@ def list_entries(
     page: int = Query(1, ge=1),
     pageSize: int = Query(0, ge=0, le=500),
 ):
-    if not is_staff(user):
+    if user["role"] not in VIEW_ALL:
         facultyCode = user["code"]  # faculty and staff: only their own entries, whatever is asked
     f = build_query(q, facultyCode, activityType, facultyIn, dateFrom, dateTo)
     total = db.entries.count_documents(f)
@@ -204,7 +204,7 @@ def faculty_or_404(code: str) -> dict:
 @router.post("", status_code=201)
 def create_entry(body: EntryIn, tasks: BackgroundTasks, user: dict = Depends(current_user)):
     p = body.model_dump(mode="json")
-    if is_staff(user):
+    if user["role"] in NO_ENTRY_ROLES:
         raise HTTPException(403, "HR, Admin and Super Admin only view faculty entries. They do not add entries.")
     can_touch(user, p["facultyCode"])
     check_overlap(p)

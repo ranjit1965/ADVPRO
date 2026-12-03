@@ -13,7 +13,7 @@ export default function MasterHome() {
     <>
       <PageHeader title="Master" description="Master data maintained by the Admin and Super Admin. Each item is stored in its own collection." />
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        {MASTER_MENU.filter((m) => (m.roles?.length !== 1 || canAccess(user, m.roles))).map((m) => (
+        {MASTER_MENU.filter((m) => canAccess(user, m.roles)).map((m) => (
           <Link key={m.key} to={m.to} className="group">
             <Card className="h-full transition group-hover:border-brand-300 group-hover:shadow-pop">
               <div className="flex items-start justify-between gap-3">

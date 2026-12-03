@@ -19,10 +19,10 @@ from pydantic import Field, model_validator
 
 from .. import batch_status, db
 from ..schemas import Form
-from ..security import require_roles, require_staff
+from ..security import require_roles
 
 router = APIRouter(prefix="/external", tags=["external faculty"])
-ext_roles = require_staff
+ext_roles = require_roles("HR", "MIS", "ADMIN", "MANAGER")
 bank_roles = require_roles("HR", "ADMIN", "MANAGER")  # bank details: not MIS
 delete_roles = require_roles("MIS", "ADMIN", "MANAGER")
 faculty = db.db.master_externalFaculty

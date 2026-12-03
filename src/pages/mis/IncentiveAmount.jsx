@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { BadgeIndianRupee, Leaf, Pencil, Plus, Save, Trash2 } from 'lucide-react';
 import * as api from '../../services/api';
-import { hasSection } from '../../utils/permissions';
 import PageHeader from '../../components/ui/PageHeader';
 import Card from '../../components/ui/Card';
 import Button from '../../components/ui/Button';
@@ -72,11 +71,11 @@ export default function IncentiveAmount() {
   const people = useMemo(() => (lookups?.employees || []).filter((p) => p.active !== false && isIncentivePerson(p)).map((p) => ({ value: p.code, label: personLabel(p) })), [lookups]);
   const canSetFixed = ['MIS', 'ADMIN', 'MANAGER'].includes(user.role);
 
-  if (!(hasSection(user, 'mis') || hasSection(user, 'admin'))) {
+  if (!ROLES.includes(user.role)) {
     return (
       <>
         <PageHeader title="Incentive Amount" />
-        <Card><p className="text-sm text-ink-600">Your role does not have the MIS or Admin menu.</p></Card>
+        <Card><p className="text-sm text-ink-600">Only MIS, HR, Admin and the Super Admin open this page.</p></Card>
       </>
     );
   }

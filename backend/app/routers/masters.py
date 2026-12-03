@@ -13,7 +13,7 @@ from fastapi import APIRouter, Body, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 
 from .. import batch_status, db
-from ..security import has_any, manage_access, super_admin_only, is_super_admin, require_section, require_roles
+from ..security import manage_access, super_admin_only, is_super_admin, require_section, require_roles
 
 router = APIRouter(prefix="/masters", tags=["masters"])
 master_roles = manage_access  # Master or Admin menu, or HR menu for HR / Admin roles; Super Admin always
@@ -134,9 +134,9 @@ def list_records(key: str, _: dict = Depends(master_roles)):
 
 
 def _can_edit(key: str, me: dict) -> None:
-    """v80: batches are added and changed by roles with the Master, Admin or HR menu (and the Super Admin)."""
-    if key == "batches" and not has_any(me, "master", "admin", "hr"):
-        raise HTTPException(403, "Your role cannot add or change batches.")
+    """v79: batches are added and changed by HR, Admin and the Super Admin."""
+    if key == "batches" and me.get("role") not in ("HR", "ADMIN", "MANAGER"):
+        raise HTTPException(403, "Only HR, Admin and the Super Admin add or change batches.")
 
 
 @router.post("/{key}", status_code=201)
