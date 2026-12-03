@@ -69,7 +69,8 @@ def set_roles(roles: list[str], by: str) -> list[str]:
     clean = sorted({r.strip().upper() for r in roles if r.strip() and r.strip().upper() not in NEVER})
     db.db.settings.update_one({"_id": SETTINGS_ID}, {"$set": {"roles": clean, "rolesBy": by, "rolesAt": datetime.now(timezone.utc).isoformat()}}, upsert=True)
     return clean
-GRACE_DAYS = 2  # v74: the entry of day D is due by the end of D+1; on the morning of D+2 the login is made inactive
+GRACE_DAYS = 4  # v85: a missed day D makes the login inactive from the morning of D+4 (72 hours after D+1 starts):
+# Dec 3 missed -> inactive on the night of Dec 6, i.e. Dec 7 morning. The morning check uses `last = today - 4 days`.
 MAX_LOOKBACK_DAYS = 60  # 3 working days are always found well inside this window
 
 
@@ -130,7 +131,7 @@ def check_user(u: dict, today: date, start_date: date, off: set[int], hol: set[s
         d = _local_date(u.get(key))
         if d and d + timedelta(days=1) > first:
             first = d + timedelta(days=1)  # count only the days after creation / reactivation
-    last = today - timedelta(days=GRACE_DAYS)  # v74: a day can be completed until 12 midnight of the next day
+    last = today - timedelta(days=GRACE_DAYS)  # v85: 72 hours without an entry
     if first > last:
         return None
     first = max(first, last - timedelta(days=MAX_LOOKBACK_DAYS))

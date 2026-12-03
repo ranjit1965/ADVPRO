@@ -51,6 +51,10 @@ class Settings(BaseSettings):
     celebration_reminder_days: int = 10  # HR sees the pop-up this many days before
     # v60: the message sent on the 4th morning, before the missing-entry check makes someone inactive.
     # Names for the params: name, code, employeeId, days, count, date.
+    # v85: HR dashboard "Entry not completed" > Send. Names for the params: name, code, date.
+    wa_pending_template_name: str = ""
+    wa_pending_template_lang: str = ""
+    wa_pending_template_params: str = "name,date"
     wa_inactive_template_name: str = ""
     wa_inactive_template_lang: str = ""
     wa_inactive_template_params: str = "name,days"
@@ -61,6 +65,7 @@ class Settings(BaseSettings):
     cert_followup_time: str = "07:00"  # local time of the daily run
     auto_inactive_enabled: bool = True  # run once a day inside the API; false = use cron / Task Scheduler only
     auto_inactive_time: str = "06:00"  # local time (UTC_OFFSET_MINUTES) of the daily run
+    pending_reminder_hours: int = 38  # v85: HR dashboard lists people whose missed day ended this many hours ago
     auto_inactive_days: int = 1  # consecutive working days without any entry
     auto_inactive_roles: str = "FACULTY"  # not used any more: the job checks only FACULTY (fixed in auto_inactive.py)
     auto_inactive_weekly_off: str = "6"  # weekday numbers that are off: 0=Mon ... 6=Sun ("5,6" = Sat and Sun)

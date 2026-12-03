@@ -62,7 +62,7 @@ function MissingNotice({ missing }) {
       <p className="font-semibold">Daily entry is incomplete for {missing.length} date{missing.length === 1 ? '' : 's'}.</p>
       {overdue.length > 0 && <p className="mt-1">Not entered (deadline passed): <b>{overdue.map((m) => dateLabel(m.date)).join(', ')}</b></p>}
       {open.length > 0 && <p className="mt-1">Incomplete, enter by 12 midnight of {open.map((m) => `${dateLabel(m.deadline)} (for ${dateLabel(m.date)})`).join(', ')}.</p>}
-      <p className="mt-1 text-[11px]">If an entry is still missing after its deadline, the login becomes inactive the next morning. Sundays, holidays and declared Leave / Week off are not counted.</p>
+      <p className="mt-1 text-[11px]">If an entry is still missing 72 hours after its day, the login becomes inactive (a missed Dec 3 means inactive from Dec 7 morning). Sundays, holidays and declared Leave / Week off are not counted.</p>
     </div>
   );
 }

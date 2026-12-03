@@ -16,6 +16,7 @@ import Select from '../components/ui/Select';
 import { canAccess, makesEntries, MASTER_ROLES } from '../utils/permissions';
 import UploadReminder from '../components/UploadReminder';
 import CertificationTargets from '../components/dashboard/CertificationTargets';
+import PendingEntries from '../components/dashboard/PendingEntries';
 import { MonthChampion, ChampionTemplateEditor } from '../components/dashboard/MonthChampion';
 import { useAsync } from '../hooks/useAsync';
 import { getDashboardSummary, HR_ROLES } from '../services/api';
@@ -89,6 +90,7 @@ export default function Dashboard() {
         <ClaimsCard />
         <PageHeader title={`${greeting()}, ${user.name}`} description={formatDate(new Date())} />
         {picker}
+        <PendingEntries canSend={['HR', 'ADMIN', 'MANAGER'].includes(user.role)} />
         {['HR', 'ADMIN', 'MANAGER'].includes(user.role) && <ChampionTemplateEditor />}
         <Card>
           <EmptyState icon={Users} title="Select a person" message="Choose a faculty or lab support person above to view their dashboard, hours and recent entries." />
@@ -142,7 +144,7 @@ export default function Dashboard() {
             <p className="font-semibold">{other ? `${other.name} has` : 'You have'} {data.missingInfo.length} date{data.missingInfo.length === 1 ? '' : 's'} without a daily entry this month.</p>
             {data.missingInfo.some((m) => m.overdue) && <p>Not entered (deadline passed): <b>{data.missingInfo.filter((m) => m.overdue).map((m) => formatDate(m.date)).join(', ')}</b></p>}
             {data.missingInfo.some((m) => !m.overdue) && <p>Incomplete, to be entered by 12 midnight of {data.missingInfo.filter((m) => !m.overdue).map((m) => `${formatDate(m.deadline)} (for ${formatDate(m.date)})`).join(', ')}.</p>}
-            <p className="text-[12px]">A day left without an entry after its deadline makes the login inactive the next morning. Holidays (H), Sundays and declared Leave / Week off are not listed.</p>
+            <p className="text-[12px]">A day left without an entry for 72 hours makes the login inactive (a missed Dec 3 means inactive from Dec 7 morning). Holidays (H), Sundays and declared Leave / Week off are not listed.</p>
           </div>
           {!other && <Link to={`/faculty/daily-activity/entry?date=${data.missingInfo[0].date}`} className="font-semibold underline-offset-2 hover:underline">
             Add entry

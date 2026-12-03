@@ -1,4 +1,4 @@
-# Daily Entry Report (v84)
+# Daily Entry Report (v86)
 
 A modern React frontend for the Advpro **Faculty Daily Activity** application. It keeps the
 existing workflow (menu structure, the Faculty Daily Activity Entry screen with its nine
@@ -142,10 +142,11 @@ The Declare dropdown on the entry header saves **Leave** or **Week off** at once
 
 ### Entry deadline and missing dates (v74)
 
-* The daily entry of a day can be completed until **12 midnight of the next day** (entries of Dec 2 can be finished
-  by the night of Dec 3). If a working day still has no entry, the login is made **Inactive on the morning of
-  Dec 4** (`backend/app/auto_inactive.py`, `GRACE_DAYS = 2`, `AUTO_INACTIVE_DAYS=1`; set that variable to 1 in
-  `.env` / Vercel if it was 3). WhatsApp / email notices are sent as before.
+* (v85) Auto inactive rule: a working day with no entry makes the login **Inactive after 72 hours**: a missed Dec 3 means
+  inactive from the morning of **Dec 7** (the night of Dec 6). `backend/app/auto_inactive.py`, `GRACE_DAYS = 4`,
+  `AUTO_INACTIVE_DAYS=1`. WhatsApp / email notices are sent as before.
+* (v85) HR dashboard "Entry not completed" lists people whose missed day ended 38 hours ago (`PENDING_REMINDER_HOURS`,
+  default 38) with a Send button for the WhatsApp reminder, or any date you pick.
 * Sundays, holidays (Yearly Holidays / Add H) and days declared Leave / Week off are never counted as missing, on the
   dashboard, in the Monthly Report or by the inactive job.
 * Faculty dashboard and **Monthly Report** show a notice listing the dates without an entry: "Not entered (deadline
@@ -1204,3 +1205,9 @@ React 19, Vite 7, Tailwind CSS 4, React Router 7, Recharts, ExcelJS, lucide-reac
 * Self Learning > Lab Support: new "Support type" dropdown (LAB SUPPORT, SERVER SETUP, EXAM SETUP); edit the values in Dropdown Values.
 * Profile menu: My profile and Logout only (Settings removed).
 * First faculty to complete the full previous month (every working day has an entry, Leave, Week off or Holiday) sees crackers and a message once on the dashboard. HR / Admin / Super Admin edit the message on the dashboard (`{name}`, `{month}`). Stored in `month_champions` and `settings.championText`.
+
+### v85
+* HR dashboard: "Entry not completed" list for a chosen date (default today): name, code, WhatsApp number, status and a Send button (HR, Admin, Super Admin send; MIS views). Sundays, holidays and declared Leave / Week off are left out. Each send is logged in `pending_nudges`.
+* WhatsApp template to create in Pinbot (category Utility, language en, 2 variables), name `daily_entry_pending`:
+  `Hello {{1}}, your daily entry for {{2}} is not completed yet. Please complete it before midnight tomorrow, otherwise your login becomes inactive. - Advpro HR`
+  Then set `WA_PENDING_TEMPLATE_NAME=daily_entry_pending`, `WA_PENDING_TEMPLATE_LANG=en`, `WA_PENDING_TEMPLATE_PARAMS=name,date` in backend/.env (plus the usual WA_API_KEY and WA_PHONE_NUMBER_ID).

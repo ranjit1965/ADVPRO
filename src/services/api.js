@@ -304,6 +304,8 @@ export async function getDashboardSummary(facultyCode, month) {
   return request('/dashboard', { params: { facultyCode, month } });
 }
 
+export const getPendingEntries = (date) => request('/reports/pending-entries', { params: { date } });
+export const sendPendingReminder = (code, date) => request('/reports/pending-entries/send', { method: 'POST', body: { code, date } });
 export const getChampion = () => request('/reports/champion');
 export const getChampionTemplate = () => request('/reports/champion/template');
 export const saveChampionTemplate = (text) => request('/reports/champion/template', { method: 'PUT', body: { text } });
