@@ -256,3 +256,80 @@ def working_hours(month: str = MONTH, facultyCode: str | None = None, _: dict = 
             }
         )
     return {"rows": out}
+
+
+# ---- v84: the first faculty to complete a whole month's report -------------------------------------------------
+DEFAULT_CHAMPION_TEXT = (
+    "Congratulations {name}! You were the first to complete the full {month} report: every working day has its "
+    "entry, Leave, Week off or Holiday. Thank you for your discipline!"
+)
+NO_ENTRY_ROLES = ("HR", "MIS", "ADMIN", "MANAGER")
+champion_editors = require_roles("HR", "ADMIN", "MANAGER")
+
+
+class ChampionTextIn(BaseModel):
+    text: str = Field(min_length=5, max_length=500)
+
+
+def _prev_month(today: date) -> str:
+    first = today.replace(day=1)
+    last = first - timedelta(days=1)
+    return f"{last.year:04d}-{last.month:02d}"
+
+
+def _completed_at(code: str, month: str, today: date) -> str | None:
+    """When the person finished the whole (ended) month: no missing day and at least one entry; the time is the
+    latest entry / declaration saved for it. None while the month is not complete."""
+    frm, to = month_range(month)
+    if date.fromisoformat(to) >= today:
+        return None
+    if missing_days(code, date.fromisoformat(frm), date.fromisoformat(to), today):
+        return None
+    stamps = [str(e.get("createdAt") or "") for e in db.entries.find({"facultyCode": code, "activityDate": {"$gte": frm, "$lte": to}}, {"_id": 0, "createdAt": 1})]
+    if not stamps:
+        return None
+    stamps += [str(d.get("at") or "") for d in db.db.day_declarations.find({"code": code, "date": {"$gte": frm, "$lte": to}}, {"_id": 0, "at": 1})]
+    return max(s for s in stamps if s) if any(stamps) else None
+
+
+def _champion_text() -> str:
+    doc = db.db.settings.find_one({"_id": "championText"}) or {}
+    return doc.get("text") or DEFAULT_CHAMPION_TEXT
+
+
+@router.get("/reports/champion")
+def champion(me: dict = Depends(current_user)):
+    """The faculty who first completed last month's full report (stored once). `isMe` is true for that person."""
+    today = date.today()
+    month = _prev_month(today)
+    doc = db.db.month_champions.find_one({"_id": month})
+    if not doc and me.get("role") not in NO_ENTRY_ROLES and _completed_at(me["code"], month, today):
+        best = None
+        for u in db.users.find({"role": {"$nin": list(NO_ENTRY_ROLES)}}, {"_id": 0, "code": 1, "name": 1, "active": 1}):
+            if u.get("active", True) is False:
+                continue
+            at = _completed_at(u["code"], month, today)
+            if at and (best is None or at < best[0]):
+                best = (at, u)
+        if best:
+            doc = {"_id": month, "code": best[1]["code"], "name": best[1]["name"], "completedAt": best[0]}
+            try:
+                db.db.month_champions.insert_one(doc)
+            except Exception:  # noqa: BLE001 - another request stored it first
+                doc = db.db.month_champions.find_one({"_id": month})
+    if not doc:
+        return {"month": month, "isMe": False, "name": None, "message": ""}
+    label = date.fromisoformat(f"{month}-01").strftime("%B %Y")
+    msg = _champion_text().replace("{name}", doc["name"]).replace("{month}", label)
+    return {"month": month, "isMe": doc["code"] == me.get("code"), "name": doc["name"], "message": msg}
+
+
+@router.get("/reports/champion/template")
+def champion_template(_: dict = Depends(champion_editors)):
+    return {"text": _champion_text(), "default": DEFAULT_CHAMPION_TEXT}
+
+
+@router.put("/reports/champion/template")
+def save_champion_template(body: ChampionTextIn, me: dict = Depends(champion_editors)):
+    db.db.settings.update_one({"_id": "championText"}, {"$set": {"text": body.text.strip(), "updatedBy": me["name"]}}, upsert=True)
+    return {"text": body.text.strip()}

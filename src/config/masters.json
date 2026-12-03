@@ -95,7 +95,7 @@
         },
         {
           "key": "mode",
-          "label": "Mode",
+          "label": "Batch Mode",
           "type": "lookup",
           "default": "Center",
           "required": true,

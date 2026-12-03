@@ -121,14 +121,14 @@ export const NAVIGATION = [
     children: [ // v82: no longer hidden for MIS: ticked HR menu opens for MIS too (HR Policy + Certification Status only)
       { key: 'hr-policy', label: 'HR Policy', to: '/hr-report/policy' },
       // v82: Faculty (and other non-HR roles) with the HR menu ticked see only HR Policy and Certification Status (view-only, own rows)
-      { key: 'cert-status-view', label: 'Certification Status', to: '/hr-report/halfyearly', viewerOnly: true },
-      { key: 'halfyearly', label: 'Halfyearly Program Report', to: '/hr-report/halfyearly', roles: ['HR', 'ADMIN', 'MANAGER'] },
+      { key: 'cert-status-view', label: 'Certification Status', to: '/hr-report/halfyearly', viewerOnly: true, hideRoles: ['MIS'] },
+      { key: 'halfyearly', label: 'Halfyearly Program Report', to: '/hr-report/halfyearly', roles: ['HR', 'MIS', 'ADMIN', 'MANAGER'] }, // v84: MIS sees it (view-only)
       { key: 'cert-status', label: 'Certification Mails', to: '/hr-report/certification-status', roles: HR_PAGE_ROLES, hideRoles: ['MIS'] },
       // The Admin menu pages, also here for the HR and Admin roles.
       // Deleted Employees is left out of the HR menu: Super Admin only, in the Admin menu.
       // v79: every Admin page is in the HR menu too (Data Upload, Batch and Batch Import included, for HR)
-      ...ADMIN_PAGES.map((p) => ({ ...p, key: `hr-${p.key}`, hideRoles: ['MIS'], roles: p.roles === ADMIN_ONLY ? ['HR', ...ADMIN_ONLY] : p.roles || HR_PAGE_ROLES })),
-      { ...ATTENDANCE_GROUP('hr'), hideRoles: ['MIS'] },
+      ...ADMIN_PAGES.map((p) => ({ ...p, key: `hr-${p.key}`, roles: p.roles === ADMIN_ONLY ? ['HR', ...ADMIN_ONLY] : p.roles || HR_PAGE_ROLES })),
+      ATTENDANCE_GROUP('hr'),
     ],
   },
 ];

@@ -304,6 +304,10 @@ export async function getDashboardSummary(facultyCode, month) {
   return request('/dashboard', { params: { facultyCode, month } });
 }
 
+export const getChampion = () => request('/reports/champion');
+export const getChampionTemplate = () => request('/reports/champion/template');
+export const saveChampionTemplate = (text) => request('/reports/champion/template', { method: 'PUT', body: { text } });
+
 /* -------------------------------------------------------------- Reports */
 
 

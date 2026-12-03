@@ -34,6 +34,7 @@ LIST_LABELS = {
     "productTypes": "Product Type (old entries)",
     "locations": "Location (old entries)",
     "batchModes": "Batch Mode (Center, At College, At Home ...)",
+    "labSupportTypes": "Support Type (Self Learning > Lab Support)",
     "batchStatuses": "Batch Status (Planned, Running, Break, Completed are fixed)",
     "certificationResults": "Certification Completed? (Halfyearly Program Report; Yes is fixed)",
     "examTypes": "Exam Type (Students Mark Entry)",

@@ -169,7 +169,7 @@ DELIVERY_KEYS = ("ready",)
 def list_reports(employeeCode: str | None = None, me: dict = Depends(current_user)):
     cert_followup.carry_over(by=me["name"])  # unfinished targets of an ended quarter show in the next one at once
     cert_followup.undo_completed_carries()  # completed later in their own quarter: not carried any more
-    if me["role"] not in HALFYEARLY_ROLES:
+    if me["role"] not in HALFYEARLY_ROLES + ("MIS",):  # v84: MIS views every row (view-only)
         employeeCode = me["code"]  # employees and faculty see only their own rows
     q = {"employeeCode": employeeCode} if employeeCode else {}
     return [_clean(r) for r in col.find(q).sort([("startMonth", -1), ("employeeName", 1)])]

@@ -1,4 +1,4 @@
-# Daily Entry Report (v83)
+# Daily Entry Report (v84)
 
 A modern React frontend for the Advpro **Faculty Daily Activity** application. It keeps the
 existing workflow (menu structure, the Faculty Daily Activity Entry screen with its nine
@@ -1197,3 +1197,10 @@ React 19, Vite 7, Tailwind CSS 4, React Router 7, Recharts, ExcelJS, lucide-reac
 * HR menu for Faculty (and any non-HR/MIS/Admin role): when the Super Admin ticks HR, only HR Policy and Certification Status (the certifications HR assigned each half-year, own rows, view-only) are shown.
 * v83: the MIS menu now appears for any role the Super Admin ticks (it was a locked item for non-MIS roles). Non-MIS roles see HR Policy and Certification Status only; MIS/Admin/HR-only pages stay role-limited. Same for the HR menu.
 * v83: ticks cross over both ways: HR role + MIS tick opens the MIS menu; MIS role + HR tick opens the HR menu (HR Policy and Certification Status for MIS).
+
+### v84
+* Batch form: "Mode" is now "Batch Mode" (its values are in Master > Dropdown Values > Batch Mode). Batch No must be unique (case and extra spaces ignored).
+* MIS role: the HR menu shows the same items as HR (Halfyearly Program Report is view-only for MIS; Certification Mails stay with HR/Admin).
+* Self Learning > Lab Support: new "Support type" dropdown (LAB SUPPORT, SERVER SETUP, EXAM SETUP); edit the values in Dropdown Values.
+* Profile menu: My profile and Logout only (Settings removed).
+* First faculty to complete the full previous month (every working day has an entry, Leave, Week off or Holiday) sees crackers and a message once on the dashboard. HR / Admin / Super Admin edit the message on the dashboard (`{name}`, `{month}`). Stored in `month_champions` and `settings.championText`.

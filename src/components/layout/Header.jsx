@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Bell, CalendarDays, ChevronDown, Clock, LogOut, Menu, Search, Settings, UserRound } from 'lucide-react';
+import { Bell, CalendarDays, ChevronDown, Clock, LogOut, Menu, Search, UserRound } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { getNotifications } from '../../services/api';
 import { formatClock, formatDate, initials } from '../../utils/format';
@@ -96,9 +96,6 @@ function ProfileMenu({ onLogout }) {
           </div>
           <Link role="menuitem" to="/settings" onClick={() => setOpen(false)} className="flex items-center gap-2 px-4 py-2 text-ink-700 hover:bg-ink-50">
             <UserRound className="size-4" /> My profile
-          </Link>
-          <Link role="menuitem" to="/settings" onClick={() => setOpen(false)} className="flex items-center gap-2 px-4 py-2 text-ink-700 hover:bg-ink-50">
-            <Settings className="size-4" /> Settings
           </Link>
           <button
             role="menuitem"

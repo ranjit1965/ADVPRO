@@ -86,7 +86,8 @@ def check_unique(defn: dict, col, rec: dict, ignore_id: str | None = None) -> No
     u = defn.get("unique")
     if not u or rec.get(u) in (None, ""):
         return
-    q: dict = {u: {"$regex": f"^{re.escape(str(rec[u]))}$", "$options": "i"}}
+    val = " ".join(str(rec[u]).split())  # v84: spaces around or inside do not make a different Batch No
+    q: dict = {u: {"$regex": r"^\s*" + r"\s+".join(re.escape(x) for x in val.split(" ")) + r"\s*$", "$options": "i"}}
     if ignore_id:
         q["id"] = {"$ne": ignore_id}
     if col.find_one(q):

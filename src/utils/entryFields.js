@@ -76,6 +76,7 @@ export const DETAIL_FIELDS = {
     ['classFaculty', 'Class taken by'],
     ['trainee', 'Trainee (learned from me)'],
     ['classMode', 'Online / Offline'],
+    ['labSupportType', 'Support type'],
     ['labFaculty', 'Lab support for (faculty)'],
     ['labDetails', 'Details of support done by you', true],
     ['chapterDetails', 'Session Details (what you have done)', true],

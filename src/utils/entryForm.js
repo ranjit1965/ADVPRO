@@ -29,7 +29,7 @@ export const EMPTY_DETAILS = {
     databaseName: '', fileName: '', records: '', storedPlace: '', labCreation: '', noOfStudents: '',
   },
   learning: { courseId: '', materialType: '', chapterNo: '', pages: '', storedLocation: STORED_LOCATION_ROOT, chapterDetails: '' },
-  selfLearning: { learningType: 'Self Learning', courseId: '', chapterNo: '', chapterType: '', materialType: '', classFaculty: '', classMode: '', trainee: '', chapterDetails: '', labFaculty: '', labDetails: '' },
+  selfLearning: { learningType: 'Self Learning', courseId: '', chapterNo: '', chapterType: '', materialType: '', classFaculty: '', classMode: '', trainee: '', chapterDetails: '', labFaculty: '', labSupportType: '', labDetails: '' },
   facultyDevelopment: { fdType: '', remarks: '' },
   database: { databaseName: '', fileName: '', records: '', storedPlace: '' },
   travelling: { fromType: '', fromPlace: '', toType: '', toPlace: '', mode: '', purpose: '', remarks: '' },
@@ -161,6 +161,7 @@ export function validateEntry({ header, tab, details, outstation }) {
     if (!String(details[f] ?? '').trim()) errors.details[f] = 'Required';
   });
   if (labSupport) {
+    if (!details.labSupportType) errors.details.labSupportType = 'Required';
     if (!details.labFaculty) errors.details.labFaculty = 'Required';
     if (!String(details.labDetails || '').trim()) errors.details.labDetails = 'Required';
   }
@@ -243,6 +244,7 @@ export function buildPayload({ header, tab, details, outstation }) {
   if (tab === 'selfLearning' && d.learningType !== 'Knowledge Sharing') d.trainee = '';
   if (tab === 'selfLearning' && d.learningType !== LAB_SUPPORT) {
     d.labFaculty = '';
+    d.labSupportType = '';
     d.labDetails = '';
   } else if (tab === 'selfLearning') {
     ['courseId', 'chapterNo', 'chapterType', 'materialType', 'chapterDetails'].forEach((k) => (d[k] = ''));

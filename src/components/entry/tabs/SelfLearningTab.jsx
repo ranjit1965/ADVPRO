@@ -46,6 +46,8 @@ export default function SelfLearningTab({ values, errors, set, setMany, lookups,
       )}
       {lab ? (
         <>
+          <LookupSelect kind="labSupportTypes" label="Support type" className="col-span-2 lg:col-span-6" options={lookups.labSupportTypes || []} onAddLookup={onAddLookup} {...f('labSupportType')} required />
+          <div className="hidden lg:col-span-6 lg:block" />
           <SearchableSelect label="Faculty name (lab support given to)" className="col-span-2 lg:col-span-6" options={facultyOptions(lookups)} placeholder="Search faculty" {...f('labFaculty')} required />
           <div className="hidden lg:col-span-6 lg:block" />
           <Textarea label="Details of support done by you" className="col-span-2 lg:col-span-12" rows={6} maxLength={3000} placeholder="Write the lab support you gave: what, where and how long" {...f('labDetails')} required />

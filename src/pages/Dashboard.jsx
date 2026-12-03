@@ -16,6 +16,7 @@ import Select from '../components/ui/Select';
 import { canAccess, makesEntries, MASTER_ROLES } from '../utils/permissions';
 import UploadReminder from '../components/UploadReminder';
 import CertificationTargets from '../components/dashboard/CertificationTargets';
+import { MonthChampion, ChampionTemplateEditor } from '../components/dashboard/MonthChampion';
 import { useAsync } from '../hooks/useAsync';
 import { getDashboardSummary, HR_ROLES } from '../services/api';
 import CelebrationReminder from '../components/dashboard/CelebrationReminder';
@@ -88,6 +89,7 @@ export default function Dashboard() {
         <ClaimsCard />
         <PageHeader title={`${greeting()}, ${user.name}`} description={formatDate(new Date())} />
         {picker}
+        {['HR', 'ADMIN', 'MANAGER'].includes(user.role) && <ChampionTemplateEditor />}
         <Card>
           <EmptyState icon={Users} title="Select a person" message="Choose a faculty or lab support person above to view their dashboard, hours and recent entries." />
         </Card>
@@ -128,6 +130,8 @@ export default function Dashboard() {
       />
 
       {picker}
+
+      {makesEntries(user) && <MonthChampion user={user} />}
 
       <CertificationTargets employeeCode={target.code} canUpdate={HR_ROLES.includes(user.role)} />
 

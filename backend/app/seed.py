@@ -19,11 +19,12 @@ OPTION_LISTS = (
     "marketingTypes", "enquiryFormNos", "materialTypes", "softwareActivities",
     "travelModes", "othersHeadings", "productTypes", "locations",
     "slMaterialTheory", "slMaterialPractical", "issueTypes",
-    "batchModes", "batchStatuses", "certificationResults", "examTypes",
+    "batchModes", "batchStatuses", "labSupportTypes", "certificationResults", "examTypes",
 )
 # Lists added later, with their first values (seed_data.json does not have them).
 EXTRA_LISTS = {
     "batchModes": ["Center", "At College", "At Home"],
+    "labSupportTypes": ["LAB SUPPORT", "SERVER SETUP", "EXAM SETUP"],  # v84: Self Learning > Lab Support
     "batchStatuses": ["Planned", "Running", "Break", "Completed"],
     "examTypes": ["Internal Test 1", "Internal Test 2", "Model Exam", "Final Practical"],  # v79: Students Mark Entry
     "certificationResults": ["Yes", "No", "Fail", "No-Deferred"],  # v60: "Completed?" of a target certification
