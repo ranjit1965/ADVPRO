@@ -31,6 +31,15 @@ const NUMBER_FIELDS = [
 const RATE_OF = { wowFeedbacks: 'rateWow', referrals: 'rateReferrals', nextCertifications: 'rateNext', examBefore45: 'rateExam' };
 const RATE_KEYS = Object.values(RATE_OF);
 const KINDS = ['Main', 'Support'];
+/** v77: fixed values MIS keeps once; a new row starts from them (each can still be changed on the row). */
+const FIXED = [
+  ['rateWow', 'WoW each (₹)'],
+  ['wowExtra', 'WoW extra (₹)'],
+  ['rateReferrals', 'Referral each (₹)'],
+  ['rateNext', 'Next cert. each (₹)'],
+  ['rateExam', 'Exam each (₹)'],
+  ['greenBatchValue', 'Green Batch (₹)'],
+];
 const thisMonth = () => new Date().toISOString().slice(0, 7);
 const rupees = (n) => `₹${Number(n || 0).toLocaleString('en-IN')}`;
 const greenOpen = (f) => Number(f.students) > 0 && Number(f.students) === Number(f.examBefore45);
@@ -53,8 +62,9 @@ export default function IncentiveAmount() {
   const [month, setMonth] = useState(thisMonth());
   const { data, loading, error, reload } = useAsync(() => api.getIncentives(month), [month]);
   const cfg = useAsync(() => api.getIncentiveSettings(), []);
-  const [fixed, setFixed] = useState('');
-  useEffect(() => { if (cfg.data) setFixed(String(cfg.data.greenBatchValue ?? 0)); }, [cfg.data]);
+  const [fixed, setFixed] = useState({});
+  useEffect(() => { if (cfg.data) setFixed(Object.fromEntries(FIXED.map(([k]) => [k, String(cfg.data[k] ?? 0)]))); }, [cfg.data]);
+  const fixedChanged = cfg.data && FIXED.some(([k]) => String(cfg.data[k] ?? 0) !== String(fixed[k] ?? ''));
   const [form, setForm] = useState(null);
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
@@ -114,8 +124,8 @@ export default function IncentiveAmount() {
   };
   const saveFixed = async () => {
     try {
-      await api.saveIncentiveSettings(Number(fixed || 0));
-      toast.success('Green Batch value saved.');
+      await api.saveIncentiveSettings(Object.fromEntries(FIXED.map(([k]) => [k, Number(fixed[k] || 0)])));
+      toast.success('Fixed values saved.');
       cfg.reload();
     } catch (err) {
       toast.error(err.message);
@@ -123,7 +133,7 @@ export default function IncentiveAmount() {
   };
   const open = (r) => {
     setErrors({});
-    setForm(r ? { ...r, kind: r.kind || 'Main', wowExtra: String((r.wowExtra || 0) + (r.amount || 0) || ''), ...Object.fromEntries([...NUMBER_FIELDS.map(([k]) => k), ...RATE_KEYS, 'greenBatch'].map((k) => [k, String(r[k] ?? '')])) } : blank(month));
+    setForm(r ? { ...r, kind: r.kind || 'Main', wowExtra: String((r.wowExtra || 0) + (r.amount || 0) || ''), ...Object.fromEntries([...NUMBER_FIELDS.map(([k]) => k), ...RATE_KEYS, 'greenBatch'].map((k) => [k, String(r[k] ?? '')])) } : { ...blank(month), ...Object.fromEntries(['rateWow', 'wowExtra', 'rateReferrals', 'rateNext', 'rateExam'].map((k) => [k, cfg.data?.[k] ? String(cfg.data[k]) : ''])) });
   };
 
   const rows = data || [];
@@ -137,13 +147,20 @@ export default function IncentiveAmount() {
         actions={<Button icon={Plus} onClick={() => open(null)}>Add incentive</Button>}
       />
       <Card bodyClassName="p-0">
-        <div className="flex flex-wrap items-end gap-3 border-b border-ink-100 p-4">
-          <Input label="Month" type="month" className="w-48" value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} />
-          <div className="flex items-end gap-2">
-            <Input label="Green Batch fixed value (₹)" className="w-52" inputMode="numeric" disabled={!canSetFixed} value={fixed} onChange={(e) => setFixed(e.target.value.replace(/\D/g, ''))} hint="Filled in when Green Batch opens" />
-            {canSetFixed && <Button variant="secondary" icon={Save} className="mb-5" disabled={String(cfg.data?.greenBatchValue ?? '') === fixed} onClick={saveFixed}>Save</Button>}
+        <div className="space-y-3 border-b border-ink-100 p-4">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <Input label="Month" type="month" className="w-40" value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} />
+            <p className="pb-2 text-[13px] text-ink-600">{rows.length} row(s) · Total <b className="text-ink-900">{rupees(total)}</b></p>
           </div>
-          <p className="ml-auto pb-5 text-[13px] text-ink-600">{rows.length} row(s) · Total <b className="text-ink-900">{rupees(total)}</b></p>
+          <fieldset className="rounded-lg border border-ink-200 p-3">
+            <legend className="px-1 text-[12px] font-semibold text-ink-600">Fixed values (new rows start from these; each can be changed on the row. Green Batch opens only when Total students = Exam completion)</legend>
+            <div className="grid grid-cols-2 items-end gap-x-3 gap-y-2 sm:grid-cols-3 xl:grid-cols-7">
+              {FIXED.map(([k, l]) => (
+                <Input key={k} label={l} className="min-w-0" inputMode="numeric" maxLength={8} disabled={!canSetFixed} value={fixed[k] ?? ''} onChange={(e) => setFixed((f) => ({ ...f, [k]: e.target.value.replace(/\D/g, '') }))} />
+              ))}
+              {canSetFixed && <Button variant="secondary" icon={Save} className="mb-5" disabled={!fixedChanged} onClick={saveFixed}>Save</Button>}
+            </div>
+          </fieldset>
         </div>
         {error ? (
           <ErrorState message={error} onRetry={reload} />

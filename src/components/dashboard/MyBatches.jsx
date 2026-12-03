@@ -7,7 +7,7 @@ import { useToast } from '../../context/ToastContext';
 import { formatDate } from '../../utils/format';
 
 /** Faculty dashboard (v66): the faculty's batch records. Total Students is entered once the batch is Completed. */
-export default function MyBatches({ code, own, onChanged }) {
+export default function MyBatches({ code, own, onChanged, className = 'mt-5' }) {
   const toast = useToast();
   const [rows, setRows] = useState(null);
   const [vals, setVals] = useState({});
@@ -31,12 +31,12 @@ export default function MyBatches({ code, own, onChanged }) {
   };
 
   return (
-    <Card className="mt-5" bodyClassName="p-0" title={<span className="flex items-center gap-2"><Layers className="size-5 text-brand-600" aria-hidden /> Batch records</span>} description="Enter Total Students of a batch once it is Completed. They add to Students trained.">
+    <Card className={className} bodyClassName="p-0" title={<span className="flex items-center gap-2"><Layers className="size-5 text-brand-600" aria-hidden /> Batch records</span>} description="Enter Total Students of a batch once it is Completed. They add to Students trained.">
       {!rows?.length ? (
         <p className="p-5 text-[13px] text-ink-500">{rows ? 'No batches given yet.' : 'Loading…'}</p>
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[720px] text-left text-[13px]">
+          <table className="w-full min-w-[560px] text-left text-[13px]">
             <thead className="bg-ink-50 text-[11px] font-semibold tracking-wide text-ink-500 uppercase">
               <tr><th className="px-3 py-2">Batch</th><th className="px-3 py-2">Course</th><th className="px-3 py-2">Start</th><th className="px-3 py-2">End</th><th className="px-3 py-2">Mode</th><th className="px-3 py-2">Status</th><th className="px-3 py-2 text-right">Total students</th></tr>
             </thead>

@@ -429,8 +429,8 @@ export async function deleteIncentive(id) {
 export async function getIncentiveSettings() {
   return request('/incentives/settings');
 }
-export async function saveIncentiveSettings(greenBatchValue) {
-  return request('/incentives/settings', { method: 'PUT', body: { greenBatchValue } });
+export async function saveIncentiveSettings(body) {
+  return request('/incentives/settings', { method: 'PUT', body });
 }
 
 /** v66: incentive claims, referred students and counter resets. */

@@ -59,13 +59,23 @@ class IncentiveIn(BaseModel):
         return self
 
 
+FIXED_KEYS = ("greenBatchValue", "rateWow", "wowExtra", "rateReferrals", "rateNext", "rateExam")
+
+
 class SettingsIn(BaseModel):
+    """v77: the fixed values. Green Batch as before; the amount of each counted field and the WoW extra amount are
+    filled into a new incentive row from here (MIS can still change them on each row)."""
     greenBatchValue: int = Field(ge=0, le=10_000_000)
+    rateWow: int = Field(default=0, ge=0, le=1_000_000)
+    wowExtra: int = Field(default=0, ge=0, le=10_000_000)
+    rateReferrals: int = Field(default=0, ge=0, le=1_000_000)
+    rateNext: int = Field(default=0, ge=0, le=1_000_000)
+    rateExam: int = Field(default=0, ge=0, le=1_000_000)
 
 
 def settings_doc() -> dict:
     d = db.db.settings.find_one({"_id": "incentive"}) or {}
-    return {"greenBatchValue": d.get("greenBatchValue", 0), "updatedBy": d.get("updatedBy"), "updatedAt": d.get("updatedAt")}
+    return {**{k: d.get(k, 0) for k in FIXED_KEYS}, "updatedBy": d.get("updatedBy"), "updatedAt": d.get("updatedAt")}
 
 
 def view(r: dict) -> dict:
@@ -96,7 +106,7 @@ def get_settings(_: dict = Depends(inc_roles)):
 
 @router.put("/settings")
 def save_settings(body: SettingsIn, me: dict = Depends(require_roles("MIS", "ADMIN", "MANAGER"))):
-    db.db.settings.update_one({"_id": "incentive"}, {"$set": {"greenBatchValue": body.greenBatchValue, "updatedBy": me["name"], "updatedAt": now()}}, upsert=True)
+    db.db.settings.update_one({"_id": "incentive"}, {"$set": {**{k: getattr(body, k) for k in FIXED_KEYS}, "updatedBy": me["name"], "updatedAt": now()}}, upsert=True)
     return settings_doc()
 
 

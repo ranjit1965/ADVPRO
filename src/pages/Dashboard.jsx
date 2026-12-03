@@ -163,9 +163,9 @@ export default function Dashboard() {
 
       <WeekOffIncentive code={target.code} own={!other} data={data} loading={loading} canReset={['HR', 'ADMIN', 'MANAGER'].includes(user.role) && !!other} onChanged={reloadQuiet} />
 
-      <MyBatches code={target.code} own={!other} onChanged={reloadQuiet} />
-
-      <div className="mt-5 grid grid-cols-1 gap-5">
+      {/* Batch records and Quick actions share one row on a laptop; on a phone Batch records comes first, then Quick actions. */}
+      <div className="mt-5 grid grid-cols-1 items-start gap-5 lg:grid-cols-3">
+        <MyBatches className="lg:col-span-2" code={target.code} own={!other} onChanged={reloadQuiet} />
         <Card title={other ? `${other.name} this month` : 'Quick actions'}>
           {other ? (
             <dl className="space-y-2 text-[13px]">
@@ -182,7 +182,7 @@ export default function Dashboard() {
               ))}
             </dl>
           ) : (
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-1">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-1">
             {QUICK_ACTIONS.map((a) => (
               <Link key={a.to} to={a.to} className="group flex items-center gap-3 rounded-lg border border-ink-200 px-3 py-2.5 font-medium text-ink-700 transition-colors hover:border-brand-300 hover:bg-brand-50 hover:text-brand-800">
                 <a.icon className="size-4 text-ink-400 group-hover:text-brand-600" aria-hidden />

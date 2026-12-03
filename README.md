@@ -134,7 +134,7 @@ The Declare dropdown on the entry header saves **Leave** or **Week off** at once
 ### Week off balance (faculty dashboard and database)
 
 * Sunday is the default holiday; Monday to Saturday are working days.
-* **Every Sunday on which a faculty has an entry adds 1 week off.** (v72: the earlier rule that needed a full
+* **Every Sunday on which a faculty has an entry adds 1 week off** (even if that Sunday was declared H). A weekday declared H for all or Leave neither adds nor removes a week off. (v72: the earlier rule that needed a full
   Monday to Saturday week was removed.)
 * **Every day declared as Week off subtracts 1.** Available = Sundays worked - Week offs declared.
   The figure is calculated in `backend/app/perks.py` (`week_off`) and shown as "Week off available" on the dashboard.
@@ -191,6 +191,7 @@ scales up on big monitors and projectors, and the page width limit in `AppLayout
 * Each counted field is `count x Amount each`; for WoW the row reads
   `Total WoW Feedbacks x Amount each + Extra amount = amount`. The old single "Amount" field was folded into
   the WoW extra amount (the stored legacy `amount` still counts in the total).
+* **Fixed values** (MIS / Admin / Super Admin, on the Incentive Amount page): WoW each, WoW extra, Referral each, Next certification each, Exam each and Green Batch. A new incentive row starts from these values; every value can still be changed on the row. Green Batch stays as before.
 * **Green Batch** opens only when Total students = Exam completion (and is not 0); it then starts at the fixed Green
   Batch value (set by MIS / Admin on the page, `settings` document `incentive`). Exam completion cannot be more than
   Total students.
