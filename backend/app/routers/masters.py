@@ -134,9 +134,9 @@ def list_records(key: str, _: dict = Depends(master_roles)):
 
 
 def _can_edit(key: str, me: dict) -> None:
-    """v61: batches are added and changed by Admin and the Super Admin only."""
-    if key == "batches" and me.get("role") not in ("ADMIN", "MANAGER"):
-        raise HTTPException(403, "Only Admin and the Super Admin add or change batches.")
+    """v79: batches are added and changed by HR, Admin and the Super Admin."""
+    if key == "batches" and me.get("role") not in ("HR", "ADMIN", "MANAGER"):
+        raise HTTPException(403, "Only HR, Admin and the Super Admin add or change batches.")
 
 
 @router.post("/{key}", status_code=201)

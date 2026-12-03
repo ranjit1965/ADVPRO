@@ -25,8 +25,8 @@ const STATUS_ORDER = ['Running', 'Planned', 'Break', 'Completed'];
  */
 export default function BatchImport() {
   const { user } = useAuth();
-  if (!['ADMIN', 'MANAGER'].includes(user?.role)) {
-    return <Card><p className="text-sm text-ink-600">Only Admin and the Super Admin import batches.</p></Card>;
+  if (!['HR', 'ADMIN', 'MANAGER'].includes(user?.role)) {
+    return <Card><p className="text-sm text-ink-600">Only HR, Admin and the Super Admin import batches.</p></Card>;
   }
   return <BatchImportPage />;
 }

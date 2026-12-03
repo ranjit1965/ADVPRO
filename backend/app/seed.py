@@ -19,12 +19,13 @@ OPTION_LISTS = (
     "marketingTypes", "enquiryFormNos", "materialTypes", "softwareActivities",
     "travelModes", "othersHeadings", "productTypes", "locations",
     "slMaterialTheory", "slMaterialPractical", "issueTypes",
-    "batchModes", "batchStatuses", "certificationResults",
+    "batchModes", "batchStatuses", "certificationResults", "examTypes",
 )
 # Lists added later, with their first values (seed_data.json does not have them).
 EXTRA_LISTS = {
     "batchModes": ["Center", "At College", "At Home"],
     "batchStatuses": ["Planned", "Running", "Break", "Completed"],
+    "examTypes": ["Internal Test 1", "Internal Test 2", "Model Exam", "Final Practical"],  # v79: Students Mark Entry
     "certificationResults": ["Yes", "No", "Fail", "No-Deferred"],  # v60: "Completed?" of a target certification
 }
 # Batch statuses the application's logic uses (auto Completed, open batches): they cannot be removed or renamed.

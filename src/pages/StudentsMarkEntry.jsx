@@ -51,6 +51,7 @@ export default function StudentsMarkEntry() {
     .sort((a, b) => (a.status === 'Completed') - (b.status === 'Completed') || (b.startDate || '').localeCompare(a.startDate || ''))
     .map((b) => ({ value: b.batchNo, label: [b.batchNo, b.courseId, b.status === 'Completed' && 'Completed'].filter(Boolean).join(' · '), courseId: b.courseId })), [lookups, user, seeAll]);
   if (!lookups) return <PageLoader />;
+  const examTypes = lookups.examTypes?.length ? lookups.examTypes : EXAM_TYPES; // Admin / HR edit them in Dropdown Values
 
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
   const pickBatch = (e) => {
@@ -136,7 +137,7 @@ export default function StudentsMarkEntry() {
             <Select searchable label="Batch No" required className="lg:col-span-2" placeholder={batches.length ? 'Select' : 'No batch assigned'} options={batches} value={form.batchNo} onChange={pickBatch} error={errors.batchNo} />
           )}
           <Select searchable label="Course" required className="lg:col-span-2" options={lookups.courses.map((c) => ({ value: c.id, label: `${c.id} – ${c.name}`, alt: [c.name] }))} value={form.courseId} onChange={set('courseId')} error={errors.courseId} />
-          <Select label="Exam Type" required options={EXAM_TYPES} value={form.examType} onChange={set('examType')} error={errors.examType} />
+          <Select label="Exam Type" required options={examTypes} value={form.examType} onChange={set('examType')} error={errors.examType} />
           <Input label="Total marks assigned" required inputMode="decimal" value={form.totalMarks} onChange={(e) => setForm((f) => ({ ...f, totalMarks: e.target.value.replace(/[^\d.]/g, '') }))} error={errors.totalMarks} />
         </div>
         <div className="mt-5 overflow-x-auto">
@@ -170,7 +171,7 @@ export default function StudentsMarkEntry() {
       <Card bodyClassName="p-0" title="Saved marks" description={`${records.length} record${records.length === 1 ? '' : 's'}${seeAll ? '' : ' (yours)'}`} actions={<div className="flex gap-2"><ExportMenu disabled={!records.length} onExport={download} /></div>}>
         <div className="flex flex-wrap items-end gap-3 border-b border-ink-100 p-4">
           <Select searchable label="Batch No" className="w-56" placeholder="All" options={(lookups.batches || [])} value={filter.batchNo} onChange={(e) => setFilter((f) => ({ ...f, batchNo: e.target.value }))} />
-          <Select label="Exam Type" className="w-52" placeholder="All" options={EXAM_TYPES} value={filter.examType} onChange={(e) => setFilter((f) => ({ ...f, examType: e.target.value }))} />
+          <Select label="Exam Type" className="w-52" placeholder="All" options={examTypes} value={filter.examType} onChange={(e) => setFilter((f) => ({ ...f, examType: e.target.value }))} />
           <Input label="Student name" className="w-56" placeholder="Search" value={filter.q} onChange={(e) => setFilter((f) => ({ ...f, q: e.target.value }))} />
         </div>
         {!records.length ? (

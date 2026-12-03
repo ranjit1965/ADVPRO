@@ -22,7 +22,7 @@ from ..security import manage_access, super_admin_only, is_super_admin, require_
 
 router = APIRouter(prefix="/batch-import", tags=["batch-import"])
 master_roles = manage_access  # Master or Admin menu, or HR menu for HR / Admin roles; Super Admin always
-admin_only = require_roles("ADMIN", "MANAGER")  # v61: batch import is for Admin and the Super Admin only
+admin_only = require_roles("HR", "ADMIN", "MANAGER")  # v79: Admin, Super Admin and HR (the HR menu has every Admin page)
 SETTINGS_ID = "batchImport"
 CLOSE_AFTER_DAYS = 60  # a batch whose end date is older than this is counted as Completed
 

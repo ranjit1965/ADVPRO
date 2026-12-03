@@ -36,6 +36,7 @@ LIST_LABELS = {
     "batchModes": "Batch Mode (Center, At College, At Home ...)",
     "batchStatuses": "Batch Status (Planned, Running, Break, Completed are fixed)",
     "certificationResults": "Certification Completed? (Halfyearly Program Report; Yes is fixed)",
+    "examTypes": "Exam Type (Students Mark Entry)",
 }
 CENTER = "Center"  # contact for issues in Center classes; colleges have their own
 
@@ -104,7 +105,7 @@ def save_list(kind: str, body: ListIn, me: dict = Depends(list_admin)):
             raise HTTPException(400, f"{', '.join(missing)} cannot be removed or renamed: the batch logic uses them.")
     if kind == "certificationResults" and "yes" not in {v.lower() for v in values}:
         raise HTTPException(400, "Yes cannot be removed or renamed: the certification logic uses it.")
-    if not is_super_admin(me):
+    if not is_super_admin(me) and kind != "examTypes":  # v79: Admin and HR may remove Exam Types too
         old = (db.lookups.find_one({"_id": kind}) or {}).get("values", [])
         kept = {v.lower() for v in values}
         renamed = {v.lower() for v in body.renamed}

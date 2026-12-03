@@ -38,7 +38,7 @@ export default function DropdownValues() {
   const [q, setQ] = useState('');
   const [saving, setSaving] = useState(false);
   const [renamed, setRenamed] = useState([]); // saved values that were renamed (Admin / HR may rename, not remove)
-  const canRemove = isSuperAdmin(user);
+  const canRemove = isSuperAdmin(user) || kind === 'examTypes'; // Admin / HR may also remove Exam Types
 
   const load = () => {
     setError('');

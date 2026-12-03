@@ -126,7 +126,8 @@ export const NAVIGATION = [
       { key: 'cert-status', label: 'Certification Mails', to: '/hr-report/certification-status', roles: HR_PAGE_ROLES, hideRoles: ['MIS'] },
       // The Admin menu pages, also here for the HR and Admin roles.
       // Deleted Employees is left out of the HR menu: Super Admin only, in the Admin menu.
-      ...ADMIN_PAGES.map((p) => ({ ...p, key: `hr-${p.key}`, roles: p.roles || HR_PAGE_ROLES })),
+      // v79: every Admin page is in the HR menu too (Data Upload, Batch and Batch Import included, for HR)
+      ...ADMIN_PAGES.map((p) => ({ ...p, key: `hr-${p.key}`, roles: p.roles === ADMIN_ONLY ? ['HR', ...ADMIN_ONLY] : p.roles || HR_PAGE_ROLES })),
       ATTENDANCE_GROUP('hr'),
     ],
   },

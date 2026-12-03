@@ -113,7 +113,7 @@ export default function MasterList() {
   // Only the Super Admin deletes records; v60: Admin also deletes External Faculty. Admin / HR view, add and edit.
   const canDelete = isSuperAdmin(user) || (isExt && user.role === 'ADMIN');
   // v61: batches are added and changed by Admin and the Super Admin only (others view them)
-  const canEdit = key !== 'batches' || ['ADMIN', 'MANAGER'].includes(user.role);
+  const canEdit = key !== 'batches' || ['HR', 'ADMIN', 'MANAGER'].includes(user.role);
   // v62: the tick boxes (Delete selected) only on Batch, whose records come from the batch Excel file
   const canBulk = canDelete && key === 'batches';
   const [opened, setOpened] = useState(null); // External Faculty › Open
