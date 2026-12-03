@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 
 from .. import db, perks
-from ..security import current_user, require_roles
+from ..security import current_user, is_staff, require_roles, require_staff
 from .entries import build_query, with_minutes
 
 FACULTY_IN_LABEL = {"Center": "Center", "Outstation": "College", "Corporate": "Corporate", "WFH": "Work from home"}  # v60
@@ -71,7 +71,7 @@ def totals(entries: list[dict]) -> dict:
 
 def scoped_code(user: dict, code: str | None) -> str | None:
     """Faculty and staff only see their own figures; HR, Admin and Super Admin can open anyone's."""
-    return code if user["role"] in VIEW_ALL else user["code"]
+    return code if is_staff(user) else user["code"]
 
 
 @router.get("/dashboard")
@@ -226,7 +226,7 @@ def monthly_report(month: str = MONTH, facultyCode: str | None = None, activityT
 
 
 @router.get("/reports/working-hours")
-def working_hours(month: str = MONTH, facultyCode: str | None = None, _: dict = Depends(require_roles("HR", "MIS", "ADMIN", "MANAGER"))):
+def working_hours(month: str = MONTH, facultyCode: str | None = None, _: dict = Depends(require_staff)):
     frm, to = month_range(month)
     # Every employee (faculty, HR, admin, staff, manager) who is active or has entries this month.
     q = {"code": facultyCode} if facultyCode else {}

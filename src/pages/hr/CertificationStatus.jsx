@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, ListChecks, Mail, Pencil, Save, Send } from 'lucide-react';
 import * as api from '../../services/api';
+import { hasSection } from '../../utils/permissions';
 import PageHeader from '../../components/ui/PageHeader';
 import Card from '../../components/ui/Card';
 import Button from '../../components/ui/Button';
@@ -24,7 +25,7 @@ import { formatDateTime } from '../../utils/format';
 export default function CertificationStatus() {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const isHr = api.HALFYEARLY_ROLES.includes(user.role);
+  const isHr = hasSection(user, 'hr');
   const canPerf = ['HR', 'MANAGER'].includes(user.role);
   const { data, reload } = useAsync(() => (isHr ? api.getHalfyearly({}) : Promise.resolve([])), []);
 

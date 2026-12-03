@@ -1,4 +1,4 @@
-# Daily Entry Report (v78)
+# Daily Entry Report (v80)
 
 A modern React frontend for the Advpro **Faculty Daily Activity** application. It keeps the
 existing workflow (menu structure, the Faculty Daily Activity Entry screen with its nine
@@ -181,6 +181,35 @@ scales up on big monitors and projectors, and the page width limit in `AppLayout
 * **Course edit**: Course ID and Course Name can both be changed. A new ID is applied to the chapters, batches, entries,
   mark records and Halfyearly targets of that course; an ID that already exists is refused.
 * **Master tables**: Edit / Delete and the tick box are the last columns of each row, not the first.
+
+### HR menu and Exam Types (v79)
+
+* The **HR menu** now has every Admin page: Data Upload, Employees, Inactive Employees, Batch, Batch Import, External
+  Faculty, Course, Biometric, Dropdown Values and Attendance. HR can use Data Upload, Batch (add / edit) and Batch Import
+  like Admin (delete stays Super Admin only; MIS does not get these three).
+* **Exam Type** of Students Mark Entry is a dropdown list in Dropdown Values ("Exam Type (Students Mark Entry)"). Admin,
+  HR and the Super Admin add, rename and remove its values; other lists can still be removed only by the Super Admin.
+
+### Menu access decides everything (v80)
+
+Master > Roles & Access (Super Admin) is the single place that gives a role its menus, for the built-in roles and for any
+role you create. A ticked menu opens its pages (and the server serves their data); an unticked menu is hidden and the
+server refuses it.
+
+* **Master, Admin, HR and MIS** are the "staff" menus. A role with any of them sees every employee's data (entries,
+  dashboards, reports, Time Sheet, Attendance, External Faculty ...), manages the shared pages (Employees, Batch, Course,
+  Biometric, Dropdown Values ...) and, like HR / Admin / MIS, does not record daily entries.
+* **Faculty** menu: Daily Entry, My Entries, Print, Students Mark Entry, Monthly Report. **Incentive pages** (Incentive Amount,
+  Faculty Referrals, claim approval) need the MIS or Admin menu; **Reset counts** and the HR policy PDF / Halfyearly pages need
+  the HR menu (Reset counts: HR or Admin). Lab Support, Digital Marketing and Marketing are locked placeholders.
+* **A new role** starts with the Faculty menu only. Tick the menus it needs in Roles & Access and press Save; its users
+  get them the next time they sign in or reload.
+* Defaults for the built-in roles: Faculty: Faculty. MIS: Faculty, MIS. HR: Faculty, Admin, HR. Admin: Faculty, Master, Admin,
+  HR. Some things stay limited by role on purpose: deleting records (Super Admin), bank details (HR, Admin, Super Admin),
+  incentive fixed values and deletes (MIS, Admin, Super Admin) and the Roles & Access page itself (Super Admin).
+* One-time clean-up (v80): the MIS and HR menus used to be ticked by default for roles that could not open them; those ticks
+  were cleared for Faculty, MIS (HR menu), HR (MIS menu) and roles you created, so nobody gains a menu they could not use.
+  Tick them again if you do want them.
 
 ### Faculty dashboard
 

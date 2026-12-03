@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field
 
 from .. import db
 from ..schemas import Form
-from ..security import current_user, require_roles
+from ..security import current_user, is_staff, require_roles
 
 router = APIRouter(tags=["marks, notifications"])  # Monthly Plan was removed in v48
 
@@ -47,7 +47,7 @@ def save_marks(body: MarksIn, me: dict = Depends(current_user)):
         b = db.db.master_batches.find_one({"batchNo": batch}, {"_id": 0, "courseId": 1})
         if not b:
             raise HTTPException(422, "Unknown batch")
-        if me["role"] not in VIEW_ALL and not _assigned(me["code"], batch):
+        if not is_staff(me) and not _assigned(me["code"], batch):
             raise HTTPException(403, "This batch is not assigned to you")
         course = course or (b.get("courseId") or "")
     if not course or not db.courses.find_one({"id": course}):
@@ -71,7 +71,7 @@ def save_marks(body: MarksIn, me: dict = Depends(current_user)):
 
 @router.get("/student-marks")
 def list_marks(batchNo: str | None = None, courseId: str | None = None, examType: str | None = None, q: str | None = None, me: dict = Depends(current_user)):
-    f: dict = {} if me["role"] in VIEW_ALL else {"facultyCode": me["code"]}
+    f: dict = {} if is_staff(me) else {"facultyCode": me["code"]}
     for k, v in (("batchNo", batchNo), ("courseId", courseId), ("examType", examType)):
         if v:
             f[k] = v
@@ -85,7 +85,7 @@ def delete_marks(rid: str, me: dict = Depends(current_user)):
     r = recs.find_one({"id": rid})
     if not r:
         raise HTTPException(404, "Record not found")
-    if me["role"] not in VIEW_ALL and r["facultyCode"] != me["code"]:
+    if not is_staff(me) and r["facultyCode"] != me["code"]:
         raise HTTPException(403, "You can delete only your own records")
     recs.delete_one({"id": rid})
     return True

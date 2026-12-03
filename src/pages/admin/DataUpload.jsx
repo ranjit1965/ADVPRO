@@ -9,7 +9,7 @@ import FileSaveField from '../../components/ui/FileSaveField';
 import MonthYearPicker, { draftMonth, monthName } from '../../components/biometric/MonthYearPicker';
 import { useAuth } from '../../context/AuthContext';
 import { useLookups } from '../../context/LookupsContext';
-import { canAccess, canManage, MASTER_ROLES } from '../../utils/permissions';
+import { canAccess, canManage, hasSection, MASTER_ROLES } from '../../utils/permissions';
 import { useToast } from '../../context/ToastContext';
 import { useAsync } from '../../hooks/useAsync';
 import { formatDateTime } from '../../utils/format';
@@ -63,11 +63,11 @@ export const UPLOAD_TYPES = {
  */
 export default function DataUpload() {
   const { user } = useAuth();
-  if (!canManage(user) || !['HR', 'ADMIN', 'MANAGER'].includes(user.role)) {
+  if (!canManage(user) || !['master', 'admin', 'hr'].some((s) => hasSection(user, s))) {
     return (
       <>
         <PageHeader title="Data Upload" />
-        <Card><p className="text-sm text-ink-600">Access restricted. Only HR, Admin and the Super Admin can upload data.</p></Card>
+        <Card><p className="text-sm text-ink-600">Access restricted. Your role cannot upload data.</p></Card>
       </>
     );
   }

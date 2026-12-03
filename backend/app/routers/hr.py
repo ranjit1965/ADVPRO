@@ -13,7 +13,7 @@ from ..security import require_section, current_user
 
 router = APIRouter(prefix="/hr", tags=["hr report"])
 HR_ROLES = ("HR", "MIS", "MANAGER", "ADMIN")  # v60: MIS has everything HR has, except the Halfyearly Program Report
-hr_only = require_section("hr", roles=("HR", "MIS", "ADMIN"))  # HR / Admin with the HR menu ticked; Super Admin always
+hr_only = require_section("hr", "mis")  # v80: roles with the HR or MIS menu ticked; Super Admin always
 
 DEFAULT_POLICY = (
     "# Working hours\n- Office hours are 9:30 AM to 6:30 PM, Monday to Saturday.\n"
@@ -55,7 +55,7 @@ def save_policy(body: PolicyIn, user: dict = Depends(hr_only)):
 PDF_CHUNK = 2 * 1024 * 1024
 PDF_MAX = 40 * 1024 * 1024
 files = db.db.hr_policy_files
-pdf_roles = require_section("hr", roles=("HR", "ADMIN"))  # HR / Admin (Super Admin always)
+pdf_roles = require_section("hr")  # roles with the HR menu (Super Admin always)
 
 
 class PdfStart(BaseModel):

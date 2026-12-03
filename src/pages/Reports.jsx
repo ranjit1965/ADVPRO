@@ -26,12 +26,14 @@ import { entrySummary } from '../utils/entry';
 import { exportTable } from '../utils/export';
 import ExportMenu from '../components/ui/ExportMenu';
 import { cn } from '../utils/cn';
-import { canAccess, PEOPLE_VIEW_ROLES, roleLabel, WORKING_HOURS_ROLES } from '../utils/permissions';
+import { isStaff, roleLabel } from '../utils/permissions';
+
+const canView = (user, r) => !r?.staff || isStaff(user);
 import { ShieldAlert } from 'lucide-react';
 
 const REPORTS = {
   monthly: { title: 'Monthly Report', description: 'Activity summary for a faculty member or employee for the selected month.' },
-  'working-hours': { roles: WORKING_HOURS_ROLES, title: 'Monthly Working Hrs Report', description: 'Working hours per employee and faculty, split by Center and College / OD.' },
+  'working-hours': { staff: true, title: 'Monthly Working Hrs Report', description: 'Working hours per employee and faculty, split by Center and College / OD.' },
 };
 
 const hrs = (m) => +(m / 60).toFixed(1);
@@ -42,11 +44,11 @@ export default function Reports() {
   const { lookups } = useLookups();
   const toast = useToast();
   const [params] = useSearchParams();
-  const [filters, setFilters] = useState({ month: toISODate().slice(0, 7), facultyCode: (canAccess(user, PEOPLE_VIEW_ROLES) && params.get('code')) || user.code, teamFaculty: '', activityType: '', facultyIn: '' });
+  const [filters, setFilters] = useState({ month: toISODate().slice(0, 7), facultyCode: (isStaff(user) && params.get('code')) || user.code, teamFaculty: '', activityType: '', facultyIn: '' });
   const [state, setState] = useState({ data: null, loading: false, error: null });
   const [generated, setGenerated] = useState({ month: '', facultyCode: '' });
   const report = useMemo(() => (type === 'monthly' && state.data && generated.month ? buildMonthlyReport(state.data.rows, generated.month, lookups?.courses) : null), [type, state.data, generated, lookups]);
-  const viewAll = canAccess(user, PEOPLE_VIEW_ROLES);
+  const viewAll = isStaff(user);
   const people = lookups?.employees?.length ? lookups.employees : lookups?.faculties || [];
   const reportFaculty = people.find((f) => f.code === generated.facultyCode) || lookups?.faculties?.find((f) => f.code === generated.facultyCode) || (user.code === generated.facultyCode ? user : null);
 
@@ -68,13 +70,13 @@ export default function Reports() {
   // Generate on open and when switching between reports.
   useEffect(() => {
     setState({ data: null, loading: false, error: null });
-    if (REPORTS[type] && canAccess(user, REPORTS[type].roles)) run();
+    if (REPORTS[type] && canView(user, REPORTS[type])) run();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [type]);
 
   if (!REPORTS[type]) return <Navigate to="/faculty/reports/monthly" replace />;
   const meta = REPORTS[type];
-  if (!canAccess(user, meta.roles)) {
+  if (!canView(user, meta)) {
     return (
       <>
         <PageHeader title={meta.title} breadcrumb={[{ label: 'Faculty' }, { label: meta.title }]} />
@@ -171,8 +173,8 @@ export default function Reports() {
         }
       />
 
-      {Object.values(REPORTS).filter((r) => canAccess(user, r.roles)).length > 1 && <nav className="no-print mb-5 flex flex-wrap gap-1 rounded-xl border border-ink-200 bg-white p-1 shadow-card sm:inline-flex" aria-label="Report type">
-        {Object.entries(REPORTS).filter(([, r]) => canAccess(user, r.roles)).map(([key, r]) => (
+      {Object.values(REPORTS).filter((r) => canView(user, r)).length > 1 && <nav className="no-print mb-5 flex flex-wrap gap-1 rounded-xl border border-ink-200 bg-white p-1 shadow-card sm:inline-flex" aria-label="Report type">
+        {Object.entries(REPORTS).filter(([, r]) => canView(user, r)).map(([key, r]) => (
           <NavLink key={key} to={`/faculty/reports/${key}`} className={({ isActive }) => cn('flex-1 rounded-lg px-3 py-1.5 text-center text-[13px] font-medium whitespace-nowrap sm:flex-none', isActive ? 'bg-brand-600 text-white' : 'text-ink-600 hover:bg-ink-50')}>
             {r.title.replace('Monthly ', '')}
           </NavLink>

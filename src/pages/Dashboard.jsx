@@ -13,11 +13,11 @@ import ErrorState from '../components/ui/ErrorState';
 import { useAuth } from '../context/AuthContext';
 import { useLookups } from '../context/LookupsContext';
 import Select from '../components/ui/Select';
-import { canAccess, makesEntries, MASTER_ROLES } from '../utils/permissions';
+import { canAccess, hasSection, makesEntries, MASTER_ROLES } from '../utils/permissions';
 import UploadReminder from '../components/UploadReminder';
 import CertificationTargets from '../components/dashboard/CertificationTargets';
 import { useAsync } from '../hooks/useAsync';
-import { getDashboardSummary, HR_ROLES } from '../services/api';
+import { getDashboardSummary } from '../services/api';
 import CelebrationReminder from '../components/dashboard/CelebrationReminder';
 import WeekOffIncentive from '../components/dashboard/WeekOffIncentive';
 import MyBatches from '../components/dashboard/MyBatches';
@@ -129,7 +129,7 @@ export default function Dashboard() {
 
       {picker}
 
-      <CertificationTargets employeeCode={target.code} canUpdate={HR_ROLES.includes(user.role)} />
+      <CertificationTargets employeeCode={target.code} canUpdate={hasSection(user, 'hr')} />
 
       {data?.missingInfo?.length > 0 && (
         <div className="mb-5 flex flex-wrap items-start gap-3 rounded-xl border border-warning-600/25 bg-warning-50 px-4 py-3 text-[13px] text-warning-700" role="status">
@@ -161,7 +161,7 @@ export default function Dashboard() {
         <StatCard label="Week off available" value={data?.weekOff?.available ?? 0} sub={`Earned ${data?.weekOff?.earned ?? 0} · taken ${data?.weekOff?.taken ?? 0}`} icon={CalendarCheck} tone="success" loading={loading} />
       </div>
 
-      <WeekOffIncentive code={target.code} own={!other} data={data} loading={loading} canReset={['HR', 'ADMIN', 'MANAGER'].includes(user.role) && !!other} onChanged={reloadQuiet} />
+      <WeekOffIncentive code={target.code} own={!other} data={data} loading={loading} canReset={(hasSection(user, 'hr') || hasSection(user, 'admin')) && !!other} onChanged={reloadQuiet} />
 
       {/* Batch records and Quick actions share one row on a laptop; on a phone Batch records comes first, then Quick actions. */}
       <div className="mt-5 grid grid-cols-1 items-start gap-5 lg:grid-cols-3">

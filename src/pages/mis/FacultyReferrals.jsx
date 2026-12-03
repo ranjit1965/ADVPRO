@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { BadgeCheck, Trash2, UserPlus } from 'lucide-react';
 import * as api from '../../services/api';
+import { hasSection } from '../../utils/permissions';
 import PageHeader from '../../components/ui/PageHeader';
 import Card from '../../components/ui/Card';
 import Button from '../../components/ui/Button';
@@ -25,7 +26,7 @@ export default function FacultyReferrals() {
   const { user } = useAuth();
   const toast = useToast();
   const confirm = useConfirm();
-  const canVerify = VERIFY_ROLES.includes(user.role);
+  const canVerify = (hasSection(user, 'mis') || hasSection(user, 'admin'));
   const { data, loading, error, reload } = useAsync(() => api.getReferrals({}), []);
   const [status, setStatus] = useState('');
   const [faculty, setFaculty] = useState('');

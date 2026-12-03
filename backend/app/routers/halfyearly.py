@@ -18,7 +18,7 @@ from ..security import manage_access, is_super_admin, require_section, current_u
 HALFYEARLY_ROLES = ("HR", "MANAGER", "ADMIN")  # v60: not MIS
 
 router = APIRouter(prefix="/hr/halfyearly", tags=["halfyearly program report"])
-hr_only = require_section("hr", roles=("HR", "ADMIN"))
+hr_only = require_section("hr")  # v80: the HR menu ticked
 MONTH_RE = r"^\d{4}-(0[1-9]|1[0-2])$"
 QUARTERS = ("H1", "H2", "H3", "H4", "H5", "H6")
 col = db.db.halfyearly_reports

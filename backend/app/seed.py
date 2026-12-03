@@ -59,6 +59,14 @@ def migrate() -> None:
         db.db.migrations.insert_one({"_id": key, "at": datetime.now(timezone.utc)})
         log.info("Migration applied: %s", key)
 
+    # v80: menu ticks now decide access. Ticks that never did anything are cleared once (the MIS and HR menus were ticked
+    # by default for every role but only opened for MIS / HR), so nobody gains a menu they could not use before.
+    once("2026-12-menu-ticks", lambda: (
+        db.db.roles.update_many({"key": {"$nin": ["ADMIN", "HR", "MIS"]}}, {"$set": {"access.mis": False, "access.hr": False}}),
+        db.db.roles.update_one({"key": "MIS"}, {"$set": {"access.hr": False}}),
+        db.db.roles.update_one({"key": "HR"}, {"$set": {"access.mis": False}}),
+    ))
+
     # Course Preparation has a new material list; the Preparation Type field is gone.
     once("2026-10-material-types", lambda: db.lookups.update_one({"_id": "materialTypes"}, {"$set": {"values": DATA["lookups"]["materialTypes"]}}, upsert=True))
     # Learning / Preparation was split in two tabs: Self Learning and Knowledge Sharing entries move to their own type.

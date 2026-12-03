@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { BadgeIndianRupee, Check, X } from 'lucide-react';
 import * as api from '../../services/api';
+import { hasSection } from '../../utils/permissions';
 import Card from '../ui/Card';
 import Button from '../ui/Button';
 import { useAuth } from '../../context/AuthContext';
@@ -60,7 +61,7 @@ function Row({ c, busy, onDecide }) {
 /** Dashboard of MIS, Admin and Super Admin: incentive claims waiting for approval. */
 export function ClaimsCard() {
   const { user } = useAuth();
-  const enabled = CLAIM_ROLES.includes(user.role);
+  const enabled = (hasSection(user, 'mis') || hasSection(user, 'admin'));
   const [list, reload] = usePending(enabled);
   const [busy, decide] = useDecide(reload);
   if (!enabled || !list.length) return null;
@@ -75,7 +76,7 @@ export function ClaimsCard() {
 export function ClaimWatcher() {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const enabled = CLAIM_ROLES.includes(user?.role);
+  const enabled = (hasSection(user, 'mis') || hasSection(user, 'admin'));
   const [list, reload] = usePending(enabled, 20000);
   const [hidden, setHidden] = useState(() => {
     try {

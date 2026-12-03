@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Database, UserX, ArrowRight, CheckCircle2, X } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import * as api from '../../services/api';
+import { hasSection } from '../../utils/permissions';
 import PageHeader from '../../components/ui/PageHeader';
 import Card from '../../components/ui/Card';
 import Button from '../../components/ui/Button';
@@ -25,8 +26,8 @@ const STATUS_ORDER = ['Running', 'Planned', 'Break', 'Completed'];
  */
 export default function BatchImport() {
   const { user } = useAuth();
-  if (!['HR', 'ADMIN', 'MANAGER'].includes(user?.role)) {
-    return <Card><p className="text-sm text-ink-600">Only HR, Admin and the Super Admin import batches.</p></Card>;
+  if (!['master', 'admin', 'hr'].some((s) => hasSection(user, s))) {
+    return <Card><p className="text-sm text-ink-600">Your role cannot import batches.</p></Card>;
   }
   return <BatchImportPage />;
 }

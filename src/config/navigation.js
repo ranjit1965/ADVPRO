@@ -12,7 +12,6 @@ import {
   LogOut,
 } from 'lucide-react';
 import { MASTER_MENU } from './masterMenu';
-import { NO_ENTRY_ROLES, WORKING_HOURS_ROLES } from '../utils/permissions';
 
 /**
  * Sidebar navigation: Dashboard, Master, then the department menus in the agreed
@@ -20,18 +19,16 @@ import { NO_ENTRY_ROLES, WORKING_HOURS_ROLES } from '../utils/permissions';
  * `restricted: true` items were greyed out for the FACULTY role in the legacy app
  * and stay visible-but-locked here; the backend will decide this per role later.
  */
-const ADMIN_ONLY = ['ADMIN', 'MANAGER'];
 const ADMIN_PAGES = [
   // v61: Data Upload, Batch and Batch Import: Admin and Super Admin only (not in the HR / MIS menus)
-  { key: 'data-upload', label: 'Data Upload', to: '/admin/data-upload', roles: ADMIN_ONLY },
+  { key: 'data-upload', label: 'Data Upload', to: '/admin/data-upload', notMis: true },
   { key: 'admin-employees', label: 'Employees', to: '/master/employees' },
-  { key: 'admin-inactive-employees', label: 'Inactive Employees', to: '/master/inactive-employees', roles: ['HR', 'MIS', 'ADMIN', 'MANAGER'] },
-  { key: 'admin-batch', label: 'Batch', to: '/master/batches', roles: ADMIN_ONLY },
-  { key: 'admin-batch-import', label: 'Batch Import', to: '/master/batch-import', roles: ADMIN_ONLY },
+  { key: 'admin-inactive-employees', label: 'Inactive Employees', to: '/master/inactive-employees' },
+  { key: 'admin-batch', label: 'Batch', to: '/master/batches', notMis: true },
+  { key: 'admin-batch-import', label: 'Batch Import', to: '/master/batch-import', notMis: true },
   {
     key: 'admin-external-faculty',
     label: 'External Faculty',
-    roles: ['HR', 'MIS', 'ADMIN', 'MANAGER'],
     children: [
       { key: 'ext-add', label: 'Add External Faculty', to: '/master/externalFaculty' },
       { key: 'ext-report', label: 'External Faculty Monthly Report', to: '/master/external-faculty-report' },
@@ -44,12 +41,10 @@ const ADMIN_PAGES = [
 ];
 // v71: not in the MIS menu
 const MIS_HIDDEN = ['admin-inactive-employees', 'admin-biometric', 'admin-dropdown-values'];
-const HR_PAGE_ROLES = ['HR', 'MIS', 'ADMIN', 'MANAGER'];
 // v60: Attendance is inside the Admin and HR menus (no longer its own menu on the left).
 const ATTENDANCE_GROUP = (prefix) => ({
   key: `${prefix}-attendance`,
   label: 'Attendance',
-  roles: HR_PAGE_ROLES,
   children: [
     { key: `${prefix}-attendance-entry`, label: 'Daily Entry Submission', to: '/attendance/staff/entry' },
     { key: `${prefix}-attendance-print`, label: 'Print', to: '/attendance/staff/print' },
@@ -64,7 +59,7 @@ export const NAVIGATION = [
     label: 'Master',
     icon: Database,
     section: 'master',
-    children: MASTER_MENU.map((m) => ({ key: `master-${m.key}`, label: m.label, to: m.to, roles: m.roles })),
+    children: MASTER_MENU.map((m) => ({ key: `master-${m.key}`, label: m.label, to: m.to, roles: m.roles?.length === 1 ? m.roles : undefined })), // v80: only Super Admin pages keep a role limit
   },
   // Department menus in the agreed order: Faculty, Lab Support, MIS, Digital Marketing, Admin, Marketing, HR.
   {
@@ -77,16 +72,16 @@ export const NAVIGATION = [
         key: 'daily-activity',
         label: 'Daily Activity',
         children: [
-          { key: 'entry', label: 'Entry', to: '/faculty/daily-activity/entry', hideRoles: NO_ENTRY_ROLES }, // HR, Admin, Super Admin only view
-          { key: 'history', label: 'My Entries', to: '/faculty/daily-activity/history', hideRoles: NO_ENTRY_ROLES },
-          { key: 'history-all', label: 'Faculty Entries', to: '/faculty/daily-activity/history', roles: NO_ENTRY_ROLES },
+          { key: 'entry', label: 'Entry', to: '/faculty/daily-activity/entry', notStaff: true }, // staff roles (Master / Admin / HR / MIS menus) only view
+          { key: 'history', label: 'My Entries', to: '/faculty/daily-activity/history', notStaff: true },
+          { key: 'history-all', label: 'Faculty Entries', to: '/faculty/daily-activity/history', staff: true },
           { key: 'print', label: 'Print', to: '/faculty/daily-activity/print' },
         ],
       },
       { key: 'students-mark-entry', label: 'Students Mark Entry', to: '/faculty/students-mark-entry' },
-      { key: 'others', label: 'Others', to: '/faculty/daily-activity/entry?type=others', hideRoles: NO_ENTRY_ROLES },
+      { key: 'others', label: 'Others', to: '/faculty/daily-activity/entry?type=others', notStaff: true },
       { key: 'monthly-report', label: 'Monthly Report', to: '/faculty/reports/monthly' },
-      { key: 'monthly-working-hrs-report', label: 'Monthly Working Hrs Report', to: '/faculty/reports/working-hours', roles: WORKING_HOURS_ROLES },
+      { key: 'monthly-working-hrs-report', label: 'Monthly Working Hrs Report', to: '/faculty/reports/working-hours', staff: true },
     ],
   },
   { key: 'lab-support', label: 'Lab Support', icon: LifeBuoy, restricted: true, section: 'labSupport' },
@@ -97,14 +92,12 @@ export const NAVIGATION = [
     label: 'MIS',
     icon: BarChart3,
     section: 'mis',
-    roles: ['MIS', 'MANAGER'],
     children: [
       { key: 'mis-hr-policy', label: 'HR Policy', to: '/hr-report/policy' },
-      ...ADMIN_PAGES.filter((p) => p.roles !== ADMIN_ONLY && !MIS_HIDDEN.includes(p.key)).map((p) => ({ ...p, key: `mis-${p.key}`, roles: p.roles || HR_PAGE_ROLES })),
-      { key: 'mis-incentive', label: 'Incentive', roles: ['MIS', 'HR', 'ADMIN', 'MANAGER'], children: [{ key: 'mis-incentive-amount', label: 'Incentive Amount', to: '/mis/incentive-amount' }, { key: 'mis-faculty-referrals', label: 'Faculty Referrals', to: '/mis/faculty-referrals' }] },
+      ...ADMIN_PAGES.filter((p) => !p.notMis && !MIS_HIDDEN.includes(p.key)).map((p) => ({ ...p, key: `mis-${p.key}` })),
+      { key: 'mis-incentive', label: 'Incentive', children: [{ key: 'mis-incentive-amount', label: 'Incentive Amount', to: '/mis/incentive-amount' }, { key: 'mis-faculty-referrals', label: 'Faculty Referrals', to: '/mis/faculty-referrals' }] },
     ],
   },
-  { key: 'mis-locked', label: 'MIS', icon: BarChart3, restricted: true, section: 'mis', hideRoles: ['MIS', 'MANAGER'] },
   { key: 'digital-marketing', label: 'Digital Marketing', icon: MonitorSmartphone, restricted: true, section: 'digitalMarketing' },
   {
     key: 'admin',
@@ -119,15 +112,14 @@ export const NAVIGATION = [
     label: 'HR',
     icon: FileBarChart,
     section: 'hr',
-    hideRoles: ['MIS'], // v60: MIS has these pages in the MIS menu
     children: [
       { key: 'hr-policy', label: 'HR Policy', to: '/hr-report/policy' },
-      { key: 'halfyearly', label: 'Halfyearly Program Report', to: '/hr-report/halfyearly', hideRoles: ['MIS'] },
-      { key: 'cert-status', label: 'Certification Mails', to: '/hr-report/certification-status', roles: HR_PAGE_ROLES, hideRoles: ['MIS'] },
+      { key: 'halfyearly', label: 'Halfyearly Program Report', to: '/hr-report/halfyearly' },
+      { key: 'cert-status', label: 'Certification Mails', to: '/hr-report/certification-status' },
       // The Admin menu pages, also here for the HR and Admin roles.
       // Deleted Employees is left out of the HR menu: Super Admin only, in the Admin menu.
       // v79: every Admin page is in the HR menu too (Data Upload, Batch and Batch Import included, for HR)
-      ...ADMIN_PAGES.map((p) => ({ ...p, key: `hr-${p.key}`, roles: p.roles === ADMIN_ONLY ? ['HR', ...ADMIN_ONLY] : p.roles || HR_PAGE_ROLES })),
+      ...ADMIN_PAGES.map((p) => ({ ...p, key: `hr-${p.key}` })),
       ATTENDANCE_GROUP('hr'),
     ],
   },

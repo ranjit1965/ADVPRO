@@ -14,10 +14,10 @@ from pydantic import BaseModel, Field, model_validator
 
 from .. import db, mailer, perks
 from ..config import settings as app_settings
-from ..security import current_user, require_roles
+from ..security import current_user, is_staff, require_roles, require_section
 
 router = APIRouter(prefix="/incentives", tags=["incentive"])
-inc_roles = require_roles("MIS", "HR", "ADMIN", "MANAGER")
+inc_roles = require_section("mis", "admin")  # v80: the MIS or Admin menu ticked
 col = db.db.incentives
 MONTH = r"^\d{4}-(0[1-9]|1[0-2])$"
 NUMBERS = ("students", "referrals", "nextCertifications", "examBefore45")
@@ -147,13 +147,13 @@ def delete(rid: str, _: dict = Depends(require_roles("MIS", "ADMIN", "MANAGER"))
 # ---------------------------------------------------------------- v66: claims, referred students, resets
 claims = db.db.incentive_claims
 referrals = db.db.referrals
-claim_roles = require_roles("MIS", "ADMIN", "MANAGER")
-HR_RESET = require_roles("HR", "ADMIN", "MANAGER")
+claim_roles = require_section("mis", "admin")
+HR_RESET = require_section("hr", "admin")
 VIEW_ALL = ("HR", "MIS", "ADMIN", "MANAGER")
 
 
 def _code(me: dict, code: str | None) -> str:
-    return code if code and me["role"] in VIEW_ALL else me["code"]
+    return code if code and is_staff(me) else me["code"]
 
 
 def _claim_view(c: dict) -> dict:
@@ -235,7 +235,7 @@ class ReferralIn(BaseModel):
 def list_referrals(code: str | None = None, mine: bool = False, me: dict = Depends(current_user)):
     """The faculty sees own referred students; MIS, HR, Admin and Super Admin see all (or one person's)."""
     q: dict = {}
-    own = mine or me["role"] not in VIEW_ALL
+    own = mine or not is_staff(me)
     if own:
         q["facultyCode"] = me["code"]
     elif code:

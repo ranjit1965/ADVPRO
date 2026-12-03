@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { Download, FileUp, Pencil, Save, Trash2, X } from 'lucide-react';
 import * as api from '../../services/api';
+import { hasSection } from '../../utils/permissions';
 import PageHeader from '../../components/ui/PageHeader';
 import Card from '../../components/ui/Card';
 import Button from '../../components/ui/Button';
@@ -48,8 +49,8 @@ export default function HrPolicy() {
   const { data, loading, error, reload } = useAsync(() => api.getHrPolicy(), []);
   const [draft, setDraft] = useState(null);
   const [saving, setSaving] = useState(false);
-  const canEdit = api.HR_ROLES.includes(user.role);
-  const canUpload = PDF_UPLOAD_ROLES.includes(user.role);
+  const canEdit = hasSection(user, 'hr') || hasSection(user, 'mis');
+  const canUpload = hasSection(user, 'hr');
   const pdf = data?.pdf;
   const [bytes, setBytes] = useState(null);
   const [progress, setProgress] = useState('');

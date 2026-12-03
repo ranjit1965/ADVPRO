@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Award, Download, Mail, Send, X } from 'lucide-react';
 import * as api from '../../services/api';
+import { hasSection } from '../../utils/permissions';
 import PageHeader from '../../components/ui/PageHeader';
 import Card from '../../components/ui/Card';
 import Button from '../../components/ui/Button';
@@ -41,7 +42,7 @@ export default function HalfyearlyReport() {
   const { lookups } = useLookups();
   const toast = useToast();
   const confirm = useConfirm();
-  const isHr = api.HALFYEARLY_ROLES.includes(user.role); // v60: not MIS
+  const isHr = hasSection(user, 'hr'); // v60: not MIS
   const navigate = useNavigate();
   const results = lookups?.certificationResults?.length ? lookups.certificationResults : RESULTS;
   const [filter, setFilter] = useState('');

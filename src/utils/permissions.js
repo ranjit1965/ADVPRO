@@ -7,7 +7,8 @@ export const WORKING_HOURS_ROLES = [ROLES.HR, ROLES.MIS, ROLES.ADMIN, ROLES.MANA
 /** True when the item has no role restriction or the user's role is in it. */
 export const canAccess = (user, roles) => !roles || roles.includes(user?.role);
 /** A menu item: allowed by `roles` and not hidden by `hideRoles`. */
-export const canSeeItem = (user, item) => canAccess(user, item.roles) && !(item.hideRoles || []).includes(user?.role);
+export const canSeeItem = (user, item) =>
+  canAccess(user, item.roles) && !(item.hideRoles || []).includes(user?.role) && (!item.staff || isStaff(user)) && (!item.notStaff || !isStaff(user));
 
 /** Roles allowed to maintain master data (courses, chapters / session details). */
 export const MASTER_ROLES = [ROLES.MANAGER, ROLES.ADMIN];
@@ -33,19 +34,22 @@ export const roleLabel = (role, label) => (role === ROLES.MANAGER ? SUPER_ADMIN_
 /** Only the Super Admin deletes records (courses, chapters, batches, dropdown values, employees ...). */
 export const isSuperAdmin = (user) => user?.role === ROLES.MANAGER;
 
-/** HR and Admin roles also get the admin pages (Employees, Batch, Course, ...) in the HR menu. */
-const HR_MANAGE_ROLES = [ROLES.HR, ROLES.MIS, ROLES.ADMIN];
-export const hrManages = (user) => hasSection(user, 'hr') && HR_MANAGE_ROLES.includes(user?.role);
+/**
+ * v80: the menu ticks of Master > Roles & Access decide. "Staff" = a role with the Master, Admin, HR or MIS menu: it
+ * sees every employee's data and manages the shared pages (Employees, Batch, Course ...); it does not record entries.
+ */
+export const isStaff = (user) => !!user && (user.role === ROLES.MANAGER || ['master', 'admin', 'hr', 'mis'].some((k) => !!user.sections?.[k]));
+export const hrManages = (user) => hasSection(user, 'hr');
 
-/** Data Upload, Employees, Batch, Batch Import, Course, Biometric, Dropdown Values: Master, Admin and HR menus. */
-export const canManage = (user) => hasSection(user, 'master') || hasSection(user, 'admin') || hrManages(user);
+/** Data Upload, Employees, Batch, Batch Import, Course, Biometric, Dropdown Values ... (any staff menu). */
+export const canManage = (user) => isStaff(user);
 
 /** Employees can be viewed, added and edited by whoever manages (no delete unless Super Admin). */
 export const canViewPeople = (user) => canManage(user);
 
 /** HR, Admin and Super Admin do not record entries; they view faculty entries and dashboards. */
 export const NO_ENTRY_ROLES = [ROLES.HR, ROLES.MIS, ROLES.ADMIN, ROLES.MANAGER];
-export const makesEntries = (user) => !!user && !NO_ENTRY_ROLES.includes(user.role);
+export const makesEntries = (user) => !!user && !isStaff(user);
 
 const SHARED_PAGES = ['/master/batches', '/master/externalFaculty', '/master/external-faculty-report', '/master/external-certifications', '/master/batch-import', '/master/courses', '/master/biometric', '/master/dropdown-values', '/admin/data-upload', '/admin/yearly-holidays'];
 
@@ -63,7 +67,7 @@ export const sectionForPath = (path) => {
 
 /** HR, Admin and Super Admin see everyone's daily entries; everyone else sees only their own. */
 export const ENTRY_VIEW_ALL_ROLES = [ROLES.HR, ROLES.MIS, ROLES.ADMIN, ROLES.MANAGER];
-export const seesAllEntries = (user) => ENTRY_VIEW_ALL_ROLES.includes(user?.role);
+export const seesAllEntries = (user) => isStaff(user);
 /** Admin and Super Admin can edit anyone's entry; everyone else only their own (same rule as the server). */
 export const canEditEntry = (user, entry) => [ROLES.ADMIN, ROLES.MANAGER].includes(user?.role) || (!!entry && entry.facultyCode === user?.code);
 /** Delete: your own entry, or the Super Admin for anyone's. */
