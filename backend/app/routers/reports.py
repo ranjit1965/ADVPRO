@@ -293,7 +293,7 @@ DEFAULT_CHAMPION_TEXT = (
     "entry, Leave, Week off or Holiday. Thank you for your discipline!"
 )
 NO_ENTRY_ROLES = ("HR", "MIS", "ADMIN", "MANAGER")
-champion_editors = require_roles("HR", "ADMIN", "MANAGER")
+champion_editors = require_roles("HR")  # v90: the message is edited by the HR role only
 
 
 class ChampionTextIn(BaseModel):

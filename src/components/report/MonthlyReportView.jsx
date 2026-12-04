@@ -378,11 +378,9 @@ export default function MonthlyReportView({ report, faculty, courses, biometric,
   );
 }
 
-// v87: two colours per record: Bio hrs (blue) and Entered hrs (amber); the difference turns red when entries are short.
-const BIO_HRS_BG = '#dbeafe';
-const BIO_HRS_FG = '#1e40af';
-const ENT_HRS_BG = '#fef3c7';
-const ENT_HRS_FG = '#92400e';
+// v87: two text colours per record: Bio hrs (blue) and Entered hrs (amber text); the difference turns red when entries are short. Text only, no cell fill.
+const BIO_HRS_FG = '#1d4ed8';
+const ENT_HRS_FG = '#b45309';
 const diffTone = (r) => (r.hoursDiff === null || r.hoursDiff === undefined ? '' : Math.abs(r.hoursDiff) <= 30 ? 'text-success-700' : 'text-danger-600');
 const BIO_TONE = {
   Present: 'bg-success-50 text-success-700',
@@ -437,8 +435,8 @@ function BiometricSection({ biometric, days }) {
                     <Td className="text-center">{r.timeOut || '-'}</Td>
                     <Td className="text-center">{r.entryEnd || '-'}</Td>
                     <Td className="text-right">{signedHm(r.outDiff)}</Td>
-                    <Td className="text-right" style={{ background: BIO_HRS_BG, color: BIO_HRS_FG }}>{r.bioMinutes === null ? '-' : hmm(r.bioMinutes)}</Td>
-                    <Td className="text-right" style={{ background: ENT_HRS_BG, color: ENT_HRS_FG }}>{r.enteredMinutes ? hmm(r.enteredMinutes) : '-'}</Td>
+                    <Td className="text-right" style={{ color: BIO_HRS_FG }}>{r.bioMinutes === null ? '-' : hmm(r.bioMinutes)}</Td>
+                    <Td className="text-right" style={{ color: ENT_HRS_FG }}>{r.enteredMinutes ? hmm(r.enteredMinutes) : '-'}</Td>
                     <Td className={cn('text-right font-semibold', diffTone(r))}>{signedHm(r.hoursDiff)}</Td>
                     <Td><span className={cn('rounded px-1.5 py-0.5 font-medium whitespace-nowrap', BIO_TONE[r.status])} title={r.holiday || undefined}>{r.status}</span></Td>
                   </tr>

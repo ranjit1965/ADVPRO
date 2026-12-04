@@ -145,15 +145,14 @@ export async function downloadMonthlyExcel(report, faculty, courses, biometric, 
       { key: 'bioOut', header: 'Bio Out', width: 8 }, { key: 'end', header: 'Entries end', width: 10 }, { key: 'outDiff', header: 'Out diff', width: 9 },
       { key: 'bioHrs', header: 'Bio hrs', width: 8 }, { key: 'entHrs', header: 'Entered hrs', width: 10 }, { key: 'hrsDiff', header: 'Hours diff', width: 10 }, { key: 'status', header: 'Status', width: 18 },
     ]);
-    const fill = (argb) => ({ type: 'pattern', pattern: 'solid', fgColor: { argb } });
     biometric.rows.forEach((r) => {
       const row = bs.addRow({
       date: r.date, bioIn: r.timeIn || '-', start: r.entryStart || '-', inDiff: signedHm(r.inDiff), bioOut: r.timeOut || '-', end: r.entryEnd || '-', outDiff: signedHm(r.outDiff),
       bioHrs: r.bioMinutes === null ? '-' : hmm(r.bioMinutes), entHrs: r.enteredMinutes ? hmm(r.enteredMinutes) : '-', hrsDiff: signedHm(r.hoursDiff), status: r.status,
       });
-      // two colours per record: Bio hrs blue, Entered hrs amber; the difference is red when entries are short
-      row.getCell('bioHrs').fill = fill('FFDBEAFE'); row.getCell('bioHrs').font = { color: { argb: 'FF1E40AF' } };
-      row.getCell('entHrs').fill = fill('FFFEF3C7'); row.getCell('entHrs').font = { color: { argb: 'FF92400E' } };
+      // two text colours per record: Bio hrs blue, Entered hrs amber (no cell fill); the difference is red when entries are short
+      row.getCell('bioHrs').font = { bold: true, color: { argb: 'FF1D4ED8' } };
+      row.getCell('entHrs').font = { bold: true, color: { argb: 'FFB45309' } };
       if (r.hoursDiff !== null && r.hoursDiff !== undefined) row.getCell('hrsDiff').font = { bold: true, color: { argb: Math.abs(r.hoursDiff) <= 30 ? 'FF027A48' : 'FFB42318' } };
     });
     const s = biometric.summary;

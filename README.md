@@ -1,4 +1,4 @@
-# Daily Entry Report (v90)
+# Daily Entry Report (v91)
 
 A modern React frontend for the Advpro **Faculty Daily Activity** application. It keeps the
 existing workflow (menu structure, the Faculty Daily Activity Entry screen with its nine
@@ -1227,3 +1227,7 @@ React 19, Vite 7, Tailwind CSS 4, React Router 7, Recharts, ExcelJS, lucide-reac
 
 ### v90
 * Monthly Report > Daily summary: the last column is now "Session / chapter details", the text the faculty typed (Session Details, lab support details or Remarks). If nothing was typed it falls back to the short summary. Same in the Excel "Daily summary" sheet.
+
+### v91
+* Monthly Report > Biometric table: Bio hrs (blue) and Entered hrs (amber) are text colours only, no cell or column fill (screen, print and Excel).
+* The "first faculty to complete the month" message editor is on the HR role's dashboard only (the winner still sees the congratulation message with crackers on their own dashboard).
