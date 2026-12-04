@@ -90,7 +90,7 @@ export default function Dashboard() {
         <ClaimsCard />
         <PageHeader title={`${greeting()}, ${user.name}`} description={formatDate(new Date())} />
         {picker}
-        <PendingEntries canSend={['HR', 'ADMIN', 'MANAGER'].includes(user.role)} />
+        {user.role === 'HR' && <PendingEntries canSend />}
         {['HR', 'ADMIN', 'MANAGER'].includes(user.role) && <ChampionTemplateEditor />}
         <Card>
           <EmptyState icon={Users} title="Select a person" message="Choose a faculty or lab support person above to view their dashboard, hours and recent entries." />

@@ -201,8 +201,21 @@
   }
   .report td.what {
     min-width: 0;
-    max-width: 260px;
+    width: 38%;
+    max-width: none;
     font-size: 9px;
+    white-space: normal;
+    word-break: break-word;
+  }
+  .report table {
+    table-layout: auto;
+    width: 100% !important;
+  }
+  .report table th {
+    white-space: normal !important;
+    max-width: 90px;
+    font-size: 9px;
+    line-height: 1.2;
   }
   .report table th,
   .report table td {

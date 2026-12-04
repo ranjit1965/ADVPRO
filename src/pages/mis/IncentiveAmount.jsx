@@ -12,6 +12,7 @@ import ErrorState from '../../components/ui/ErrorState';
 import EmptyState from '../../components/ui/EmptyState';
 import { useAuth } from '../../context/AuthContext';
 import { useLookups } from '../../context/LookupsContext';
+import IncentiveInfo from '../../components/incentive/IncentiveInfo';
 import { useToast } from '../../context/ToastContext';
 import { useConfirm } from '../../context/ConfirmContext';
 import { useAsync } from '../../hooks/useAsync';
@@ -43,7 +44,7 @@ const FIXED = [
 const thisMonth = () => new Date().toISOString().slice(0, 7);
 const rupees = (n) => `₹${Number(n || 0).toLocaleString('en-IN')}`;
 const greenOpen = (f) => Number(f.students) > 0 && Number(f.students) === Number(f.examBefore45);
-const blank = (month) => ({ month, facultyCode: '', kind: 'Main', students: '', wowFeedbacks: '', referrals: '', nextCertifications: '', examBefore45: '', rateWow: '', rateReferrals: '', rateNext: '', rateExam: '', wowExtra: '', greenBatch: '' });
+const blank = (month) => ({ month, facultyCode: '', kind: 'Main', students: '', wowFeedbacks: '', referrals: '', nextCertifications: '', examBefore45: '', rateWow: '', rateReferrals: '', rateNext: '', rateExam: '', wowExtra: '', greenBatch: '', batchNo: '' });
 const n = (v) => (v === '' || v == null ? 0 : Number(v));
 const lineOf = (f, k) => n(f[k]) * n(f[RATE_OF[k]]) + (k === 'wowFeedbacks' ? n(f.wowExtra) : 0);
 const totalOf = (f) => Object.keys(RATE_OF).reduce((s, k) => s + lineOf(f, k), 0) + (greenOpen(f) ? n(f.greenBatch) : 0);
@@ -69,6 +70,7 @@ export default function IncentiveAmount() {
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
   const people = useMemo(() => (lookups?.employees || []).filter((p) => p.active !== false && isIncentivePerson(p)).map((p) => ({ value: p.code, label: personLabel(p) })), [lookups]);
+  const batchOptions = useMemo(() => (lookups?.batches || []).map((b) => ({ value: b, label: b })), [lookups]);
   const canSetFixed = ['MIS', 'ADMIN', 'MANAGER'].includes(user.role);
 
   if (!ROLES.includes(user.role)) {
@@ -100,6 +102,7 @@ export default function IncentiveAmount() {
     try {
       const body = { month: form.month, facultyCode: form.facultyCode, amount: 0, wowExtra: num(form.wowExtra), greenBatch: greenOpen(form) ? num(form.greenBatch) : 0 };
       body.kind = form.kind || 'Main';
+      body.batchNo = form.batchNo || '';
       [...NUMBER_FIELDS.map(([k]) => k), ...RATE_KEYS].forEach((k) => (body[k] = num(form[k])));
       await api.saveIncentive(form.id, body);
       toast.success(form.id ? 'Incentive updated.' : 'Incentive added.');
@@ -170,10 +173,11 @@ export default function IncentiveAmount() {
           <EmptyState icon={BadgeIndianRupee} title="No incentives this month" message="Use Add incentive to enter the first one." />
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[1250px] text-left text-[13px]">
+            <table className="w-full min-w-[1350px] text-left text-[13px]">
               <thead className="bg-ink-50 text-[11px] font-semibold tracking-wide text-ink-500 uppercase">
                 <tr>
                   <th className="px-3 py-2.5">Faculty name</th>
+                  <th className="px-3 py-2.5">Batch No</th>
                   {NUMBER_FIELDS.map(([k, l]) => <th key={k} className="px-3 py-2.5 text-right">{l}</th>)}
                   <th className="px-3 py-2.5 text-right">Green Batch</th>
                   <th className="px-3 py-2.5 text-right">Total</th>
@@ -184,6 +188,7 @@ export default function IncentiveAmount() {
                 {rows.map((r) => (
                   <tr key={r.id} className="border-t border-ink-100">
                     <td className="px-3 py-2 font-medium text-ink-900">{r.facultyName}<div className="text-xs font-normal text-ink-500">{r.facultyCode}</div></td>
+                    <td className="px-3 py-2 text-ink-700">{r.batchNo || <span className="text-ink-400">–</span>}</td>
                     {NUMBER_FIELDS.map(([k]) => (
                       <td key={k} className="px-3 py-2 text-right tabular-nums">
                         {r[k] ?? 0}
@@ -206,12 +211,16 @@ export default function IncentiveAmount() {
         )}
       </Card>
 
+      <IncentiveInfo canUpload />
+
       <Modal open={!!form} onClose={() => setForm(null)} size="lg" title={form?.id ? 'Edit incentive' : 'Add incentive'}
         footer={<><Button variant="secondary" onClick={() => setForm(null)}>Cancel</Button><Button loading={saving} onClick={save}>Save</Button></>}>
         {form && (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <SearchableSelect label="Faculty name" required match="contains" options={people} placeholder="Search faculty / lab support" value={form.facultyCode} onChange={(v) => set('facultyCode', v)} error={errors.facultyCode} />
             <Input label="Month" type="month" value={form.month} onChange={(e) => e.target.value && set('month', e.target.value)} />
+            <SearchableSelect label="Batch No" match="contains" options={batchOptions} placeholder="Search batch no" value={form.batchNo || ''} onChange={(v) => set('batchNo', v)} />
+            <div className="hidden sm:block" />
             {NUMBER_FIELDS.map(([k, l]) => (
               RATE_OF[k] ? (
                 <div key={k} className="rounded-lg border border-ink-200 p-3 sm:col-span-2">

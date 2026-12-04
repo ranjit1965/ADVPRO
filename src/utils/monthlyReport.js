@@ -9,6 +9,7 @@ export const REPORT_GROUPS = [
   { key: 'class', label: 'Class', color: '#2b78d6' },
   { key: 'seminar', label: 'Seminar / Work Shop', color: '#e8663d' },
   { key: 'preparation', label: 'Course Preparation / Learning', color: '#e9a20a' },
+  { key: 'selfLearning', label: 'Self Learning / Sharing', color: '#06b6d4' }, // v87: counted apart from Course Preparation
   { key: 'marketing', label: 'Marketing Support', color: '#8a5cd0' },
   { key: 'support', label: 'Database, Software & Travel', color: '#1f9d77' },
   { key: 'others', label: 'Others', color: '#8a93a6' },
@@ -16,8 +17,8 @@ export const REPORT_GROUPS = [
 export const GROUP_LABEL = Object.fromEntries(REPORT_GROUPS.map((g) => [g.key, g.label]));
 
 export function groupOf(type) {
-  if (type === 'class' || type === 'seminar' || type === 'marketing' || type === 'others') return type;
-  if (type === 'learning' || type === 'selfLearning') return 'preparation';
+  if (type === 'class' || type === 'seminar' || type === 'marketing' || type === 'others' || type === 'selfLearning') return type;
+  if (type === 'learning') return 'preparation';
   return 'support'; // database, travelling, software, systemFault
 }
 

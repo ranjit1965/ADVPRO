@@ -427,6 +427,29 @@ export async function removePolicyPdf() {
   return request('/hr/policy/pdf', { method: 'DELETE' });
 }
 
+/** v87: Incentive Info files (any format), in 2 MB parts like the policy PDF. */
+export const listIncentiveInfo = () => request('/incentives/info');
+export async function uploadIncentiveInfo(file, onPart) {
+  const { fileId, chunkSize, parts } = await request('/incentives/info', { method: 'POST', body: { name: file.name, size: file.size } });
+  for (let n = 0; n < parts; n += 1) {
+    await request(`/incentives/info/${fileId}/${n}`, { method: 'PUT', body: file.slice(n * chunkSize, (n + 1) * chunkSize) });
+    onPart?.(n + 1, parts);
+  }
+  return request(`/incentives/info/${fileId}/finish`, { method: 'POST' });
+}
+export async function downloadIncentiveInfo(f) {
+  const out = new Uint8Array(f.size);
+  let at = 0;
+  for (let n = 0; n < f.parts; n += 1) {
+    const { data } = await request(`/incentives/info/${f.fileId}/${n}`);
+    const bin = atob(data);
+    for (let i = 0; i < bin.length; i += 1) out[at + i] = bin.charCodeAt(i);
+    at += bin.length;
+  }
+  return new Blob([out], { type: f.mime || 'application/octet-stream' });
+}
+export const deleteIncentiveInfo = (fileId) => request(`/incentives/info/${fileId}`, { method: 'DELETE' });
+
 /** v62: MIS › Incentive › Incentive Amount. */
 export async function getIncentives(month) {
   return request('/incentives', { params: { month } });

@@ -1,7 +1,7 @@
 import { Bar, BarChart, CartesianGrid, Cell, LabelList, Legend, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { ACTIVITY_LABEL, facultyInLabel } from '../../utils/constants';
 import { entrySummary } from '../../utils/entry';
-import { REPORT_GROUPS, dateLabel, hm, hmm, hours1, pct, signedHm, topicOf } from '../../utils/monthlyReport';
+import { REPORT_GROUPS, groupOf, dateLabel, hm, hmm, hours1, pct, signedHm, topicOf } from '../../utils/monthlyReport';
 import { cn } from '../../utils/cn';
 import { formatDateTime, personLabel } from '../../utils/format';
 
@@ -110,7 +110,7 @@ export default function MonthlyReportView({ report, faculty, courses, biometric,
         <Kpi label="Longest day" value={kpi.longest ? hm(kpi.longest.minutes) : '-'} sub={kpi.longest ? `${kpi.longest.dayName} ${kpi.longest.day}` : ''} color={NAVY} />
         <Kpi label="Performance time" value={hm(kpi.performance)} sub={`${pct(kpi.total ? kpi.performance / kpi.total : 0)} of logged time`} color="#1f9d55" />
         <Kpi label="Class and seminar" value={hm(kpi.classSeminar)} sub={`${pct(kpi.total ? kpi.classSeminar / kpi.total : 0)} of logged time`} color="#2b78d6" />
-        <Kpi label="Preparation / learning" value={hm(kpi.preparation)} sub={`${pct(kpi.total ? kpi.preparation / kpi.total : 0)} of logged time`} color="#e9a20a" />
+        <Kpi label="Course preparation / learning" value={hm(kpi.preparation)} sub={`${pct(kpi.total ? kpi.preparation / kpi.total : 0)} of logged time`} color="#e9a20a" />
         <Kpi label="Self learning / sharing" value={hm(kpi.selfLearning)} sub={`${pct(kpi.total ? kpi.selfLearning / kpi.total : 0)} of logged time`} color="#2b78d6" />
         <Kpi label="Faculty development" value={hm(kpi.facultyDevelopment)} sub={`${pct(kpi.total ? kpi.facultyDevelopment / kpi.total : 0)} of logged time`} color="#0ea5a4" />
         <Kpi label="Others" value={hm(kpi.others)} sub={`${pct(kpi.total ? kpi.others / kpi.total : 0)}, counted separately`} color="#8a93a6" />
@@ -229,14 +229,14 @@ export default function MonthlyReportView({ report, faculty, courses, biometric,
         </div>
       </Section>
 
-      <Section title="Daily summary" note="Hours per calendar day by activity type, with the first start and last finish of the day. Others has its own column." breakBefore>
+      <Section title="Daily summary" note="Hours per calendar day by activity type, with the first entry time (IN) and last end time (OUT) of the day. Activity types with no entry in the month are left out." breakBefore>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[960px] border-collapse text-[11px]">
             <thead style={{ background: HEAD }}>
               <tr>
                 <Th className="text-left">Date</Th><Th className="text-left">Day</Th><Th>Week</Th>
-                {REPORT_GROUPS.map((g) => <Th key={g.key} className="text-right">{g.label}</Th>)}
-                <Th className="text-right">Total (hours)</Th><Th className="text-right">Total (h:mm)</Th><Th>Start</Th><Th>End</Th><Th className="text-left">What happened</Th>
+                {series.map((g) => <Th key={g.key} className="text-right">{g.label}</Th>)}
+                <Th>Entry time IN</Th><Th>End Time OUT</Th><Th className="text-left">What happened</Th>
               </tr>
             </thead>
             <tbody>
@@ -245,9 +245,7 @@ export default function MonthlyReportView({ report, faculty, courses, biometric,
                   <Td className="whitespace-nowrap">{dateLabel(d.date)}</Td>
                   <Td>{d.dayName}</Td>
                   <Td className="text-center">{d.week}</Td>
-                  {REPORT_GROUPS.map((g) => <Td key={g.key} className="text-right">{dash(d.byGroup[g.key])}</Td>)}
-                  <Td className="text-right font-bold"><span className="inline-block px-1" style={d.minutes ? { background: `linear-gradient(90deg, #b9d3f5 ${Math.round((d.minutes / maxDay) * 100)}%, transparent 0)` } : undefined}>{dash(d.minutes)}</span></Td>
-                  <Td className="text-right">{d.minutes ? hmm(d.minutes) : '-'}</Td>
+                  {series.map((g) => <Td key={g.key} className="text-right">{dash(d.byGroup[g.key])}</Td>)}
                   <Td className="text-center">{d.first || '-'}</Td>
                   <Td className="text-center">{d.last || '-'}</Td>
                   <Td className="what min-w-[260px] max-w-[420px] text-ink-600">{d.entries.length ? d.entries.map((e) => `${ACTIVITY_LABEL[e.activityType]}: ${entrySummary(e)}`).join('; ') : <span className="text-ink-400">{d.dow === 0 ? 'Sunday' : d.future ? '' : 'No entry'}</span>}</Td>
@@ -257,8 +255,8 @@ export default function MonthlyReportView({ report, faculty, courses, biometric,
             <tfoot style={{ background: FOOT, color: NAVY }} className="font-bold">
               <tr>
                 <Td>Month total</Td><Td /><Td />
-                {REPORT_GROUPS.map((g) => <Td key={g.key} className="text-right">{dash(groups.find((x) => x.key === g.key).minutes)}</Td>)}
-                <Td className="text-right">{dash(kpi.total)}</Td><Td className="text-right">{hm(kpi.total)}</Td><Td /><Td /><Td>{kpi.workingDays} working days of {kpi.calendarDays}</Td>
+                {series.map((g) => <Td key={g.key} className="text-right">{dash(groups.find((x) => x.key === g.key).minutes)}</Td>)}
+                <Td /><Td /><Td>{kpi.workingDays} working days of {kpi.calendarDays}</Td>
               </tr>
             </tfoot>
           </table>
@@ -269,7 +267,7 @@ export default function MonthlyReportView({ report, faculty, courses, biometric,
         <div className="overflow-x-auto">
           <table className="w-full min-w-[800px] border-collapse">
             <thead style={{ background: HEAD }}>
-              <tr><Th>Week</Th><Th className="text-left">Dates</Th><Th className="text-right">Days</Th>{REPORT_GROUPS.map((g) => <Th key={g.key} className="text-right">{g.label}</Th>)}<Th className="text-right">Total (hours)</Th><Th className="text-right">Total (h:mm)</Th><Th className="text-right">Per day</Th></tr>
+              <tr><Th>Week</Th><Th className="text-left">Dates</Th><Th className="text-right">Days</Th>{series.map((g) => <Th key={g.key} className="text-right">{g.label}</Th>)}<Th className="text-right">Total (hours)</Th><Th className="text-right">Total (h:mm)</Th><Th className="text-right">Per day</Th></tr>
             </thead>
             <tbody>
               {weeks.map((w) => (
@@ -277,7 +275,7 @@ export default function MonthlyReportView({ report, faculty, courses, biometric,
                   <Td className="text-center font-semibold">{w.week}</Td>
                   <Td>{`${w.from}-${w.to}`}</Td>
                   <Td className="text-right">{w.days}</Td>
-                  {REPORT_GROUPS.map((g) => <Td key={g.key} className="text-right">{dash(w.byGroup[g.key])}</Td>)}
+                  {series.map((g) => <Td key={g.key} className="text-right">{dash(w.byGroup[g.key])}</Td>)}
                   <Td className="text-right font-bold">{dash(w.minutes)}</Td>
                   <Td className="text-right">{hmm(w.minutes)}</Td>
                   <Td className="text-right">{w.days ? hmm(Math.round(w.minutes / w.days)) : '-'}</Td>
@@ -359,7 +357,7 @@ export default function MonthlyReportView({ report, faculty, courses, biometric,
             <thead style={{ background: HEAD }}><tr><Th className="text-left">Date</Th><Th className="text-left">Day</Th><Th>Start</Th><Th>End</Th><Th className="text-right">Minutes</Th><Th className="text-right">Hours</Th><Th className="text-left">Type</Th><Th className="text-left">Topic</Th><Th className="text-left">In</Th><Th className="text-left">Details</Th></tr></thead>
             <tbody>
               {log.map((e) => {
-                const g = REPORT_GROUPS.find((x) => x.key === (['learning', 'selfLearning'].includes(e.activityType) ? 'preparation' : ['class', 'seminar', 'marketing', 'others'].includes(e.activityType) ? e.activityType : 'support'));
+                const g = REPORT_GROUPS.find((x) => x.key === groupOf(e.activityType));
                 return (
                   <tr key={e.id} className="border-b border-ink-100 align-top">
                     <Td className="whitespace-nowrap">{dateLabel(e.activityDate)}</Td>
@@ -385,6 +383,12 @@ export default function MonthlyReportView({ report, faculty, courses, biometric,
   );
 }
 
+// v87: two colours per record: Bio hrs (blue) and Entered hrs (amber); the difference turns red when entries are short.
+const BIO_HRS_BG = '#dbeafe';
+const BIO_HRS_FG = '#1e40af';
+const ENT_HRS_BG = '#fef3c7';
+const ENT_HRS_FG = '#92400e';
+const diffTone = (r) => (r.hoursDiff === null || r.hoursDiff === undefined ? '' : Math.abs(r.hoursDiff) <= 30 ? 'text-success-700' : 'text-danger-600');
 const BIO_TONE = {
   Present: 'bg-success-50 text-success-700',
   'Missing out punch': 'bg-warning-50 text-warning-700',
@@ -438,9 +442,9 @@ function BiometricSection({ biometric, days }) {
                     <Td className="text-center">{r.timeOut || '-'}</Td>
                     <Td className="text-center">{r.entryEnd || '-'}</Td>
                     <Td className="text-right">{signedHm(r.outDiff)}</Td>
-                    <Td className="text-right">{r.bioMinutes === null ? '-' : hmm(r.bioMinutes)}</Td>
-                    <Td className="text-right">{r.enteredMinutes ? hmm(r.enteredMinutes) : '-'}</Td>
-                    <Td className="text-right">{signedHm(r.hoursDiff)}</Td>
+                    <Td className="text-right" style={{ background: BIO_HRS_BG, color: BIO_HRS_FG }}>{r.bioMinutes === null ? '-' : hmm(r.bioMinutes)}</Td>
+                    <Td className="text-right" style={{ background: ENT_HRS_BG, color: ENT_HRS_FG }}>{r.enteredMinutes ? hmm(r.enteredMinutes) : '-'}</Td>
+                    <Td className={cn('text-right font-semibold', diffTone(r))}>{signedHm(r.hoursDiff)}</Td>
                     <Td><span className={cn('rounded px-1.5 py-0.5 font-medium whitespace-nowrap', BIO_TONE[r.status])} title={r.holiday || undefined}>{r.status}</span></Td>
                   </tr>
                 ))}

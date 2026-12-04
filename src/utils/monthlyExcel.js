@@ -36,6 +36,9 @@ export async function downloadMonthlyExcel(report, faculty, courses, biometric) 
   wb.creator = 'Daily Entry Report';
   const { kpi, days, weeks, groups, topics, log } = report;
   const g = (k) => groups.find((x) => x.key === k).minutes;
+  // v87: activity types with no entry in the month are left out of the Daily and Weekly sheets
+  const cols = REPORT_GROUPS.filter((x) => g(x.key) > 0);
+  const shown = cols.length ? cols : REPORT_GROUPS.slice(0, 1);
 
   // Dashboard
   const d = wb.addWorksheet('Dashboard');
@@ -50,7 +53,8 @@ export async function downloadMonthlyExcel(report, faculty, courses, biometric) 
     ['Longest day', kpi.longest ? `${hm(kpi.longest.minutes)} (${kpi.longest.dayName} ${kpi.longest.day})` : '-'],
     ['Performance time (all except Others)', hm(kpi.performance)],
     ['Class and seminar', hm(kpi.classSeminar)],
-    ['Preparation / learning', hm(kpi.preparation)],
+    ['Course preparation / learning', hm(kpi.preparation)],
+    ['Self learning / sharing', hm(kpi.selfLearning)],
     ['Others (counted separately)', hm(kpi.others)],
     ['Sessions delivered', `${kpi.sessions} (${kpi.classes} classes, ${kpi.seminars} seminars)`],
   ].forEach((r) => (d.addRow(r).getCell(1).font = { bold: true }));
@@ -62,24 +66,23 @@ export async function downloadMonthlyExcel(report, faculty, courses, biometric) 
   // Daily
   const daily = sheet(wb, 'Daily', 'Daily summary', 'Hours per calendar day by activity type. Others has its own column.', [
     { key: 'date', header: 'Date', width: 13 }, { key: 'day', header: 'Day', width: 6 }, { key: 'week', header: 'Week', width: 6 },
-    ...REPORT_GROUPS.map((x) => ({ key: x.key, header: x.label, width: 12 })),
-    { key: 'total', header: 'Total (hours)', width: 12 }, { key: 'hmm', header: 'Total (h:mm)', width: 11 },
-    { key: 'first', header: 'Start', width: 8 }, { key: 'last', header: 'End', width: 8 }, { key: 'what', header: 'What happened', width: 80 },
+    ...shown.map((x) => ({ key: x.key, header: x.label, width: 12 })),
+    { key: 'first', header: 'Entry time IN', width: 10 }, { key: 'last', header: 'End Time OUT', width: 10 }, { key: 'what', header: 'What happened', width: 80 },
   ]);
   days.forEach((x) => {
-    const r = daily.addRow({ date: x.date, day: x.dayName, week: x.week, ...Object.fromEntries(REPORT_GROUPS.map((k) => [k.key, x.byGroup[k.key] ? hours1(x.byGroup[k.key]) : null])), total: x.minutes ? hours1(x.minutes) : null, hmm: x.minutes ? hmm(x.minutes) : '', first: x.first, last: x.last, what: x.entries.map((e) => `${ACTIVITY_LABEL[e.activityType]}: ${entrySummary(e)}`).join('; ') || (x.dow === 0 ? 'Sunday' : 'No entry') });
+    const r = daily.addRow({ date: x.date, day: x.dayName, week: x.week, ...Object.fromEntries(shown.map((k) => [k.key, x.byGroup[k.key] ? hours1(x.byGroup[k.key]) : null])), first: x.first, last: x.last, what: x.entries.map((e) => `${ACTIVITY_LABEL[e.activityType]}: ${entrySummary(e)}`).join('; ') || (x.dow === 0 ? 'Sunday' : 'No entry') });
     r.getCell('what').alignment = { wrapText: true, vertical: 'top' };
   });
-  foot(daily.addRow({ date: 'Month total', ...Object.fromEntries(REPORT_GROUPS.map((k) => [k.key, hours1(g(k.key))])), total: hours1(kpi.total), hmm: hm(kpi.total) }));
+  foot(daily.addRow({ date: 'Month total', ...Object.fromEntries(shown.map((k) => [k.key, hours1(g(k.key))])), what: `${kpi.workingDays} working days of ${kpi.calendarDays}` }));
 
   // Weekly
   const wk = sheet(wb, 'Weekly', 'Weekly summary', 'Weeks run Monday to Sunday and are cut at the month ends.', [
     { key: 'week', header: 'Week', width: 8 }, { key: 'dates', header: 'Dates', width: 10 }, { key: 'days', header: 'Days', width: 6 },
-    ...REPORT_GROUPS.map((x) => ({ key: x.key, header: x.label, width: 12 })),
+    ...shown.map((x) => ({ key: x.key, header: x.label, width: 12 })),
     { key: 'total', header: 'Total (hours)', width: 12 }, { key: 'hmm', header: 'Total (h:mm)', width: 11 }, { key: 'per', header: 'Per day', width: 9 },
   ]);
-  weeks.forEach((w) => wk.addRow({ week: w.label, dates: `${w.from}-${w.to}`, days: w.days, ...Object.fromEntries(REPORT_GROUPS.map((k) => [k.key, w.byGroup[k.key] ? hours1(w.byGroup[k.key]) : null])), total: hours1(w.minutes), hmm: hmm(w.minutes), per: w.days ? hmm(Math.round(w.minutes / w.days)) : '' }));
-  foot(wk.addRow({ week: 'Month', days: kpi.workingDays, ...Object.fromEntries(REPORT_GROUPS.map((k) => [k.key, hours1(g(k.key))])), total: hours1(kpi.total), hmm: hm(kpi.total), per: hmm(kpi.averageDay) }));
+  weeks.forEach((w) => wk.addRow({ week: w.label, dates: `${w.from}-${w.to}`, days: w.days, ...Object.fromEntries(shown.map((k) => [k.key, w.byGroup[k.key] ? hours1(w.byGroup[k.key]) : null])), total: hours1(w.minutes), hmm: hmm(w.minutes), per: w.days ? hmm(Math.round(w.minutes / w.days)) : '' }));
+  foot(wk.addRow({ week: 'Month', days: kpi.workingDays, ...Object.fromEntries(shown.map((k) => [k.key, hours1(g(k.key))])), total: hours1(kpi.total), hmm: hm(kpi.total), per: hmm(kpi.averageDay) }));
 
   // Topics
   const tp = sheet(wb, 'Topics', 'Where the time went', 'Every entry grouped by what it was about, split by activity type.', [
@@ -141,10 +144,17 @@ export async function downloadMonthlyExcel(report, faculty, courses, biometric) 
       { key: 'bioOut', header: 'Bio Out', width: 8 }, { key: 'end', header: 'Entries end', width: 10 }, { key: 'outDiff', header: 'Out diff', width: 9 },
       { key: 'bioHrs', header: 'Bio hrs', width: 8 }, { key: 'entHrs', header: 'Entered hrs', width: 10 }, { key: 'hrsDiff', header: 'Hours diff', width: 10 }, { key: 'status', header: 'Status', width: 18 },
     ]);
-    biometric.rows.forEach((r) => bs.addRow({
+    const fill = (argb) => ({ type: 'pattern', pattern: 'solid', fgColor: { argb } });
+    biometric.rows.forEach((r) => {
+      const row = bs.addRow({
       date: r.date, bioIn: r.timeIn || '-', start: r.entryStart || '-', inDiff: signedHm(r.inDiff), bioOut: r.timeOut || '-', end: r.entryEnd || '-', outDiff: signedHm(r.outDiff),
       bioHrs: r.bioMinutes === null ? '-' : hmm(r.bioMinutes), entHrs: r.enteredMinutes ? hmm(r.enteredMinutes) : '-', hrsDiff: signedHm(r.hoursDiff), status: r.status,
-    }));
+      });
+      // two colours per record: Bio hrs blue, Entered hrs amber; the difference is red when entries are short
+      row.getCell('bioHrs').fill = fill('FFDBEAFE'); row.getCell('bioHrs').font = { color: { argb: 'FF1E40AF' } };
+      row.getCell('entHrs').fill = fill('FFFEF3C7'); row.getCell('entHrs').font = { color: { argb: 'FF92400E' } };
+      if (r.hoursDiff !== null && r.hoursDiff !== undefined) row.getCell('hrsDiff').font = { bold: true, color: { argb: Math.abs(r.hoursDiff) <= 30 ? 'FF027A48' : 'FFB42318' } };
+    });
     const s = biometric.summary;
     foot(bs.addRow({ date: 'Total', bioHrs: hmm(s.bioMinutes), entHrs: hmm(s.enteredMinutes), hrsDiff: signedHm(s.bioMinutes - s.enteredMinutes), status: `${s.present} present` }));
   }

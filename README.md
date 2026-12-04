@@ -1,4 +1,4 @@
-# Daily Entry Report (v86)
+# Daily Entry Report (v87)
 
 A modern React frontend for the Advpro **Faculty Daily Activity** application. It keeps the
 existing workflow (menu structure, the Faculty Daily Activity Entry screen with its nine
@@ -1211,3 +1211,9 @@ React 19, Vite 7, Tailwind CSS 4, React Router 7, Recharts, ExcelJS, lucide-reac
 * WhatsApp template to create in Pinbot (category Utility, language en, 2 variables), name `daily_entry_pending`:
   `Hello {{1}}, your daily entry for {{2}} is not completed yet. Please complete it before midnight tomorrow, otherwise your login becomes inactive. - Advpro HR`
   Then set `WA_PENDING_TEMPLATE_NAME=daily_entry_pending`, `WA_PENDING_TEMPLATE_LANG=en`, `WA_PENDING_TEMPLATE_PARAMS=name,date` in backend/.env (plus the usual WA_API_KEY and WA_PHONE_NUMBER_ID).
+
+### v87
+* HR dashboard "Entry not completed" list and its WhatsApp Send: HR role only (not Admin, MIS or Super Admin).
+* MIS > Incentive Amount: new Batch No field (dropdown of every batch in the database) on each incentive row.
+* Incentive info files: MIS, HR, Admin and Super Admin add files of any format (image, PDF, PowerPoint, Word, Excel, ...); the type is detected from the file itself. Everyone sees them, with View and Download, in HR > HR Policy (also listed on the Incentive Amount page). Stored in 2 MB parts in `incentive_info_files` (40 MB limit).
+* Monthly Report: Self Learning / Sharing is now its own column and group, no longer counted inside Course Preparation / Learning (the Course preparation total was double counting it). Daily summary: Total (hours) and Total (h:mm) columns removed, Start / End renamed Entry time IN / End Time OUT, activity columns with no entry in the month are left out (screen, print / PDF and Excel). Biometric table: Bio hrs (blue) and Entered hrs (amber) colours, hours difference green within 30 minutes, red beyond. Print layout: wrapped headers and a wider "What happened" column so no column is cut off.

@@ -6,10 +6,14 @@ Amount, and Green Batch. Green Batch opens only when No of students == Exam comp
 not 0); it starts at the fixed Green Batch value (settings `incentive.greenBatchValue`). Otherwise only the
 Amount can be changed. Stored in `incentives` ({id "INC-0001", month, facultyCode, ...}).
 """
+import base64
+import mimetypes
+import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from bson import Binary
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, Field, model_validator
 
 from .. import db, mailer, perks
@@ -43,6 +47,7 @@ class IncentiveIn(BaseModel):
     greenBatch: int = Field(default=0, ge=0, le=10_000_000)
     # v66: Main or Support faculty, Wow feedbacks, and the rate (Rs per count) of the four counted fields
     kind: Literal["Main", "Support"] = "Main"
+    batchNo: str = Field(default="", max_length=60)  # v87: the batch this incentive is for (from Master > Batch)
     wowFeedbacks: int = Field(default=0, ge=0, le=100000)
     rateWow: int = Field(default=0, ge=0, le=1_000_000)
     wowExtra: int = Field(default=0, ge=0, le=10_000_000)  # v67: extra amount added to the wow feedback amount
@@ -283,3 +288,103 @@ def reset(body: ResetIn, me: dict = Depends(HR_RESET)):
     if not db.users.find_one({"code": body.code}):
         raise HTTPException(404, "Employee not found")
     return perks.reset_counters(body.code, body.keys, me["name"], now())
+
+
+# ---- v87: Incentive Info files (any format), added by MIS / HR, shown to everyone in HR > HR Policy ---------------
+# Sent and read in 2 MB parts (Vercel takes about 4.5 MB per request), kept in `incentive_info_files`
+# ({_id "<file id>|meta"} and {_id "<file id>|<n>", data}). The file type is detected from the file itself.
+INFO_CHUNK = 2 * 1024 * 1024
+INFO_MAX = 40 * 1024 * 1024
+info_files = db.db.incentive_info_files
+info_uploaders = require_roles("MIS", "HR", "ADMIN", "MANAGER")
+
+
+class InfoStart(BaseModel):
+    name: str = Field(min_length=1, max_length=200)
+    size: int = Field(gt=0, le=INFO_MAX)
+
+
+def detect_kind(head: bytes, name: str) -> tuple[str, str]:
+    """(kind, mime) from the first bytes, falling back to the file name: image, pdf, ppt, doc, sheet, video, file."""
+    ext = name.lower().rsplit(".", 1)[-1] if "." in name else ""
+    if head.startswith(b"%PDF"):
+        return "pdf", "application/pdf"
+    if head.startswith(b"\x89PNG"):
+        return "image", "image/png"
+    if head.startswith(b"\xff\xd8\xff"):
+        return "image", "image/jpeg"
+    if head[:4] == b"GIF8":
+        return "image", "image/gif"
+    if head[:4] == b"RIFF" and head[8:12] == b"WEBP":
+        return "image", "image/webp"
+    if head.startswith(b"PK"):  # Office Open XML (pptx / docx / xlsx) and other zips: the name tells which
+        kind = {"pptx": "ppt", "ppsx": "ppt", "docx": "doc", "xlsx": "sheet"}.get(ext, "file")
+        return kind, mimetypes.guess_type(name)[0] or "application/zip"
+    if head.startswith(b"\xd0\xcf\x11\xe0"):  # old Office (ppt / doc / xls)
+        kind = {"ppt": "ppt", "pps": "ppt", "doc": "doc", "xls": "sheet"}.get(ext, "file")
+        return kind, mimetypes.guess_type(name)[0] or "application/octet-stream"
+    mime = mimetypes.guess_type(name)[0] or "application/octet-stream"
+    kind = "image" if mime.startswith("image/") else "video" if mime.startswith("video/") else "pdf" if mime == "application/pdf" else "file"
+    return kind, mime
+
+
+def info_view(m: dict) -> dict:
+    return {k: m.get(k) for k in ("fileId", "name", "size", "parts", "kind", "mime", "uploadedBy", "uploadedAt")}
+
+
+@router.get("/info")
+def info_list(_: dict = Depends(current_user)):
+    return [info_view(m) for m in info_files.find({"_id": {"$regex": r"\|meta$"}, "done": True}).sort("uploadedAt", -1)]
+
+
+@router.post("/info")
+def info_start(body: InfoStart, _: dict = Depends(info_uploaders)):
+    fid = uuid.uuid4().hex
+    parts = -(-body.size // INFO_CHUNK)
+    info_files.insert_one({"_id": f"{fid}|meta", "fileId": fid, "name": body.name.strip(), "size": body.size, "parts": parts, "done": False, "createdAt": now()})
+    return {"fileId": fid, "chunkSize": INFO_CHUNK, "parts": parts}
+
+
+@router.put("/info/{fid}/{n}")
+async def info_part(fid: str, n: int, request: Request, _: dict = Depends(info_uploaders)):
+    meta = info_files.find_one({"_id": f"{fid}|meta"})
+    if not meta or not 0 <= n < meta["parts"]:
+        raise HTTPException(404, "Upload not found")
+    data = await request.body()
+    if not data or len(data) > INFO_CHUNK:
+        raise HTTPException(422, "Part too big")
+    if n == 0:
+        kind, mime = detect_kind(data[:16], meta["name"])
+        info_files.update_one({"_id": meta["_id"]}, {"$set": {"kind": kind, "mime": mime}})
+    info_files.replace_one({"_id": f"{fid}|{n}"}, {"_id": f"{fid}|{n}", "fileId": fid, "n": n, "data": Binary(data)}, upsert=True)
+    return {"ok": True}
+
+
+@router.post("/info/{fid}/finish")
+def info_finish(fid: str, me: dict = Depends(info_uploaders)):
+    meta = info_files.find_one({"_id": f"{fid}|meta"})
+    if not meta:
+        raise HTTPException(404, "Upload not found")
+    got = info_files.count_documents({"fileId": fid, "n": {"$exists": True}})
+    if got != meta["parts"]:
+        raise HTTPException(400, f"Upload not complete ({got} of {meta['parts']} parts)")
+    info_files.update_one({"_id": meta["_id"]}, {"$set": {"done": True, "uploadedBy": me["name"], "uploadedAt": now()}})
+    for m in info_files.find({"_id": {"$regex": r"\|meta$"}, "done": False, "fileId": {"$ne": fid}, "createdAt": {"$lt": (datetime.now(timezone.utc) - timedelta(hours=1)).isoformat()}}, {"fileId": 1}):
+        info_files.delete_many({"fileId": m["fileId"]})  # unfinished uploads older than an hour
+    return info_view(info_files.find_one({"_id": meta["_id"]}))
+
+
+@router.get("/info/{fid}/{n}")
+def info_download(fid: str, n: int, _: dict = Depends(current_user)):
+    d = info_files.find_one({"_id": f"{fid}|{n}"})
+    if not d:
+        raise HTTPException(404, "Part not found")
+    return {"n": n, "data": base64.b64encode(bytes(d["data"])).decode()}
+
+
+@router.delete("/info/{fid}")
+def info_delete(fid: str, _: dict = Depends(info_uploaders)):
+    if not info_files.find_one({"_id": f"{fid}|meta"}):
+        raise HTTPException(404, "File not found")
+    info_files.delete_many({"fileId": fid})
+    return True

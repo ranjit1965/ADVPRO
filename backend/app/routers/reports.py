@@ -346,8 +346,8 @@ DEFAULT_PENDING_TEMPLATE = (
     "Hello {{1}}, your daily entry for {{2}} is not completed yet. Please complete it before midnight tomorrow, "
     "otherwise your login becomes inactive. - Advpro HR"
 )
-pending_viewers = require_roles("HR", "MIS", "ADMIN", "MANAGER")
-pending_senders = require_roles("HR", "ADMIN", "MANAGER")
+pending_viewers = require_roles("HR")  # v87: HR role only (not Admin, MIS or Super Admin)
+pending_senders = require_roles("HR")
 
 
 class PendingSendIn(BaseModel):
