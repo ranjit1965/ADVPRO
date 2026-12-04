@@ -183,6 +183,32 @@ def missing_days(code: str, frm: date, to: date, today: date | None = None) -> l
     return out
 
 
+ATTENDANCE_LABEL = {"W": "Week off", "H": "Holiday", "X": "Leave", "A": "Absent", "C": "Casual leave", "E": "Earned leave", "O": "On duty", "P": "Permission taken", "#": "Report not submitted"}
+
+
+def attendance_status(code: str, month: str, today: date) -> dict[str, dict]:
+    """v89: what the attendance sheet says for each day of the month without an entry: {date: {mark, label}}.
+    The marks HR typed in Daily Entry Submission win over the automatic ones (holidays, biometric, declared days)."""
+    from .attendance import auto_marks  # noqa: PLC0415
+    from .. import holidays as hol  # noqa: PLC0415
+
+    y, m = map(int, month.split("-"))
+    marks = dict((auto_marks(month, today).get(code) or {}))
+    saved = db.db.staff_attendance.find_one({"_id": f"{code}|{month}"}) or {}
+    marks.update({str(k): v for k, v in (saved.get("days") or {}).items() if v})
+    names = {d: (h.get("name") or h.get("title") or h.get("description") or "") for d, h in hol.in_month(month).items()}
+    out = {}
+    for day, mark in marks.items():
+        if mark in ("S", ""):
+            continue
+        iso = f"{y:04d}-{m:02d}-{int(day):02d}"
+        label = ATTENDANCE_LABEL.get(mark, mark)
+        if mark == "H" and names.get(iso):
+            label = f"Holiday: {names[iso]}"
+        out[iso] = {"mark": mark, "label": label}
+    return out
+
+
 @router.get("/reports/monthly")
 def monthly_report(month: str = MONTH, facultyCode: str | None = None, activityType: str | None = None, facultyIn: str | None = None, me: dict = Depends(current_user)):
     facultyCode = scoped_code(me, facultyCode)
@@ -207,6 +233,7 @@ def monthly_report(month: str = MONTH, facultyCode: str | None = None, activityT
     today = date.today()
     return {
         "missingInfo": missing_days(facultyCode, date.fromisoformat(frm), date.fromisoformat(to), today) if facultyCode else [],
+        "attendance": attendance_status(facultyCode, month, today) if facultyCode else {},
         "biometric": biometric,
         "rows": rows,
         "summary": {

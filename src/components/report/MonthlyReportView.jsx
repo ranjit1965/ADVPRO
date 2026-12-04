@@ -1,6 +1,6 @@
 import { Bar, BarChart, CartesianGrid, Cell, LabelList, Legend, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { ACTIVITY_LABEL, facultyInLabel } from '../../utils/constants';
-import { entrySummary } from '../../utils/entry';
+import { entrySummary, sessionDetails } from '../../utils/entry';
 import { REPORT_GROUPS, groupOf, dateLabel, hm, hmm, hours1, pct, signedHm, topicOf } from '../../utils/monthlyReport';
 import { cn } from '../../utils/cn';
 import { formatDateTime, personLabel } from '../../utils/format';
@@ -67,7 +67,10 @@ function MissingNotice({ missing }) {
   );
 }
 
-export default function MonthlyReportView({ report, faculty, courses, biometric, missing }) {
+// v89: a day without an entry shows what the attendance sheet says (Absent, Week off, Holiday, Leave ...).
+const ATT_TONE = { W: 'bg-info-50 text-info-700', H: 'bg-success-50 text-success-700', X: 'bg-warning-50 text-warning-700', C: 'bg-warning-50 text-warning-700', E: 'bg-warning-50 text-warning-700', P: 'bg-warning-50 text-warning-700', O: 'bg-success-50 text-success-700', A: 'bg-danger-50 text-danger-700', '#': 'bg-danger-50 text-danger-700' };
+
+export default function MonthlyReportView({ report, faculty, courses, biometric, missing, attendance = {} }) {
   const { kpi, days, weeks, groups, topics, log } = report;
   const issues = report.issues || [];
   const longIssues = issues.filter((i) => i.over1h);
@@ -321,7 +324,7 @@ export default function MonthlyReportView({ report, faculty, courses, biometric,
         <div className="overflow-x-auto">
           <table className="daily-summary w-full min-w-[720px] border-collapse text-[11px]">
             <thead style={{ background: HEAD }}>
-              <tr><Th className="text-left">Time</Th><Th className="text-right">Hours</Th><Th className="text-left">Type</Th><Th className="text-left">Topic</Th><Th className="text-left">In</Th><Th className="text-left">Details</Th></tr>
+              <tr><Th className="text-left">Time</Th><Th className="text-right">Hours</Th><Th className="text-left">Type</Th><Th className="text-left">Topic</Th><Th className="text-left">In</Th><Th className="text-left">Session / chapter details</Th></tr>
             </thead>
             {days.filter((d) => !d.future || d.entries.length).map((d) => (
               <tbody key={d.date} className="day-block">
@@ -335,7 +338,13 @@ export default function MonthlyReportView({ report, faculty, courses, biometric,
                   </td>
                 </tr>
                 {d.entries.length === 0 ? (
-                  <tr className="border-b border-ink-100"><td colSpan={6} className="px-2 py-1.5 text-ink-400">{d.dow === 0 ? 'Sunday' : 'No entry'}</td></tr>
+                  <tr className="border-b border-ink-100">
+                    <td colSpan={6} className="px-2 py-1.5 text-ink-400">
+                      {attendance[d.date] ? (
+                        <span className={cn('rounded px-1.5 py-0.5 font-medium', ATT_TONE[attendance[d.date].mark])}>{attendance[d.date].label}</span>
+                      ) : d.dow === 0 ? 'Sunday' : 'No entry'}
+                    </td>
+                  </tr>
                 ) : (
                   d.entries.map((e) => {
                     const g = REPORT_GROUPS.find((x) => x.key === groupOf(e.activityType));
@@ -346,7 +355,7 @@ export default function MonthlyReportView({ report, faculty, courses, biometric,
                         <Td><span className="mr-1 inline-block size-2 rounded-sm" style={{ background: g.color }} />{ACTIVITY_LABEL[e.activityType]}</Td>
                         <Td>{topicOf(e, courses)}</Td>
                         <Td className="whitespace-nowrap">{facultyInLabel(e.facultyIn)}</Td>
-                        <Td className="text-ink-600">{entrySummary(e)}</Td>
+                        <Td className="text-ink-600">{sessionDetails(e)}</Td>
                       </tr>
                     );
                   })

@@ -1,6 +1,6 @@
 // Excel download of the monthly report: one sheet per section of the on-screen report.
 import { ACTIVITY_LABEL } from './constants';
-import { entrySummary } from './entry';
+import { entrySummary, sessionDetails } from './entry';
 import { REPORT_GROUPS, hm, hmm, hours1, signedHm, topicOf } from './monthlyReport';
 
 const NAVY = 'FF0F2A4D';
@@ -30,7 +30,7 @@ function sheet(wb, name, title, note, columns) {
   return ws;
 }
 
-export async function downloadMonthlyExcel(report, faculty, courses, biometric) {
+export async function downloadMonthlyExcel(report, faculty, courses, biometric, attendance = {}) {
   const { default: ExcelJS } = await import('exceljs');
   const wb = new ExcelJS.Workbook();
   wb.creator = 'Daily Entry Report';
@@ -112,14 +112,14 @@ export async function downloadMonthlyExcel(report, faculty, courses, biometric) 
     { key: 'inT', header: 'Entry time IN', width: 10 }, { key: 'outT', header: 'End Time OUT', width: 10 },
     { key: 'dayHours', header: 'Day hours by type', width: 40 },
     { key: 'from', header: 'From', width: 7 }, { key: 'to', header: 'To', width: 7 }, { key: 'minutes', header: 'Minutes', width: 8 }, { key: 'hours', header: 'Hours', width: 7 },
-    { key: 'type', header: 'Type', width: 22 }, { key: 'topic', header: 'Topic', width: 36 }, { key: 'in', header: 'Faculty in', width: 11 }, { key: 'details', header: 'Details', width: 70 },
+    { key: 'type', header: 'Type', width: 22 }, { key: 'topic', header: 'Topic', width: 36 }, { key: 'in', header: 'Faculty in', width: 11 }, { key: 'details', header: 'Session / chapter details', width: 70 },
   ]);
   days.filter((x) => !x.future || x.entries.length).forEach((x) => {
     const byType = shown.filter((k) => x.byGroup[k.key] > 0).map((k) => `${k.label} ${hours1(x.byGroup[k.key]).toFixed(2)}`).join(' · ');
-    const hr = ds.addRow({ date: x.date, day: x.dayName, week: x.week, inT: x.first || '-', outT: x.last || '-', dayHours: byType || (x.dow === 0 ? 'Sunday' : 'No entry') });
+    const hr = ds.addRow({ date: x.date, day: x.dayName, week: x.week, inT: x.first || '-', outT: x.last || '-', dayHours: byType || attendance[x.date]?.label || (x.dow === 0 ? 'Sunday' : 'No entry') });
     hr.eachCell((c) => { c.font = { bold: true, color: { argb: NAVY } }; c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: x.dow === 0 ? 'FFF3F5F9' : FOOT } }; });
     x.entries.forEach((e) => {
-      const r = ds.addRow({ from: e.timeFrom, to: e.timeTo, minutes: e.minutes, hours: +(e.minutes / 60).toFixed(2), type: ACTIVITY_LABEL[e.activityType], topic: topicOf(e, courses), in: e.facultyIn, details: entrySummary(e) });
+      const r = ds.addRow({ from: e.timeFrom, to: e.timeTo, minutes: e.minutes, hours: +(e.minutes / 60).toFixed(2), type: ACTIVITY_LABEL[e.activityType], topic: topicOf(e, courses), in: e.facultyIn, details: sessionDetails(e) });
       ['topic', 'details'].forEach((k) => (r.getCell(k).alignment = { wrapText: true, vertical: 'top' }));
     });
   });

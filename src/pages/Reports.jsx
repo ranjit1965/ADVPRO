@@ -87,7 +87,7 @@ export default function Reports() {
   const set = (k) => (e) => setFilters((f) => ({ ...f, [k]: e.target.value }));
   const downloadExcel = async () => {
     try {
-      await downloadMonthlyExcel(report, reportFaculty, lookups?.courses, state.data?.biometric);
+      await downloadMonthlyExcel(report, reportFaculty, lookups?.courses, state.data?.biometric, state.data?.attendance);
       toast.success('Excel report downloaded.');
     } catch (e) {
       toast.error(`Could not create the Excel file: ${e.message}`);
@@ -237,7 +237,7 @@ function MonthlyView({ data, loading, report, faculty, courses }) {
   }
   return (
     <div className="print-full overflow-hidden rounded-xl border border-ink-200 shadow-card">
-      <MonthlyReportView report={{ ...report, batchStats: data?.batchStats }} faculty={faculty} courses={courses || []} biometric={data?.biometric} missing={data?.missingInfo || []} />
+      <MonthlyReportView report={{ ...report, batchStats: data?.batchStats }} faculty={faculty} courses={courses || []} biometric={data?.biometric} missing={data?.missingInfo || []} attendance={data?.attendance || {}} />
     </div>
   );
 }

@@ -10,6 +10,14 @@ export function entrySummary(e) {
   return d.issueFaced === 'Yes' ? [text, `Issue: ${d.issueType || ''} ${d.issueMinutes || '?'} min`].filter(Boolean).join(' · ') : text;
 }
 
+/** v89: what the faculty typed as the session / chapter details (or the lab support details, or remarks) of an entry;
+ *  the one-line summary when they typed nothing, so the cell is never empty. */
+export function sessionDetails(e) {
+  const d = e.details || {};
+  const typed = [d.chapterDetails, d.labDetails, d.remarks].map((v) => String(v || '').trim()).filter(Boolean);
+  return typed.length ? typed.join(' · ') : entrySummary(e);
+}
+
 function summaryOf(e, d) {
   switch (e.activityType) {
     case 'class':

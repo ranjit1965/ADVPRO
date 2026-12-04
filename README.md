@@ -1,4 +1,4 @@
-# Daily Entry Report (v88)
+# Daily Entry Report (v90)
 
 A modern React frontend for the Advpro **Faculty Daily Activity** application. It keeps the
 existing workflow (menu structure, the Faculty Daily Activity Entry screen with its nine
@@ -1221,3 +1221,9 @@ React 19, Vite 7, Tailwind CSS 4, React Router 7, Recharts, ExcelJS, lucide-reac
 ### v88
 * Monthly Report: the old Daily summary and Activity log are one section, "Daily summary", the last section. Each day has a header (date, day, week, Entry time IN, End Time OUT, hours by activity type) followed by that day's entries (time, hours, type, topic, faculty in, details), a month total at the end, and the table header repeats on every printed page. Excel: one "Daily summary" sheet replaces the Daily and Log sheets.
 * Monthly Report print / Save as PDF is A4 portrait (was landscape); columns wrap so nothing is cut off.
+
+### v89
+* Monthly Report > Daily summary: a day without an entry now shows what the attendance data says: Absent, Week off, Holiday (with the holiday name), Leave, Casual / Earned leave, On duty, Permission, or "Report not submitted". Marks typed by HR in Daily Entry Submission win over the automatic ones (holidays, biometric file, declared days). Same text in the Excel "Daily summary" sheet. API: `/reports/monthly` returns `attendance`.
+
+### v90
+* Monthly Report > Daily summary: the last column is now "Session / chapter details", the text the faculty typed (Session Details, lab support details or Remarks). If nothing was typed it falls back to the short summary. Same in the Excel "Daily summary" sheet.

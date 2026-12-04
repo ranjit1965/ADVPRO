@@ -213,6 +213,9 @@
   .report .daily-summary {
     font-size: 9px;
   }
+  .report .daily-summary tr:not(.day-head) td:last-child {
+    width: 42%;
+  }
   .report table {
     min-width: 0 !important;
   }
