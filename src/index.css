@@ -164,11 +164,11 @@
   }
 }
 
-/* Monthly report: A4 landscape, colours kept, each part on its own page where marked. */
+/* Monthly report: A4 portrait (v87), colours kept, each part on its own page where marked. */
 @media print {
   @page {
-    size: A4 landscape;
-    margin: 10mm;
+    size: A4 portrait;
+    margin: 8mm;
   }
   .report {
     -webkit-print-color-adjust: exact;
@@ -191,7 +191,27 @@
     break-inside: avoid;
   }
   .report .print-2col {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: 1fr;
+  }
+  .report thead {
+    display: table-header-group;
+  }
+  .report tfoot {
+    display: table-row-group;
+  }
+  .report .day-head {
+    break-after: avoid;
+  }
+  .report .day-block {
+    break-inside: auto;
+  }
+  .report table td,
+  .report table th {
+    word-break: break-word;
+    overflow-wrap: anywhere;
+  }
+  .report .daily-summary {
+    font-size: 9px;
   }
   .report table {
     min-width: 0 !important;

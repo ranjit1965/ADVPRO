@@ -34,7 +34,7 @@ function Kpi({ label, value, sub, color }) {
 }
 
 const Th = ({ children, className }) => <th className={cn('px-2 py-2 text-[11px] font-semibold whitespace-nowrap text-[#0f2a4d]', className)}>{children}</th>;
-const Td = ({ children, className }) => <td className={cn('px-2 py-1.5 tabular-nums', className)}>{children}</td>;
+const Td = ({ children, className, ...rest }) => <td className={cn('px-2 py-1.5 tabular-nums', className)} {...rest}>{children}</td>;
 const dash = (min) => (min ? hours1(min).toFixed(2) : '-');
 
 function ChartBox({ title, height = 300, children }) {
@@ -51,7 +51,7 @@ function ChartBox({ title, height = 300, children }) {
 const legendProps = { iconType: 'square', iconSize: 9, wrapperStyle: { fontSize: 11 } };
 const tooltipProps = { formatter: (v, n) => [`${v} h`, n], contentStyle: { fontSize: 12 } };
 
-/** The monthly report, laid out like the September activity report sample. Printable (A4 landscape). */
+/** The monthly report, laid out like the September activity report sample. Printable (A4 portrait). */
 /** v74: dates without a daily entry. Open until 12 midnight of the next day; after that overdue. */
 function MissingNotice({ missing }) {
   if (!missing?.length) return null;
@@ -229,40 +229,6 @@ export default function MonthlyReportView({ report, faculty, courses, biometric,
         </div>
       </Section>
 
-      <Section title="Daily summary" note="Hours per calendar day by activity type, with the first entry time (IN) and last end time (OUT) of the day. Activity types with no entry in the month are left out." breakBefore>
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[960px] border-collapse text-[11px]">
-            <thead style={{ background: HEAD }}>
-              <tr>
-                <Th className="text-left">Date</Th><Th className="text-left">Day</Th><Th>Week</Th>
-                {series.map((g) => <Th key={g.key} className="text-right">{g.label}</Th>)}
-                <Th>Entry time IN</Th><Th>End Time OUT</Th><Th className="text-left">What happened</Th>
-              </tr>
-            </thead>
-            <tbody>
-              {days.map((d) => (
-                <tr key={d.date} className={cn('border-b border-ink-100 align-top', d.dow === 0 && 'bg-ink-50')}>
-                  <Td className="whitespace-nowrap">{dateLabel(d.date)}</Td>
-                  <Td>{d.dayName}</Td>
-                  <Td className="text-center">{d.week}</Td>
-                  {series.map((g) => <Td key={g.key} className="text-right">{dash(d.byGroup[g.key])}</Td>)}
-                  <Td className="text-center">{d.first || '-'}</Td>
-                  <Td className="text-center">{d.last || '-'}</Td>
-                  <Td className="what min-w-[260px] max-w-[420px] text-ink-600">{d.entries.length ? d.entries.map((e) => `${ACTIVITY_LABEL[e.activityType]}: ${entrySummary(e)}`).join('; ') : <span className="text-ink-400">{d.dow === 0 ? 'Sunday' : d.future ? '' : 'No entry'}</span>}</Td>
-                </tr>
-              ))}
-            </tbody>
-            <tfoot style={{ background: FOOT, color: NAVY }} className="font-bold">
-              <tr>
-                <Td>Month total</Td><Td /><Td />
-                {series.map((g) => <Td key={g.key} className="text-right">{dash(groups.find((x) => x.key === g.key).minutes)}</Td>)}
-                <Td /><Td /><Td>{kpi.workingDays} working days of {kpi.calendarDays}</Td>
-              </tr>
-            </tfoot>
-          </table>
-        </div>
-      </Section>
-
       <Section title="Weekly summary" note="Weeks run Monday to Sunday and are cut at the month ends.">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[800px] border-collapse">
@@ -351,29 +317,49 @@ export default function MonthlyReportView({ report, faculty, courses, biometric,
         )}
       </Section>
 
-      <Section title="Activity log" note={`All ${log.length} entries of the month. Minutes and hours are Time To minus Time From.`} breakBefore>
+      <Section title="Daily summary" note={`Every day of the month with its ${log.length} entries: entry time IN, end time OUT, hours by activity type, and each entry's time, type, topic and details. Hours are Time To minus Time From.`} breakBefore>
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[960px] border-collapse text-[11px]">
-            <thead style={{ background: HEAD }}><tr><Th className="text-left">Date</Th><Th className="text-left">Day</Th><Th>Start</Th><Th>End</Th><Th className="text-right">Minutes</Th><Th className="text-right">Hours</Th><Th className="text-left">Type</Th><Th className="text-left">Topic</Th><Th className="text-left">In</Th><Th className="text-left">Details</Th></tr></thead>
-            <tbody>
-              {log.map((e) => {
-                const g = REPORT_GROUPS.find((x) => x.key === groupOf(e.activityType));
-                return (
-                  <tr key={e.id} className="border-b border-ink-100 align-top">
-                    <Td className="whitespace-nowrap">{dateLabel(e.activityDate)}</Td>
-                    <Td>{days.find((d) => d.date === e.activityDate)?.dayName}</Td>
-                    <Td className="text-center">{e.timeFrom}</Td>
-                    <Td className="text-center">{e.timeTo}</Td>
-                    <Td className="text-right">{e.minutes}</Td>
-                    <Td className="text-right">{hours1(e.minutes).toFixed(2)}</Td>
-                    <Td className="whitespace-nowrap"><span className="mr-1 inline-block size-2 rounded-sm" style={{ background: g.color }} />{ACTIVITY_LABEL[e.activityType]}</Td>
-                    <Td>{topicOf(e, courses)}</Td>
-                    <Td>{facultyInLabel(e.facultyIn)}</Td>
-                    <Td className="max-w-[380px] text-ink-600">{entrySummary(e)}</Td>
-                  </tr>
-                );
-              })}
-            </tbody>
+          <table className="daily-summary w-full min-w-[720px] border-collapse text-[11px]">
+            <thead style={{ background: HEAD }}>
+              <tr><Th className="text-left">Time</Th><Th className="text-right">Hours</Th><Th className="text-left">Type</Th><Th className="text-left">Topic</Th><Th className="text-left">In</Th><Th className="text-left">Details</Th></tr>
+            </thead>
+            {days.filter((d) => !d.future || d.entries.length).map((d) => (
+              <tbody key={d.date} className="day-block">
+                <tr className="day-head" style={{ background: d.dow === 0 ? '#f3f5f9' : '#eef3fb' }}>
+                  <td colSpan={6} className="px-2 py-1.5 font-semibold" style={{ color: NAVY }}>
+                    {dateLabel(d.date)} · {d.dayName} · Week {d.week}
+                    {d.entries.length > 0 && <span className="ml-2 font-normal">Entry time IN <b>{d.first}</b> · End Time OUT <b>{d.last}</b></span>}
+                    {series.filter((g) => d.byGroup[g.key] > 0).map((g) => (
+                      <span key={g.key} className="ml-2 inline-block whitespace-nowrap rounded px-1.5 py-0.5 text-[10px] font-medium text-white" style={{ background: g.color }}>{g.label} {dash(d.byGroup[g.key])}</span>
+                    ))}
+                  </td>
+                </tr>
+                {d.entries.length === 0 ? (
+                  <tr className="border-b border-ink-100"><td colSpan={6} className="px-2 py-1.5 text-ink-400">{d.dow === 0 ? 'Sunday' : 'No entry'}</td></tr>
+                ) : (
+                  d.entries.map((e) => {
+                    const g = REPORT_GROUPS.find((x) => x.key === groupOf(e.activityType));
+                    return (
+                      <tr key={e.id} className="border-b border-ink-100 align-top">
+                        <Td className="whitespace-nowrap">{e.timeFrom}–{e.timeTo}</Td>
+                        <Td className="text-right">{hours1(e.minutes).toFixed(2)}</Td>
+                        <Td><span className="mr-1 inline-block size-2 rounded-sm" style={{ background: g.color }} />{ACTIVITY_LABEL[e.activityType]}</Td>
+                        <Td>{topicOf(e, courses)}</Td>
+                        <Td className="whitespace-nowrap">{facultyInLabel(e.facultyIn)}</Td>
+                        <Td className="text-ink-600">{entrySummary(e)}</Td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            ))}
+            <tfoot style={{ background: FOOT, color: NAVY }} className="font-bold">
+              <tr>
+                <Td className="text-right" colSpan={1}>Month total</Td>
+                <Td className="text-right">{hours1(kpi.total).toFixed(2)}</Td>
+                <Td colSpan={4}>{kpi.workingDays} working days of {kpi.calendarDays} · {series.map((g) => `${g.label} ${dash(groups.find((x) => x.key === g.key).minutes)}`).join(' · ')}</Td>
+              </tr>
+            </tfoot>
           </table>
         </div>
       </Section>

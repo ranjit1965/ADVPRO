@@ -1,4 +1,4 @@
-# Daily Entry Report (v87)
+# Daily Entry Report (v88)
 
 A modern React frontend for the Advpro **Faculty Daily Activity** application. It keeps the
 existing workflow (menu structure, the Faculty Daily Activity Entry screen with its nine
@@ -1217,3 +1217,7 @@ React 19, Vite 7, Tailwind CSS 4, React Router 7, Recharts, ExcelJS, lucide-reac
 * MIS > Incentive Amount: new Batch No field (dropdown of every batch in the database) on each incentive row.
 * Incentive info files: MIS, HR, Admin and Super Admin add files of any format (image, PDF, PowerPoint, Word, Excel, ...); the type is detected from the file itself. Everyone sees them, with View and Download, in HR > HR Policy (also listed on the Incentive Amount page). Stored in 2 MB parts in `incentive_info_files` (40 MB limit).
 * Monthly Report: Self Learning / Sharing is now its own column and group, no longer counted inside Course Preparation / Learning (the Course preparation total was double counting it). Daily summary: Total (hours) and Total (h:mm) columns removed, Start / End renamed Entry time IN / End Time OUT, activity columns with no entry in the month are left out (screen, print / PDF and Excel). Biometric table: Bio hrs (blue) and Entered hrs (amber) colours, hours difference green within 30 minutes, red beyond. Print layout: wrapped headers and a wider "What happened" column so no column is cut off.
+
+### v88
+* Monthly Report: the old Daily summary and Activity log are one section, "Daily summary", the last section. Each day has a header (date, day, week, Entry time IN, End Time OUT, hours by activity type) followed by that day's entries (time, hours, type, topic, faculty in, details), a month total at the end, and the table header repeats on every printed page. Excel: one "Daily summary" sheet replaces the Daily and Log sheets.
+* Monthly Report print / Save as PDF is A4 portrait (was landscape); columns wrap so nothing is cut off.

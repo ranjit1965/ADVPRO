@@ -63,18 +63,6 @@ export async function downloadMonthlyExcel(report, faculty, courses, biometric) 
   groups.forEach((x) => d.addRow([x.label, hours1(x.minutes), hmm(x.minutes), +(x.share * 100).toFixed(1), x.days]));
   foot(d.addRow(['All types', hours1(kpi.total), hm(kpi.total), 100, kpi.workingDays]));
 
-  // Daily
-  const daily = sheet(wb, 'Daily', 'Daily summary', 'Hours per calendar day by activity type. Others has its own column.', [
-    { key: 'date', header: 'Date', width: 13 }, { key: 'day', header: 'Day', width: 6 }, { key: 'week', header: 'Week', width: 6 },
-    ...shown.map((x) => ({ key: x.key, header: x.label, width: 12 })),
-    { key: 'first', header: 'Entry time IN', width: 10 }, { key: 'last', header: 'End Time OUT', width: 10 }, { key: 'what', header: 'What happened', width: 80 },
-  ]);
-  days.forEach((x) => {
-    const r = daily.addRow({ date: x.date, day: x.dayName, week: x.week, ...Object.fromEntries(shown.map((k) => [k.key, x.byGroup[k.key] ? hours1(x.byGroup[k.key]) : null])), first: x.first, last: x.last, what: x.entries.map((e) => `${ACTIVITY_LABEL[e.activityType]}: ${entrySummary(e)}`).join('; ') || (x.dow === 0 ? 'Sunday' : 'No entry') });
-    r.getCell('what').alignment = { wrapText: true, vertical: 'top' };
-  });
-  foot(daily.addRow({ date: 'Month total', ...Object.fromEntries(shown.map((k) => [k.key, hours1(g(k.key))])), what: `${kpi.workingDays} working days of ${kpi.calendarDays}` }));
-
   // Weekly
   const wk = sheet(wb, 'Weekly', 'Weekly summary', 'Weeks run Monday to Sunday and are cut at the month ends.', [
     { key: 'week', header: 'Week', width: 8 }, { key: 'dates', header: 'Dates', width: 10 }, { key: 'days', header: 'Days', width: 6 },
@@ -118,12 +106,25 @@ export async function downloadMonthlyExcel(report, faculty, courses, biometric) 
     });
   });
 
-  // Log
-  const lg = sheet(wb, 'Log', 'Activity log', `All ${log.length} entries of the month.`, [
-    { key: 'date', header: 'Date', width: 12 }, { key: 'start', header: 'Start', width: 7 }, { key: 'end', header: 'End', width: 7 }, { key: 'minutes', header: 'Minutes', width: 8 }, { key: 'hours', header: 'Hours', width: 7 },
+  // Daily summary: every day with its entries (the old Daily and Log sheets in one), last sheet before Issues
+  const ds = sheet(wb, 'Daily summary', 'Daily summary', `Every day of the month with its ${log.length} entries: entry time IN, end time OUT, hours by activity type, and each entry. Hours are Time To minus Time From.`, [
+    { key: 'date', header: 'Date', width: 12 }, { key: 'day', header: 'Day', width: 6 }, { key: 'week', header: 'Week', width: 6 },
+    { key: 'inT', header: 'Entry time IN', width: 10 }, { key: 'outT', header: 'End Time OUT', width: 10 },
+    { key: 'dayHours', header: 'Day hours by type', width: 40 },
+    { key: 'from', header: 'From', width: 7 }, { key: 'to', header: 'To', width: 7 }, { key: 'minutes', header: 'Minutes', width: 8 }, { key: 'hours', header: 'Hours', width: 7 },
     { key: 'type', header: 'Type', width: 22 }, { key: 'topic', header: 'Topic', width: 36 }, { key: 'in', header: 'Faculty in', width: 11 }, { key: 'details', header: 'Details', width: 70 },
   ]);
-  log.forEach((e) => lg.addRow({ date: e.activityDate, start: e.timeFrom, end: e.timeTo, minutes: e.minutes, hours: +(e.minutes / 60).toFixed(2), type: ACTIVITY_LABEL[e.activityType], topic: topicOf(e, courses), in: e.facultyIn, details: entrySummary(e) }));
+  days.filter((x) => !x.future || x.entries.length).forEach((x) => {
+    const byType = shown.filter((k) => x.byGroup[k.key] > 0).map((k) => `${k.label} ${hours1(x.byGroup[k.key]).toFixed(2)}`).join(' · ');
+    const hr = ds.addRow({ date: x.date, day: x.dayName, week: x.week, inT: x.first || '-', outT: x.last || '-', dayHours: byType || (x.dow === 0 ? 'Sunday' : 'No entry') });
+    hr.eachCell((c) => { c.font = { bold: true, color: { argb: NAVY } }; c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: x.dow === 0 ? 'FFF3F5F9' : FOOT } }; });
+    x.entries.forEach((e) => {
+      const r = ds.addRow({ from: e.timeFrom, to: e.timeTo, minutes: e.minutes, hours: +(e.minutes / 60).toFixed(2), type: ACTIVITY_LABEL[e.activityType], topic: topicOf(e, courses), in: e.facultyIn, details: entrySummary(e) });
+      ['topic', 'details'].forEach((k) => (r.getCell(k).alignment = { wrapText: true, vertical: 'top' }));
+    });
+  });
+  foot(ds.addRow({ date: 'Month total', dayHours: `${kpi.workingDays} working days of ${kpi.calendarDays}`, minutes: kpi.total, hours: hours1(kpi.total), type: `${kpi.entries} entries` }));
+  ds.pageSetup = { paperSize: 9, orientation: 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 0 };
 
   // Issues faced on any activity (over 1 hour in red)
   const issues = report.issues || [];
