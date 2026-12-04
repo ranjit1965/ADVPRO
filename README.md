@@ -1,4 +1,4 @@
-# Daily Entry Report (v91)
+# Daily Entry Report (v92)
 
 A modern React frontend for the Advpro **Faculty Daily Activity** application. It keeps the
 existing workflow (menu structure, the Faculty Daily Activity Entry screen with its nine
@@ -1231,3 +1231,6 @@ React 19, Vite 7, Tailwind CSS 4, React Router 7, Recharts, ExcelJS, lucide-reac
 ### v91
 * Monthly Report > Biometric table: Bio hrs (blue) and Entered hrs (amber) are text colours only, no cell or column fill (screen, print and Excel).
 * The "first faculty to complete the month" message editor is on the HR role's dashboard only (the winner still sees the congratulation message with crackers on their own dashboard).
+
+### v92
+* New menu item "Incentive Info" next to HR Policy (HR menu and MIS menu; `/hr-report/incentive-info`). Pictures show as photos (click to open, Download, Remove for MIS / HR); PDF, PowerPoint and other files are listed with View / Download. Faculty (any role with the HR menu) see it view-only. It no longer sits inside the HR Policy page. The Incentive Amount page still lists the files for MIS.

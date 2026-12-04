@@ -10,7 +10,6 @@ import { PageLoader } from '../../components/ui/Loading';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { useConfirm } from '../../context/ConfirmContext';
-import IncentiveInfo from '../../components/incentive/IncentiveInfo';
 import { useAsync } from '../../hooks/useAsync';
 import { formatDateTime } from '../../utils/format';
 
@@ -139,7 +138,6 @@ export default function HrPolicy() {
         }
       />
       {progress && <p className="mb-3 text-[13px] text-brand-700" role="status">{progress}</p>}
-      <div className="mb-5"><IncentiveInfo canUpload={['MIS', 'HR', 'ADMIN', 'MANAGER'].includes(user.role)} /></div>
       {loading ? (
         <PageLoader />
       ) : error ? (

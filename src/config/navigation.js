@@ -99,6 +99,7 @@ export const NAVIGATION = [
     section: 'mis', // v82: shown to any role the Super Admin ticks; non-MIS roles get the view-only pages only
     children: [
       { key: 'mis-hr-policy', label: 'HR Policy', to: '/hr-report/policy' },
+      { key: 'mis-incentive-info', label: 'Incentive Info', to: '/hr-report/incentive-info' }, // v91
       { key: 'mis-cert-status-view', label: 'Certification Status', to: '/hr-report/halfyearly', viewerOnly: true },
       ...ADMIN_PAGES.filter((p) => p.roles !== ADMIN_ONLY && !MIS_HIDDEN.includes(p.key)).map((p) => ({ ...p, key: `mis-${p.key}`, roles: p.roles || HR_PAGE_ROLES })),
       { key: 'mis-incentive', label: 'Incentive', roles: ['MIS', 'HR', 'ADMIN', 'MANAGER'], children: [{ key: 'mis-incentive-amount', label: 'Incentive Amount', to: '/mis/incentive-amount' }, { key: 'mis-faculty-referrals', label: 'Faculty Referrals', to: '/mis/faculty-referrals' }] },
@@ -120,6 +121,7 @@ export const NAVIGATION = [
     section: 'hr',
     children: [ // v82: no longer hidden for MIS: ticked HR menu opens for MIS too (HR Policy + Certification Status only)
       { key: 'hr-policy', label: 'HR Policy', to: '/hr-report/policy' },
+      { key: 'hr-incentive-info', label: 'Incentive Info', to: '/hr-report/incentive-info' }, // v91: next to HR Policy, photos show as photos
       // v82: Faculty (and other non-HR roles) with the HR menu ticked see only HR Policy and Certification Status (view-only, own rows)
       { key: 'cert-status-view', label: 'Certification Status', to: '/hr-report/halfyearly', viewerOnly: true, hideRoles: ['MIS'] },
       { key: 'halfyearly', label: 'Halfyearly Program Report', to: '/hr-report/halfyearly', roles: ['HR', 'MIS', 'ADMIN', 'MANAGER'] }, // v84: MIS sees it (view-only)

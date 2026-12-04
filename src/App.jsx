@@ -28,6 +28,7 @@ import FacultyReferrals from './pages/mis/FacultyReferrals';
 import DataUpload from './pages/admin/DataUpload';
 import YearlyHolidays from './pages/admin/YearlyHolidays';
 import HrPolicy from './pages/hr/HrPolicy';
+import IncentiveInfoPage from './pages/hr/IncentiveInfoPage';
 import HalfyearlyReport from './pages/hr/HalfyearlyReport';
 import CertificationStatus from './pages/hr/CertificationStatus';
 import NotFound from './pages/NotFound';
@@ -96,6 +97,7 @@ export default function App() {
               <Route path="admin/yearly-holidays" element={<YearlyHolidays />} />
               <Route path="hr-report" element={<Navigate to="/hr-report/policy" replace />} />
               <Route path="hr-report/policy" element={<HrPolicy />} />
+              <Route path="hr-report/incentive-info" element={<IncentiveInfoPage />} />
               <Route path="hr-report/halfyearly" element={<HalfyearlyReport />} />
               <Route path="hr-report/certification-status" element={<CertificationStatus />} />
               <Route path="attendance" element={<Navigate to="/attendance/staff/entry" replace />} />
