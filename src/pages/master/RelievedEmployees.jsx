@@ -10,7 +10,7 @@ import EmptyState from '../../components/ui/EmptyState';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { useAsync } from '../../hooks/useAsync';
-import { canViewPeople, canManage, isSuperAdmin, roleLabel } from '../../utils/permissions';
+import { isSuperAdmin, roleLabel, ROLES } from '../../utils/permissions';
 import { formatDateTime } from '../../utils/format';
 
 /**
@@ -21,13 +21,13 @@ export default function RelievedEmployees() {
   const { user } = useAuth();
   const toast = useToast();
   const navigate = useNavigate();
-  const { data, loading, error, reload } = useAsync(() => (canViewPeople(user) ? api.getRelievedUsers() : Promise.resolve([])), []);
+  const { data, loading, error, reload } = useAsync(() => ([ROLES.ADMIN, ROLES.MANAGER].includes(user?.role) ? api.getRelievedUsers() : Promise.resolve([])), []);
 
-  if (!canViewPeople(user)) {
+  if (![ROLES.ADMIN, ROLES.MANAGER].includes(user?.role)) {
     return (
       <>
         <PageHeader title="Relieved Employees" />
-        <Card><p className="text-sm text-ink-600">Only HR, Admin and the Super Admin see this list.</p></Card>
+        <Card><p className="text-sm text-ink-600">Only Admin and the Super Admin see this list.</p></Card>
       </>
     );
   }

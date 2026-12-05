@@ -53,7 +53,7 @@ const SHARED_PAGES = ['/master/batches', '/master/externalFaculty', '/master/ext
 
 /** Which menu(s) a page address belongs to (for blocking typed-in addresses of a hidden menu). */
 export const sectionForPath = (path) => {
-  if (path.startsWith('/master/employees') || path.startsWith('/master/deleted-employees') || path.startsWith('/master/inactive-employees')) return null; // HR too; the page checks
+  if (path.startsWith('/master/employees') || path.startsWith('/master/deleted-employees') || path.startsWith('/master/inactive-employees') || path.startsWith('/master/relieved-employees')) return null; // HR too; the page checks
   if (SHARED_PAGES.some((p) => path.startsWith(p))) return ['master', 'admin', 'hr', 'mis']; // HR / MIS: the page checks the role
   if (path.startsWith('/master')) return 'master';
   if (path.startsWith('/admin')) return 'admin';

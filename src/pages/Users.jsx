@@ -30,7 +30,7 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export default function Users() {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const canEdit = canManage(user);
+  const canEdit = canManage(user) && [ROLES.ADMIN, ROLES.MANAGER].includes(user.role); // v96: Admin and Super Admin add / edit / relieve
   const month = toISODate().slice(0, 7);
   const [hours, setHours] = useState({});
   const toast = useToast();

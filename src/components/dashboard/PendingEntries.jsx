@@ -72,8 +72,8 @@ export default function PendingEntries({ canSend }) {
                   <td className="py-2 pr-3 text-ink-600">{r.sentAt ? `Reminder sent ${new Date(r.sentAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : 'Not completed'}</td>
                   {canSend && (
                     <td className="py-2 text-right">
-                      <Button size="sm" variant="secondary" icon={r.sentAt ? MessageCircle : Send} disabled={!r.phone || !r.canSend || busy === r.code} onClick={() => send(r)}>
-                        {busy === r.code ? 'Sending…' : r.sentAt ? 'Send again' : 'Send'}
+                      <Button size="sm" variant="secondary" icon={r.sentAt ? MessageCircle : Send} disabled={!r.phone || !r.canSend || busy === r.code} title={r.phone ? undefined : 'No WhatsApp number. Add it in Employees.'} onClick={() => send(r)}>
+                        {busy === r.code ? 'Sending…' : r.sentAt ? 'Resend reminder' : 'Send reminder'}
                       </Button>
                     </td>
                   )}

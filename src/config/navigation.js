@@ -26,7 +26,7 @@ const ADMIN_PAGES = [
   { key: 'data-upload', label: 'Data Upload', to: '/admin/data-upload', roles: ADMIN_ONLY },
   { key: 'admin-employees', label: 'Employees', to: '/master/employees' },
   { key: 'admin-inactive-employees', label: 'Inactive Employees', to: '/master/inactive-employees', roles: ['HR', 'MIS', 'ADMIN', 'MANAGER'] },
-  { key: 'admin-relieved-employees', label: 'Relieved Employees', to: '/master/relieved-employees', roles: ['HR', 'MIS', 'ADMIN', 'MANAGER'] },
+  { key: 'admin-relieved-employees', label: 'Relieved Employees', to: '/master/relieved-employees', roles: ['ADMIN', 'MANAGER'] },
   { key: 'admin-batch', label: 'Batch', to: '/master/batches', roles: ADMIN_ONLY },
   { key: 'admin-batch-import', label: 'Batch Import', to: '/master/batch-import', roles: ADMIN_ONLY },
   {

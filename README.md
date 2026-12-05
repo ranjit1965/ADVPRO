@@ -1,4 +1,4 @@
-# Daily Entry Report (v94)
+# Daily Entry Report (v96)
 
 A modern React frontend for the Advpro **Faculty Daily Activity** application. It keeps the
 existing workflow (menu structure, the Faculty Daily Activity Entry screen with its nine
@@ -1241,3 +1241,14 @@ React 19, Vite 7, Tailwind CSS 4, React Router 7, Recharts, ExcelJS, lucide-reac
 ### v94
 * HR dashboard "Entry not completed": the main list now shows everyone with a missed working day before today (yesterday too, earlier days, the whole month; Sundays, holidays, Leave and Week off excluded), and the Send button is enabled for every row (no 38-hour wait). "Pick a date" works the same. The 38 hours still count for the 72-hour inactive countdown ("Inactive from" date unchanged). The tab is now called "Not completed".
 * Master > Batch: the newest batch (last added) is the first row; older batches follow.
+
+### v95
+* Declared Leave shows as **X** only (the A that a declared leave used to show is removed).
+* Employees: new field **Employee Status** (Working / Relieved). Relieved: the employee cannot sign in, leaves Employees, Inactive Employees and every dropdown, and appears in the new **Master > Relieved Employees** page (Admin menu). Records and past entries are kept. Only the Super Admin can set the status back to Working (the person returns to Employees and can sign in again). Employees who are Working behave exactly as before (including the auto-inactive logic).
+* Master > Batch: while typing a Batch No that already exists, the form shows "already exists, enter a new batch no" at once (the server still checks on save).
+* Daily Entry Submission (attendance sheet): the biometric-file letters **C, E, O, W** now show on a day without a daily entry (they replace the #); # still shows on working days with no entry and no letter; HR-typed marks still win. A (absent from the biometric file) is unchanged.
+
+### v96
+* Employees: adding, editing and relieving (Employee Status) is for **Admin and Super Admin** only; HR and MIS can view the list but the Add / Edit buttons and the server refuse them.
+* **Relieved Employees** is now in the Master menu (and the Admin menu) for Admin and Super Admin. Changing a relieved person back to Working is still Super Admin only.
+* HR dashboard "Entry not completed": button text is now "Send reminder" / "Resend reminder" (was Send / Send again); a person without a WhatsApp number shows the hint "No WhatsApp number".

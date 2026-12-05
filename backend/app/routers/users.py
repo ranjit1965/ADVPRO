@@ -9,6 +9,13 @@ from ..schemas import Form
 from ..security import manage_access, super_admin_only, is_super_admin, all_roles, current_user, hash_password, public_user, require_roles, require_section, sections_for
 
 router = APIRouter(prefix="/users", tags=["users"])
+def employee_editors(user: dict = Depends(manage_access)) -> dict:
+    """v96: adding, editing and relieving employees is for Admin and the Super Admin (HR and MIS only view)."""
+    if user["role"] not in ("ADMIN", "MANAGER"):
+        raise HTTPException(403, "Only Admin and the Super Admin can add or change employees.")
+    return user
+
+
 manager_only = manage_access  # Employees: view, add and edit for Master / Admin menu, or HR / Admin with the HR menu
 
 
@@ -80,7 +87,7 @@ def list_users(_: dict = Depends(people_view)):  # HR: read-only
 
 
 @router.post("", status_code=201)
-def create_user(body: UserIn, _: dict = Depends(manager_only)):  # noqa: E501
+def create_user(body: UserIn, _: dict = Depends(employee_editors)):
     """Adds the employee without a login. Until the Super Admin gives a User ID and password, the User ID
     is the Short Name and nobody can sign in with it."""
     code = body.code.upper()
@@ -126,7 +133,7 @@ def set_login(user_id: str, body: LoginIn, me: dict = Depends(super_admin_only))
 
 
 @router.put("/{user_id}")
-def update_user(user_id: str, body: UserPatch, me: dict = Depends(manager_only)):
+def update_user(user_id: str, body: UserPatch, me: dict = Depends(employee_editors)):
     u = db.users.find_one({"userIdLower": user_id.lower()})
     if not u:
         raise HTTPException(404, "Employee not found")
@@ -245,7 +252,7 @@ def list_inactive(_: dict = Depends(people_view)):
 
 
 @router.get("/relieved/list")
-def list_relieved(_: dict = Depends(people_view)):
+def list_relieved(_: dict = Depends(employee_editors)):
     """v95: Relieved Employees: people who left the company. Only the Super Admin changes one back to Working."""
     return [public_user(u) for u in db.users.find({"employeeStatus": "Relieved"}).sort("relievedAt", -1)]
 
