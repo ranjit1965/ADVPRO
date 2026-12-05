@@ -391,6 +391,11 @@ def _is_off_day(code: str, d: date) -> bool:
     return bool(db.db.day_declarations.find_one({"code": code, "date": iso}))
 
 
+def _sent_info(doc: dict | None) -> dict:
+    """v97: when the last reminder went and how many reminders were sent for that day (Send reminder 2, 3 ...)."""
+    return {"sentAt": (doc or {}).get("at"), "reminders": int((doc or {}).get("count") or (1 if doc else 0))}
+
+
 @router.get("/reports/pending-entries")
 def pending_entries(date_: date | None = Query(None, alias="date"), _: dict = Depends(pending_viewers)):
     """Without `date`: people whose missed working day ended `pending_reminder_hours` (38) or more hours ago
@@ -407,7 +412,7 @@ def pending_entries(date_: date | None = Query(None, alias="date"), _: dict = De
         return int((now.replace(tzinfo=None) - datetime.combine(d + timedelta(days=1), datetime.min.time())).total_seconds() // 3600)
 
     def sent_map(keys: list[str]) -> dict:
-        return {s["_id"]: s.get("at") for s in db.db.pending_nudges.find({"_id": {"$in": keys}})}
+        return {s["_id"]: s for s in db.db.pending_nudges.find({"_id": {"$in": keys}})}
 
     rows = []
     if date_:
@@ -419,7 +424,7 @@ def pending_entries(date_: date | None = Query(None, alias="date"), _: dict = De
             if u["code"] in done or _is_off_day(u["code"], date_):
                 continue
             rows.append({"code": u["code"], "name": u["name"], "phone": u.get("phone") or "", "days": [iso], "hours": h,
-                         "canSend": True, "sendDate": iso, "sentAt": sent.get(f"{u['code']}|{iso}")})
+                         "canSend": True, "sendDate": iso, **_sent_info(sent.get(f"{u['code']}|{iso}"))})
     else:
         today = now.date()
         oldest = min(today - timedelta(days=12), today.replace(day=1))  # v94: at least the whole month
@@ -443,7 +448,7 @@ def pending_entries(date_: date | None = Query(None, alias="date"), _: dict = De
                              "canSend": True, "sendDate": missed[0], "inactiveOn": (date.fromisoformat(missed[0]) + timedelta(days=4)).isoformat()})
         sent = sent_map([f"{r['code']}|{r['sendDate']}" for r in rows])
         for r in rows:
-            r["sentAt"] = sent.get(f"{r['code']}|{r['sendDate']}")
+            r.update(_sent_info(sent.get(f"{r['code']}|{r['sendDate']}")))
     rows.sort(key=lambda r: r["name"].lower())
     return {"date": date_.isoformat() if date_ else None, "afterHours": limit, "rows": rows, "template": DEFAULT_PENDING_TEMPLATE,
             "whatsappReady": bool(settings.wa_api_key and settings.wa_phone_number_id and settings.wa_pending_template_name)}
@@ -467,5 +472,5 @@ def send_pending_reminder(body: PendingSendIn, me: dict = Depends(pending_sender
     except Exception as exc:  # noqa: BLE001
         raise HTTPException(502, f"WhatsApp could not be sent: {exc}") from exc
     at = datetime.now(timezone.utc).isoformat()
-    db.db.pending_nudges.update_one({"_id": f"{u['code']}|{body.date.isoformat()}"}, {"$set": {"code": u["code"], "date": body.date.isoformat(), "at": at, "by": me["name"]}}, upsert=True)
+    db.db.pending_nudges.update_one({"_id": f"{u['code']}|{body.date.isoformat()}"}, {"$set": {"code": u["code"], "date": body.date.isoformat(), "at": at, "by": me["name"]}, "$inc": {"count": 1}}, upsert=True)
     return {"sent": True, "sentAt": at}

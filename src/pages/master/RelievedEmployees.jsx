@@ -11,7 +11,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { useAsync } from '../../hooks/useAsync';
 import { isSuperAdmin, roleLabel, ROLES } from '../../utils/permissions';
-import { formatDateTime } from '../../utils/format';
+import { formatDate, formatDateTime } from '../../utils/format';
 
 /**
  * v95: employees who left the company (Employee Status = Relieved). They cannot sign in and are hidden from the
@@ -47,7 +47,8 @@ export default function RelievedEmployees() {
     { key: 'employeeId', header: 'Employee ID', render: (r) => r.employeeId || '-' },
     { key: 'name', header: 'Name', render: (r) => <span className="font-medium text-ink-900">{r.name}</span> },
     { key: 'role', header: 'Role', render: (r) => roleLabel(r.role) },
-    { key: 'relievedAt', header: 'Relieved on', render: (r) => (r.relievedAt ? formatDateTime(r.relievedAt) : '-') },
+    { key: 'relievingDate', header: 'DOR (date of relieving)', render: (r) => (r.relievingDate ? formatDate(r.relievingDate) : '-') },
+    { key: 'relievedAt', header: 'Marked on', render: (r) => (r.relievedAt ? formatDateTime(r.relievedAt) : '-') },
     { key: 'relievedBy', header: 'Relieved by', render: (r) => r.relievedBy || '-' },
     isSuperAdmin(user) && {
       key: 'actions',

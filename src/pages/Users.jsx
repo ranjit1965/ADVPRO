@@ -7,6 +7,7 @@ import Card from '../components/ui/Card';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
 import Select from '../components/ui/Select';
+import DatePicker from '../components/ui/DatePicker';
 import Modal from '../components/ui/Modal';
 import DataTable from '../components/ui/DataTable';
 import ErrorState from '../components/ui/ErrorState';
@@ -18,7 +19,7 @@ import { formatDateTime, formatDuration, monthLabel, toISODate } from '../utils/
 
 const ROLE_OPTIONS = [ROLES.FACULTY, ROLES.HR, ROLES.MIS, ROLES.ADMIN].map((r) => ({ value: r, label: r }));
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-const EMPTY = { code: '', employeeId: '', name: '', phone: '', personalEmail: '', email: '', role: 'FACULTY', branch: 'Chennai Center', employeeStatus: 'Working' };
+const EMPTY = { code: '', employeeId: '', name: '', phone: '', personalEmail: '', email: '', role: 'FACULTY', branch: 'Chennai Center', employeeStatus: 'Working', relievingDate: '' };
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**
@@ -85,7 +86,7 @@ export default function Users() {
   }
 
   const openNew = () => { setForm(EMPTY); setErrors({}); setEditing('new'); };
-  const openEdit = (r) => { setForm({ ...EMPTY, ...r, employeeStatus: r.employeeStatus || 'Working', email: r.email || '', personalEmail: r.personalEmail || '', phone: r.phone || '', employeeId: r.employeeId || '' }); setErrors({}); setEditing(r.userId); };
+  const openEdit = (r) => { setForm({ ...EMPTY, ...r, employeeStatus: r.employeeStatus || 'Working', relievingDate: r.relievingDate || '', email: r.email || '', personalEmail: r.personalEmail || '', phone: r.phone || '', employeeId: r.employeeId || '' }); setErrors({}); setEditing(r.userId); };
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
 
   const save = async () => {
@@ -97,13 +98,14 @@ export default function Users() {
     if (!/^\+?\d{10,15}$/.test(form.phone.replace(/[\s-]/g, ''))) errs.phone = '10-digit mobile (WhatsApp)';
     if (!EMAIL.test(form.personalEmail)) errs.personalEmail = form.personalEmail ? 'Invalid email' : 'Required';
     if (form.email && !EMAIL.test(form.email)) errs.email = 'Invalid email';
+    if (form.employeeStatus === 'Relieved' && !form.relievingDate) errs.relievingDate = 'Date of relieving (DOR) is required';
     setErrors(errs);
     if (Object.keys(errs).length) return;
     setSaving(true);
     try {
       const body = {
         code: form.code.toUpperCase(), employeeId: form.employeeId, name: form.name.trim().toUpperCase(), phone: form.phone.replace(/[\s-]/g, ''),
-        personalEmail: form.personalEmail.trim(), email: form.email.trim() || null, role: form.role, branch: form.branch.trim(), employeeStatus: form.employeeStatus || 'Working',
+        personalEmail: form.personalEmail.trim(), email: form.email.trim() || null, role: form.role, branch: form.branch.trim(), employeeStatus: form.employeeStatus || 'Working', relievingDate: form.employeeStatus === 'Relieved' ? form.relievingDate : null,
       };
       if (isNew) await api.createUser(body);
       else await api.updateUser(editing, body);
@@ -376,6 +378,7 @@ export default function Users() {
           <Input label="Personal email" required type="email" value={form.personalEmail} error={errors.personalEmail} onChange={set('personalEmail')} />
           <Input label="Official email" type="email" value={form.email} error={errors.email} onChange={set('email')} hint="Optional, can be added later" />
           <Select label="Employee Status" required sort={false} options={['Working', 'Relieved']} value={form.employeeStatus} onChange={set('employeeStatus')} hint="Relieved: moves to Master › Relieved Employees, cannot sign in and is hidden from every dropdown. Only the Super Admin can change back to Working." />
+          {form.employeeStatus === 'Relieved' && <DatePicker label="DOR (date of relieving)" required value={form.relievingDate} error={errors.relievingDate} onChange={(v) => setForm({ ...form, relievingDate: v?.target ? v.target.value : v })} />}
           <Select label="Role" required disabled={form.role === ROLES.MANAGER} options={form.role === ROLES.MANAGER && !roleOptions.some((o) => o.value === ROLES.MANAGER) ? [...roleOptions, { value: ROLES.MANAGER, label: 'Super Admin' }] : roleOptions} value={form.role} onChange={set('role')} hint={user.role === ROLES.MANAGER ? 'Roles are created in Master › Roles & Access' : undefined} />
           <div>
             <Input label="Branch" list="branch-list" value={form.branch} onChange={set('branch')} hint="Pick one or type any place name" />

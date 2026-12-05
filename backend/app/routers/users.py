@@ -61,6 +61,7 @@ class UserIn(Form):
     role: str = "FACULTY"
     branch: str = Field(default="Chennai Center", max_length=80)  # any place name
     employeeStatus: Literal["Working", "Relieved"] = "Working"  # v95
+    relievingDate: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")  # v97: DOR, required when Relieved
 
 
 class UserPatch(Form):
@@ -74,6 +75,7 @@ class UserPatch(Form):
     branch: str | None = Field(default=None, max_length=80)
     active: bool | None = None
     employeeStatus: Literal["Working", "Relieved"] | None = None  # v95
+    relievingDate: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")  # v97
 
 
 class LoginIn(BaseModel):
@@ -95,6 +97,8 @@ def create_user(body: UserIn, _: dict = Depends(employee_editors)):
         raise HTTPException(409, "That Short Name is already used")
     if db.users.find_one({"employeeId": body.employeeId}):
         raise HTTPException(409, "That Employee ID is already used")
+    if body.employeeStatus == "Relieved" and not body.relievingDate:
+        raise HTTPException(422, "Date of relieving (DOR) is required for a relieved employee")
     doc = body.model_dump()
     doc["role"] = check_role(body.role)
     if doc["role"] == "MANAGER":
@@ -165,6 +169,8 @@ def update_user(user_id: str, body: UserPatch, me: dict = Depends(employee_edito
     status = patch.get("employeeStatus")
     was_relieved = u.get("employeeStatus") == "Relieved"
     if status == "Relieved" and not was_relieved:
+        if not patch.get("relievingDate"):
+            raise HTTPException(422, "Date of relieving (DOR) is required for a relieved employee")
         if u["role"] == "MANAGER" or u["_id"] == me.get("_id"):
             raise HTTPException(400, "This account cannot be relieved")
         patch.update(active=False, relievedAt=now_iso, relievedBy=me["name"], autoInactive=False, inactiveAt=now_iso, inactiveBy=me["name"], inactiveReason="Relieved")
@@ -173,7 +179,7 @@ def update_user(user_id: str, body: UserPatch, me: dict = Depends(employee_edito
         if not is_super_admin(me):
             raise HTTPException(403, "Only the Super Admin can change a relieved employee back to Working")
         patch.update(active=True, reactivatedAt=now_iso, reactivatedBy=me["name"])
-        unset = {"relievedAt": "", "relievedBy": "", "autoInactive": "", "inactiveReason": "", "inactiveAt": "", "inactiveBy": ""}
+        unset = {"relievingDate": "", "relievedAt": "", "relievedBy": "", "autoInactive": "", "inactiveReason": "", "inactiveAt": "", "inactiveBy": ""}
     elif was_relieved and patch.get("active") is True:
         raise HTTPException(400, "This employee is relieved. The Super Admin changes the status to Working first.")
     elif patch.get("active") is True and not was_active:

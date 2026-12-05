@@ -163,6 +163,19 @@ export default function MasterList() {
     return list.filter((r) => def.fields.some((f) => display(f, r[f.key], lookups).toLowerCase().includes(s)));
   }, [data, q, def, lookups]);
 
+  // v97: click a date column (Start Date, End Date ...) to sort; click again to reverse, a third time for the default order.
+  const [sort, setSort] = useState(null);
+  const onSort = (k) => { setPage(1); setSort((s) => (!s || s.key !== k ? { key: k, dir: 'asc' } : s.dir === 'asc' ? { key: k, dir: 'desc' } : null)); };
+  const sortedRows = useMemo(() => {
+    if (!sort) return rows;
+    const m = sort.dir === 'asc' ? 1 : -1;
+    return [...rows].sort((a, b) => {
+      const x = String(a[sort.key] || ''), y = String(b[sort.key] || '');
+      if (!x !== !y) return x ? -1 : 1; // empty dates always last
+      return x < y ? -m : x > y ? m : 0;
+    });
+  }, [rows, sort]);
+
   // Ticked rows that still exist (a reload or search may have removed some).
   const pickedIds = useMemo(() => (data || []).filter((r) => picked.has(r.id)).map((r) => r.id), [data, picked]);
 
@@ -331,7 +344,7 @@ export default function MasterList() {
   };
   const exportFile = (fmt) => exportTable(fmt, def.label.toLowerCase().replace(/\s+/g, '-'), def.fields.map((f) => ({ header: f.label, value: (r) => display(f, r[f.key], lookups) })), rows, def.label);
 
-  const paged = rows.slice((page - 1) * pageSize, page * pageSize);
+  const paged = sortedRows.slice((page - 1) * pageSize, page * pageSize);
   const pageIds = paged.map((r) => r.id);
   const pageAll = pageIds.length > 0 && pageIds.every((id) => picked.has(id));
   const pageSome = pageIds.some((id) => picked.has(id));
@@ -359,6 +372,7 @@ export default function MasterList() {
       key: f.key,
       header: f.label,
       align: f.type === 'number' ? 'right' : undefined,
+      sortable: f.type === 'date',
       render: (r) => {
         // tableMerge: an empty value shows the other field instead (Faculty: internal, or the external faculty).
         const m = f.tableMerge && !r[f.key] && r[f.tableMerge.key] ? display({ type: 'lookup', source: f.tableMerge.source }, r[f.tableMerge.key], lookups) : null;
@@ -467,7 +481,7 @@ export default function MasterList() {
           <ErrorState message={error} onRetry={reload} />
         ) : (
           <>
-            <DataTable dense columns={columns} rows={paged} loading={loading} caption={def.label} minWidth="min-w-[800px]" empty={<EmptyState title={`No ${def.label.toLowerCase()} records yet`} message={`Use "Add ${def.label}" to create the first one.`} />} />
+            <DataTable dense columns={columns} rows={paged} sort={sort} onSort={onSort} loading={loading} caption={def.label} minWidth="min-w-[800px]" empty={<EmptyState title={`No ${def.label.toLowerCase()} records yet`} message={`Use "Add ${def.label}" to create the first one.`} />} />
             {rows.length > 10 && <Pagination page={page} pageSize={pageSize} total={rows.length} onPageChange={setPage} onPageSizeChange={(n) => { setPageSize(n); setPage(1); }} />}
           </>
         )}
