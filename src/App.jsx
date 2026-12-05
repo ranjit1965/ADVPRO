@@ -35,6 +35,7 @@ import NotFound from './pages/NotFound';
 import RoleAccess from './pages/master/RoleAccess';
 import DeletedEmployees from './pages/master/DeletedEmployees';
 import InactiveEmployees from './pages/master/InactiveEmployees';
+import RelievedEmployees from './pages/master/RelievedEmployees';
 import DropdownValues from './pages/master/DropdownValues';
 import AttendanceEntry from './pages/attendance/AttendanceEntry';
 import AttendancePrint from './pages/attendance/AttendancePrint';
@@ -86,6 +87,7 @@ export default function App() {
               <Route path="master/role-access" element={<RoleAccess />} />
               <Route path="master/dropdown-values" element={<DropdownValues />} />
               <Route path="master/inactive-employees" element={<InactiveEmployees />} />
+              <Route path="master/relieved-employees" element={<RelievedEmployees />} />
               <Route path="master/deleted-employees" element={<DeletedEmployees />} />
               <Route path="master/deleted-employees/:userId" element={<DeletedEmployees />} />
               <Route path="master/external-faculty-report" element={<ExternalFacultyReport />} />

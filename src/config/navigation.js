@@ -26,6 +26,7 @@ const ADMIN_PAGES = [
   { key: 'data-upload', label: 'Data Upload', to: '/admin/data-upload', roles: ADMIN_ONLY },
   { key: 'admin-employees', label: 'Employees', to: '/master/employees' },
   { key: 'admin-inactive-employees', label: 'Inactive Employees', to: '/master/inactive-employees', roles: ['HR', 'MIS', 'ADMIN', 'MANAGER'] },
+  { key: 'admin-relieved-employees', label: 'Relieved Employees', to: '/master/relieved-employees', roles: ['HR', 'MIS', 'ADMIN', 'MANAGER'] },
   { key: 'admin-batch', label: 'Batch', to: '/master/batches', roles: ADMIN_ONLY },
   { key: 'admin-batch-import', label: 'Batch Import', to: '/master/batch-import', roles: ADMIN_ONLY },
   {
@@ -43,7 +44,7 @@ const ADMIN_PAGES = [
   { key: 'admin-dropdown-values', label: 'Dropdown Values', to: '/master/dropdown-values' },
 ];
 // v71: not in the MIS menu
-const MIS_HIDDEN = ['admin-inactive-employees', 'admin-biometric', 'admin-dropdown-values'];
+const MIS_HIDDEN = ['admin-inactive-employees', 'admin-relieved-employees', 'admin-biometric', 'admin-dropdown-values'];
 const HR_PAGE_ROLES = ['HR', 'MIS', 'ADMIN', 'MANAGER'];
 // v60: Attendance is inside the Admin and HR menus (no longer its own menu on the left).
 const ATTENDANCE_GROUP = (prefix) => ({

@@ -173,6 +173,16 @@ export default function MasterList() {
     setFromRequest(null);
     setForm(Object.fromEntries(def.fields.map((f) => [f.key, f.default ?? ''])));
   };
+  // v95: a name that is already in the list is refused while typing (same rule as the server: spaces and case ignored).
+  const dupError = useMemo(() => {
+    const u = def?.unique;
+    if (!form || !u || !form[u]) return {};
+    const norm = (v) => String(v || '').trim().replace(/\s+/g, ' ').toLowerCase();
+    const label = def.fields.find((f) => f.key === u)?.label || u;
+    const hit = (data || []).find((r) => r.id !== form.id && norm(r[u]) === norm(form[u]));
+    return hit ? { [u]: `${label} "${String(form[u]).trim()}" already exists. Enter a new ${label.toLowerCase()}.` } : {};
+  }, [def, form, data]);
+
   const validate = () => {
     const errs = {};
     def.fields.forEach((f) => {
@@ -187,6 +197,7 @@ export default function MasterList() {
         if (f.pattern && !new RegExp(f.pattern).test(String(v))) errs[f.key] = 'Not valid';
       }
     });
+    Object.assign(errs, dupError);
     setErrors(errs);
     return !Object.keys(errs).length;
   };
@@ -467,7 +478,7 @@ export default function MasterList() {
         {form && (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             {def.fields.filter((f) => shown(f, form)).map((f) => (
-              <FieldInput key={f.key} f={f} value={form[f.key]} error={errors[f.key]} lookups={lookups} onChange={(v) => setForm((s) => ({ ...s, [f.key]: v }))} onAddNew={f.addNew ? () => openAddNew(f) : undefined} />
+              <FieldInput key={f.key} f={f} value={form[f.key]} error={dupError[f.key] || errors[f.key]} lookups={lookups} onChange={(v) => setForm((s) => ({ ...s, [f.key]: v }))} onAddNew={f.addNew ? () => openAddNew(f) : undefined} />
             ))}
           </div>
         )}

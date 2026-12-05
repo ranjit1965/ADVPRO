@@ -18,7 +18,7 @@ import { formatDateTime, formatDuration, monthLabel, toISODate } from '../utils/
 
 const ROLE_OPTIONS = [ROLES.FACULTY, ROLES.HR, ROLES.MIS, ROLES.ADMIN].map((r) => ({ value: r, label: r }));
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-const EMPTY = { code: '', employeeId: '', name: '', phone: '', personalEmail: '', email: '', role: 'FACULTY', branch: 'Chennai Center' };
+const EMPTY = { code: '', employeeId: '', name: '', phone: '', personalEmail: '', email: '', role: 'FACULTY', branch: 'Chennai Center', employeeStatus: 'Working' };
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**
@@ -85,7 +85,7 @@ export default function Users() {
   }
 
   const openNew = () => { setForm(EMPTY); setErrors({}); setEditing('new'); };
-  const openEdit = (r) => { setForm({ ...EMPTY, ...r, email: r.email || '', personalEmail: r.personalEmail || '', phone: r.phone || '', employeeId: r.employeeId || '' }); setErrors({}); setEditing(r.userId); };
+  const openEdit = (r) => { setForm({ ...EMPTY, ...r, employeeStatus: r.employeeStatus || 'Working', email: r.email || '', personalEmail: r.personalEmail || '', phone: r.phone || '', employeeId: r.employeeId || '' }); setErrors({}); setEditing(r.userId); };
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
 
   const save = async () => {
@@ -103,11 +103,11 @@ export default function Users() {
     try {
       const body = {
         code: form.code.toUpperCase(), employeeId: form.employeeId, name: form.name.trim().toUpperCase(), phone: form.phone.replace(/[\s-]/g, ''),
-        personalEmail: form.personalEmail.trim(), email: form.email.trim() || null, role: form.role, branch: form.branch.trim(),
+        personalEmail: form.personalEmail.trim(), email: form.email.trim() || null, role: form.role, branch: form.branch.trim(), employeeStatus: form.employeeStatus || 'Working',
       };
       if (isNew) await api.createUser(body);
       else await api.updateUser(editing, body);
-      toast.success(isNew ? 'Employee added.' : 'Employee updated.');
+      toast.success(form.employeeStatus === 'Relieved' ? 'Saved. This employee moved to Relieved Employees.' : isNew ? 'Employee added.' : 'Employee updated.');
       setEditing(null);
       load();
     } catch (e) {
@@ -225,6 +225,7 @@ export default function Users() {
     { key: 'email', header: 'Official / Personal email', hideOnMobile: true, render: (r) => [r.email, r.personalEmail].filter(Boolean).join(' · ') },
     { key: 'hours', header: `Hours, ${monthLabel(month)}`, align: 'right', render: (r) => (hours[r.code] ? <span className="tabular-nums">{formatDuration(hours[r.code].totalMinutes)}</span> : <span className="text-ink-400">-</span>) },
     { key: 'days', header: 'Days', align: 'right', hideOnMobile: true, render: (r) => hours[r.code]?.days ?? '-' },
+    { key: 'employeeStatus', header: 'Employee status', hideOnMobile: true, render: () => <span className="text-ink-700">Working</span> },
     {
       key: 'active',
       header: 'Status',
@@ -277,6 +278,7 @@ export default function Users() {
           canEdit && (
             <div className="flex flex-wrap gap-2">
               <Button variant="secondary" icon={UsersIcon} onClick={() => navigate('/master/inactive-employees')}>Inactive employees</Button>
+              <Button variant="secondary" icon={UserX} onClick={() => navigate('/master/relieved-employees')}>Relieved employees</Button>
               <Button variant="secondary" icon={CalendarX} onClick={openCheck}>Missing entries check</Button>
               <Button icon={Plus} onClick={openNew}>Add employee</Button>
             </div>
@@ -373,6 +375,7 @@ export default function Users() {
           <Input label="Phone (WhatsApp)" required inputMode="tel" maxLength={15} value={form.phone} error={errors.phone} onChange={set('phone')} />
           <Input label="Personal email" required type="email" value={form.personalEmail} error={errors.personalEmail} onChange={set('personalEmail')} />
           <Input label="Official email" type="email" value={form.email} error={errors.email} onChange={set('email')} hint="Optional, can be added later" />
+          <Select label="Employee Status" required sort={false} options={['Working', 'Relieved']} value={form.employeeStatus} onChange={set('employeeStatus')} hint="Relieved: moves to Master › Relieved Employees, cannot sign in and is hidden from every dropdown. Only the Super Admin can change back to Working." />
           <Select label="Role" required disabled={form.role === ROLES.MANAGER} options={form.role === ROLES.MANAGER && !roleOptions.some((o) => o.value === ROLES.MANAGER) ? [...roleOptions, { value: ROLES.MANAGER, label: 'Super Admin' }] : roleOptions} value={form.role} onChange={set('role')} hint={user.role === ROLES.MANAGER ? 'Roles are created in Master › Roles & Access' : undefined} />
           <div>
             <Input label="Branch" list="branch-list" value={form.branch} onChange={set('branch')} hint="Pick one or type any place name" />

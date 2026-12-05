@@ -142,7 +142,7 @@ def faculty_list() -> list[dict]:
     # v62: Faculty Lab Support (and any role named "lab support") is listed with the faculty everywhere.
     lab = re.compile(r"lab[\s_-]*support", re.I)
     roles = ["FACULTY", *[r["key"] for r in db.db.roles.find({}, {"key": 1, "label": 1}) if lab.search(r.get("key", "")) or lab.search(r.get("label", ""))]]
-    cur = db.users.find({"role": {"$in": roles}}, {"_id": 0, "code": 1, "name": 1, "employeeId": 1, "active": 1, "role": 1})
+    cur = db.users.find({"role": {"$in": roles}, "employeeStatus": {"$ne": "Relieved"}}, {"_id": 0, "code": 1, "name": 1, "employeeId": 1, "active": 1, "role": 1})
     return sorted(({**f, "active": f.get("active", True)} for f in cur), key=lambda f: (not f["active"], natural_key(f["name"])))
 
 
@@ -156,7 +156,7 @@ def get_lookups(_: dict = Depends(current_user)):
     labels = {r["key"]: r["label"] for r in roles_list()}
     out["employees"] = sorted(
         ({**u, "active": u.get("active", True), "roleLabel": labels.get(u.get("role"), u.get("role"))}
-         for u in db.users.find({"role": {"$ne": "MANAGER"}}, {"_id": 0, "userId": 1, "code": 1, "employeeId": 1, "name": 1, "role": 1, "active": 1, "joiningDate": 1})),  # v75: the Super Admin does not enter reports
+         for u in db.users.find({"role": {"$ne": "MANAGER"}, "employeeStatus": {"$ne": "Relieved"}}, {"_id": 0, "userId": 1, "code": 1, "employeeId": 1, "name": 1, "role": 1, "active": 1, "joiningDate": 1})),  # v75: the Super Admin does not enter reports
         key=lambda u: (not u["active"], natural_key(u["name"])),
     )
     # Batch, asset, register-number and vendor dropdowns come from the Master collections.

@@ -55,7 +55,7 @@ CODES = [
 VALID = {c["code"] for c in CODES}
 # v59: what a letter in the biometric file's day cell shows in Daily Entry Submission
 BIO_MARKS = {"C": "C", "E": "E", "A": "A", "O": "O", "H": "H", "W": "W"}  # v67: every letter shows as it is (C casual, E earned leave)
-DECLARE_MARKS = {"Week off": "W", "Leave": "X", "Absent": "X"}  # v60: the Declare dropdown of the daily entry
+DECLARE_MARKS = {"Week off": "W", "Leave": "X", "Absent": "X"}  # v95: declared leave is X only (no A)  # v60: the Declare dropdown of the daily entry
 
 
 class Mark(BaseModel):
@@ -100,9 +100,11 @@ def auto_marks(month: str, today: date | None = None) -> dict[str, dict[str, str
         out.setdefault(code, {})[str(int(d8[8:]))] = "S"
     # 3. v67: Daily Entry Submission shows S (entry made) or # (no entry). The only letter taken from the biometric
     #    file is A (absent), on a day without an entry; its times and the other letters show only in the Time Sheet.
-    for b in db.db.biometric_days.find({"date": rng, "mark": "A"}, {"_id": 0, "code": 1, "date": 1}):
+    # v95: the letters C (casual), E (earned), O (on duty) and W (week off) of the biometric file also show on a day
+    #      without an entry (they replace the #); A stays as it was.
+    for b in db.db.biometric_days.find({"date": rng, "mark": {"$in": ["A", "C", "E", "O", "W"]}}, {"_id": 0, "code": 1, "date": 1, "mark": 1}):
         if (b["code"], b["date"]) not in first_start:
-            out.setdefault(b["code"], {})[str(int(b["date"][8:]))] = "A"
+            out.setdefault(b["code"], {})[str(int(b["date"][8:]))] = BIO_MARKS.get(b["mark"], b["mark"])
     # 3b. v60: declared in the daily entry: Week off -> W, Absent -> A (an entry that day still shows S)
     for dcl in db.db.day_declarations.find({"date": rng}, {"_id": 0, "code": 1, "date": 1, "kind": 1}):
         if (dcl["code"], dcl["date"]) not in first_start:
@@ -212,7 +214,7 @@ def timesheet(month: str = Query(..., pattern=MONTH_RE), _: dict = Depends(staff
         r = rows.setdefault(dcl["code"], {"code": dcl["code"], "name": dcl["code"], "days": {}})
         cur = r["days"].setdefault(str(int(dcl["date"][8:])), {"start": None, "end": None, "entries": 0})
         if not cur.get("start") and not cur.get("mark"):
-            cur["mark"] = "W" if dcl.get("kind") == "Week off" else "A"
+            cur["mark"] = "W" if dcl.get("kind") == "Week off" else "X"
     # v59: holidays show as H for everyone, so every employee is listed
     hols = holidays.in_month(month)
     if hols:

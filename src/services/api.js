@@ -663,6 +663,11 @@ export async function getInactiveUsers() {
   return request('/users/inactive/list');
 }
 
+/** GET /api/users/relieved/list (v95): relieved employees. */
+export async function getRelievedUsers() {
+  return request('/users/relieved/list');
+}
+
 /** PUT /api/users/auto-inactive/roles (Super Admin): roles the missing-entry check makes inactive. */
 export async function setAutoInactiveRoles(roles) {
   return request('/users/auto-inactive/roles', { method: 'PUT', body: { roles } });

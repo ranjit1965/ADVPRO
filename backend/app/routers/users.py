@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, EmailStr, Field
@@ -52,6 +53,7 @@ class UserIn(Form):
     email: EmailStr | None = None  # official email, can be added later
     role: str = "FACULTY"
     branch: str = Field(default="Chennai Center", max_length=80)  # any place name
+    employeeStatus: Literal["Working", "Relieved"] = "Working"  # v95
 
 
 class UserPatch(Form):
@@ -64,6 +66,7 @@ class UserPatch(Form):
     role: str | None = None
     branch: str | None = Field(default=None, max_length=80)
     active: bool | None = None
+    employeeStatus: Literal["Working", "Relieved"] | None = None  # v95
 
 
 class LoginIn(BaseModel):
@@ -73,11 +76,11 @@ class LoginIn(BaseModel):
 
 @router.get("")
 def list_users(_: dict = Depends(people_view)):  # HR: read-only
-    return [public_user(u) for u in db.users.find().sort("name")]
+    return [public_user(u) for u in db.users.find({"employeeStatus": {"$ne": "Relieved"}}).sort("name")]  # v95: relieved people are in Relieved Employees
 
 
 @router.post("", status_code=201)
-def create_user(body: UserIn, _: dict = Depends(manager_only)):
+def create_user(body: UserIn, _: dict = Depends(manager_only)):  # noqa: E501
     """Adds the employee without a login. Until the Super Admin gives a User ID and password, the User ID
     is the Short Name and nobody can sign in with it."""
     code = body.code.upper()
@@ -95,9 +98,11 @@ def create_user(body: UserIn, _: dict = Depends(manager_only)):
         userIdLower=code.lower(),
         name=body.name.strip().upper(),
         branch=body.branch.strip() or "Chennai Center",
-        active=True,
+        active=body.employeeStatus != "Relieved",
         createdAt=datetime.now(timezone.utc).isoformat(),
     )
+    if body.employeeStatus == "Relieved":
+        doc.update(relievedAt=datetime.now(timezone.utc).isoformat(), relievedBy=_["name"])
     db.users.insert_one(doc)
     return public_user(doc)
 
@@ -149,7 +154,22 @@ def update_user(user_id: str, body: UserPatch, me: dict = Depends(manager_only))
         patch["branch"] = patch["branch"].strip() or "Chennai Center"
     unset = {}
     was_active = u.get("active", True)
-    if patch.get("active") is True and not was_active:
+    now_iso = datetime.now(timezone.utc).isoformat()
+    status = patch.get("employeeStatus")
+    was_relieved = u.get("employeeStatus") == "Relieved"
+    if status == "Relieved" and not was_relieved:
+        if u["role"] == "MANAGER" or u["_id"] == me.get("_id"):
+            raise HTTPException(400, "This account cannot be relieved")
+        patch.update(active=False, relievedAt=now_iso, relievedBy=me["name"], autoInactive=False, inactiveAt=now_iso, inactiveBy=me["name"], inactiveReason="Relieved")
+        unset = {"sessionId": ""}
+    elif status == "Working" and was_relieved:
+        if not is_super_admin(me):
+            raise HTTPException(403, "Only the Super Admin can change a relieved employee back to Working")
+        patch.update(active=True, reactivatedAt=now_iso, reactivatedBy=me["name"])
+        unset = {"relievedAt": "", "relievedBy": "", "autoInactive": "", "inactiveReason": "", "inactiveAt": "", "inactiveBy": ""}
+    elif was_relieved and patch.get("active") is True:
+        raise HTTPException(400, "This employee is relieved. The Super Admin changes the status to Working first.")
+    elif patch.get("active") is True and not was_active:
         # Made active again by a manager / admin: the missing-entry check counts only the days after today.
         patch.update(reactivatedAt=datetime.now(timezone.utc).isoformat(), reactivatedBy=me["name"])
         unset = {"autoInactive": "", "inactiveReason": "", "inactiveAt": "", "inactiveBy": ""}
@@ -221,7 +241,13 @@ def delete_user(user_id: str, me: dict = Depends(super_admin_only)):
 @router.get("/inactive/list")
 def list_inactive(_: dict = Depends(people_view)):
     """Inactive Employees: everyone who cannot sign in now (made inactive by hand or by the missing-entry check)."""
-    return [public_user(u) for u in db.users.find({"active": False}).sort("inactiveAt", -1)]
+    return [public_user(u) for u in db.users.find({"active": False, "employeeStatus": {"$ne": "Relieved"}}).sort("inactiveAt", -1)]
+
+
+@router.get("/relieved/list")
+def list_relieved(_: dict = Depends(people_view)):
+    """v95: Relieved Employees: people who left the company. Only the Super Admin changes one back to Working."""
+    return [public_user(u) for u in db.users.find({"employeeStatus": "Relieved"}).sort("relievedAt", -1)]
 
 
 @router.get("/deleted/list")
