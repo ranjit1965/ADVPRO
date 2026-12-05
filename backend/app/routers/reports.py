@@ -419,10 +419,10 @@ def pending_entries(date_: date | None = Query(None, alias="date"), _: dict = De
             if u["code"] in done or _is_off_day(u["code"], date_):
                 continue
             rows.append({"code": u["code"], "name": u["name"], "phone": u.get("phone") or "", "days": [iso], "hours": h,
-                         "canSend": h >= limit, "sendDate": iso, "sentAt": sent.get(f"{u['code']}|{iso}")})
+                         "canSend": True, "sendDate": iso, "sentAt": sent.get(f"{u['code']}|{iso}")})
     else:
         today = now.date()
-        oldest = today - timedelta(days=12)
+        oldest = min(today - timedelta(days=12), today.replace(day=1))  # v94: at least the whole month
         for u in users:
             first = oldest
             for key in ("createdAt", "reactivatedAt"):
@@ -431,7 +431,7 @@ def pending_entries(date_: date | None = Query(None, alias="date"), _: dict = De
                     first = d0 + timedelta(days=1)
             missed, d = [], first
             while d < today:
-                if hours_since(d) >= limit and not _is_off_day(u["code"], d):
+                if not _is_off_day(u["code"], d):  # v94: yesterday too (Send is enabled for every missed day)
                     missed.append(d.isoformat())
                 d += timedelta(days=1)
             if not missed:

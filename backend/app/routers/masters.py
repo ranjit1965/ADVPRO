@@ -131,7 +131,11 @@ def external_faculty_report(month: str = Query(..., pattern=r"^\d{4}-(0[1-9]|1[0
 def list_records(key: str, _: dict = Depends(master_roles)):
     if key == "batches":
         batch_status.auto_complete()  # end date reached: Completed (once; Admin can change it back)
-    return [clean(d) for d in collection(key).find().sort("id", 1)]
+    rows = list(collection(key).find().sort("id", 1))
+    if key == "batches":  # v94: the newest batch (last added) is the first row
+        num = lambda d: int(m.group()) if (m := re.search(r"\d+", str(d.get("id") or ""))) else 0  # noqa: E731
+        rows.sort(key=lambda d: (str(d.get("createdAt") or ""), num(d)), reverse=True)
+    return [clean(d) for d in rows]
 
 
 def _can_edit(key: str, me: dict) -> None:

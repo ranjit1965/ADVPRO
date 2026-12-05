@@ -1,4 +1,4 @@
-# Daily Entry Report (v93)
+# Daily Entry Report (v94)
 
 A modern React frontend for the Advpro **Faculty Daily Activity** application. It keeps the
 existing workflow (menu structure, the Faculty Daily Activity Entry screen with its nine
@@ -1237,3 +1237,7 @@ React 19, Vite 7, Tailwind CSS 4, React Router 7, Recharts, ExcelJS, lucide-reac
 
 ### v93
 * MIS role: when a batch ends (end date and class end time reached, status Completed) a pop-up lists Batch No, assigned faculty (internal, external or other) and start / end dates of all ended batches together. It shows again on every page load until MIS presses Close (closing is remembered per MIS user). Only batches that ended in the last 30 days are listed. New endpoints `GET /api/batch-alerts` and `POST /api/batch-alerts/close` (MIS only).
+
+### v94
+* HR dashboard "Entry not completed": the main list now shows everyone with a missed working day before today (yesterday too, earlier days, the whole month; Sundays, holidays, Leave and Week off excluded), and the Send button is enabled for every row (no 38-hour wait). "Pick a date" works the same. The 38 hours still count for the 72-hour inactive countdown ("Inactive from" date unchanged). The tab is now called "Not completed".
+* Master > Batch: the newest batch (last added) is the first row; older batches follow.

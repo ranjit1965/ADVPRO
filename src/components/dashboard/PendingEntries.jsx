@@ -43,12 +43,12 @@ export default function PendingEntries({ canSend }) {
         <div>
           <p className="text-sm font-semibold text-ink-900">Entry not completed ({rows.length})</p>
           <p className="text-xs text-ink-500">
-            {mode === 'overdue' ? `Daily entry still missing ${data?.afterHours || 38} hours after the day ended. Send a WhatsApp reminder; the login becomes inactive 72 hours after the missed day's deadline.` : 'People with no daily entry on this date. Sundays, holidays, Leave and Week off are left out.'}
+            {mode === 'overdue' ? `Everyone with a missed daily entry before today (yesterday, earlier days, the whole month). Send a WhatsApp reminder any time; the login becomes inactive 72 hours after the missed day's deadline.` : 'People with no daily entry on this date. Sundays, holidays, Leave and Week off are left out. Send is available for every one of them.'}
           </p>
         </div>
         <div className="flex items-end gap-2">
           <div className="inline-flex rounded-lg border border-ink-200 p-0.5 text-xs">
-            <button type="button" onClick={() => setMode('overdue')} className={`rounded-md px-2.5 py-1.5 ${mode === 'overdue' ? 'bg-brand-50 font-semibold text-brand-700' : 'text-ink-600'}`}>{data?.afterHours || 38}+ hours</button>
+            <button type="button" onClick={() => setMode('overdue')} className={`rounded-md px-2.5 py-1.5 ${mode === 'overdue' ? 'bg-brand-50 font-semibold text-brand-700' : 'text-ink-600'}`}>Not completed</button>
             <button type="button" onClick={() => setMode('date')} className={`rounded-md px-2.5 py-1.5 ${mode === 'date' ? 'bg-brand-50 font-semibold text-brand-700' : 'text-ink-600'}`}>Pick a date</button>
           </div>
           {mode === 'date' && <div className="w-40"><Input label="Date" type="date" value={date} max={today()} onChange={(e) => setDate(e.target.value || today())} /></div>}
@@ -69,10 +69,10 @@ export default function PendingEntries({ canSend }) {
                   <td className="py-2 pr-3 text-ink-600">{r.code}</td>
                   <td className="py-2 pr-3 text-ink-700">{r.days.map((d) => d.split('-').reverse().slice(0, 2).join('/')).join(', ')}{r.inactiveOn && <span className="block text-[11px] text-danger-600">Inactive from {r.inactiveOn.split('-').reverse().join('/')}</span>}</td>
                   <td className="py-2 pr-3 text-ink-700">{r.phone || <span className="text-danger-600">No number</span>}</td>
-                  <td className="py-2 pr-3 text-ink-600">{r.sentAt ? `Reminder sent ${new Date(r.sentAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : r.canSend ? 'Not completed' : 'Not due yet'}</td>
+                  <td className="py-2 pr-3 text-ink-600">{r.sentAt ? `Reminder sent ${new Date(r.sentAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : 'Not completed'}</td>
                   {canSend && (
                     <td className="py-2 text-right">
-                      <Button size="sm" variant="secondary" icon={r.sentAt ? MessageCircle : Send} disabled={!r.phone || !r.canSend || busy === r.code} title={r.canSend ? undefined : `Available ${data?.afterHours || 38} hours after the day ends`} onClick={() => send(r)}>
+                      <Button size="sm" variant="secondary" icon={r.sentAt ? MessageCircle : Send} disabled={!r.phone || !r.canSend || busy === r.code} onClick={() => send(r)}>
                         {busy === r.code ? 'Sending…' : r.sentAt ? 'Send again' : 'Send'}
                       </Button>
                     </td>
