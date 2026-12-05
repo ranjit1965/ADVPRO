@@ -1,4 +1,4 @@
-# Daily Entry Report (v96)
+# Daily Entry Report (v98)
 
 A modern React frontend for the Advpro **Faculty Daily Activity** application. It keeps the
 existing workflow (menu structure, the Faculty Daily Activity Entry screen with its nine
@@ -1252,3 +1252,12 @@ React 19, Vite 7, Tailwind CSS 4, React Router 7, Recharts, ExcelJS, lucide-reac
 * Employees: adding, editing and relieving (Employee Status) is for **Admin and Super Admin** only; HR and MIS can view the list but the Add / Edit buttons and the server refuse them.
 * **Relieved Employees** is now in the Master menu (and the Admin menu) for Admin and Super Admin. Changing a relieved person back to Working is still Super Admin only.
 * HR dashboard "Entry not completed": button text is now "Send reminder" / "Resend reminder" (was Send / Send again); a person without a WhatsApp number shows the hint "No WhatsApp number".
+
+### v97
+* Employees: when Employee Status is **Relieved**, **DOR (date of relieving)** (date picker) is compulsory (screen and server). It shows in Relieved Employees.
+* HR dashboard "Entry not completed": the reminder button counts the reminders: **Send reminder** (first), then **Send reminder 2**, **Send reminder 3** ...; the status column shows "Reminder 1 sent hh:mm".
+* Master > Batch (and every master table with dates): click the **Start Date** / **End Date** headers to sort (click again to reverse, a third time for the default order, newest added first). Works for Admin, Super Admin, HR and MIS who open the page.
+* Already in v95 and unchanged: the Batch No "already exists" warning while typing, and the attendance letters C, E, O, W.
+
+### v98
+* Dashboard "Week off available" never shows a negative number (0 when more were taken than earned); the line under it now shows only "Taken N".

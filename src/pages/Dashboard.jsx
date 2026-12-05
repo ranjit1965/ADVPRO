@@ -164,7 +164,7 @@ export default function Dashboard() {
         <StatCard label="Self learning / sharing" value={hrs(data?.month?.selfLearning)} sub={`${monthLbl} · all time ${hrs(data?.allTime?.selfLearning)}`} icon={Lightbulb} tone="info" loading={loading} />
         <StatCard label="Faculty development" value={hrs(data?.month?.facultyDevelopment)} sub={`${monthLbl} · all time ${hrs(data?.allTime?.facultyDevelopment)}`} icon={Presentation} loading={loading} />
         <StatCard label="Students trained" value={data?.counters?.students ?? 0} sub={`College ${data?.counters?.collegeStudents ?? 0} · Center ${data?.counters?.centerStudents ?? 0}`} icon={Users} tone="accent" loading={loading} />
-        <StatCard label="Week off available" value={data?.weekOff?.available ?? 0} sub={`Earned ${data?.weekOff?.earned ?? 0} · taken ${data?.weekOff?.taken ?? 0}`} icon={CalendarCheck} tone="success" loading={loading} />
+        <StatCard label="Week off available" value={Math.max(0, data?.weekOff?.available ?? 0)} sub={`Taken ${data?.weekOff?.taken ?? 0}`} icon={CalendarCheck} tone="success" loading={loading} />
       </div>
 
       <WeekOffIncentive code={target.code} own={!other} data={data} loading={loading} canReset={['HR', 'ADMIN', 'MANAGER'].includes(user.role) && !!other} onChanged={reloadQuiet} />
