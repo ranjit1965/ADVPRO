@@ -1,4 +1,4 @@
-# Daily Entry Report (v92)
+# Daily Entry Report (v93)
 
 A modern React frontend for the Advpro **Faculty Daily Activity** application. It keeps the
 existing workflow (menu structure, the Faculty Daily Activity Entry screen with its nine
@@ -1234,3 +1234,6 @@ React 19, Vite 7, Tailwind CSS 4, React Router 7, Recharts, ExcelJS, lucide-reac
 
 ### v92
 * New menu item "Incentive Info" next to HR Policy (HR menu and MIS menu; `/hr-report/incentive-info`). Pictures show as photos (click to open, Download, Remove for MIS / HR); PDF, PowerPoint and other files are listed with View / Download. Faculty (any role with the HR menu) see it view-only. It no longer sits inside the HR Policy page. The Incentive Amount page still lists the files for MIS.
+
+### v93
+* MIS role: when a batch ends (end date and class end time reached, status Completed) a pop-up lists Batch No, assigned faculty (internal, external or other) and start / end dates of all ended batches together. It shows again on every page load until MIS presses Close (closing is remembered per MIS user). Only batches that ended in the last 30 days are listed. New endpoints `GET /api/batch-alerts` and `POST /api/batch-alerts/close` (MIS only).

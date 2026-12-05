@@ -667,3 +667,15 @@ export async function getInactiveUsers() {
 export async function setAutoInactiveRoles(roles) {
   return request('/users/auto-inactive/roles', { method: 'PUT', body: { roles } });
 }
+
+/* ---------- v93: ended-batch pop-up for the MIS role ---------- */
+
+/** GET /api/batch-alerts (MIS): batches that ended and are not closed yet. */
+export async function getBatchAlerts() {
+  return request('/batch-alerts');
+}
+
+/** POST /api/batch-alerts/close: close the pop-up for these batches (this MIS user only). */
+export async function closeBatchAlerts(ids) {
+  return request('/batch-alerts/close', { method: 'POST', body: { ids } });
+}

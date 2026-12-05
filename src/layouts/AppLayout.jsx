@@ -4,6 +4,7 @@ import Sidebar from '../components/layout/Sidebar';
 import Header from '../components/layout/Header';
 import ErrorBoundary from '../components/ErrorBoundary';
 import { ClaimWatcher } from '../components/incentive/Claims';
+import BatchEndedPopup from '../components/dashboard/BatchEndedPopup';
 import CelebrationReminder from '../components/dashboard/CelebrationReminder';
 import { HR_ROLES } from '../services/api';
 import { useAuth } from '../context/AuthContext';
@@ -35,6 +36,7 @@ export default function AppLayout() {
     <div className="min-h-screen">
       <ClaimWatcher />
       {HR_ROLES.includes(user?.role) && <CelebrationReminder />}
+      {user?.role === 'MIS' && <BatchEndedPopup />}
       <Sidebar collapsed={collapsed} onToggleCollapsed={() => setCollapsed((c) => !c)} mobileOpen={mobileOpen} onCloseMobile={() => setMobileOpen(false)} onLogout={handleLogout} />
       <div className={cn('flex min-h-screen flex-col transition-[padding] duration-200 print:!pl-0', collapsed ? 'lg:pl-[72px]' : 'lg:pl-64')}>
         <Header onOpenMobile={() => setMobileOpen(true)} onLogout={handleLogout} />
