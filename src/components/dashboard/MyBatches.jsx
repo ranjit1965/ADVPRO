@@ -3,12 +3,15 @@ import { Layers, Save } from 'lucide-react';
 import * as api from '../../services/api';
 import Card from '../ui/Card';
 import Button from '../ui/Button';
+import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { formatDate } from '../../utils/format';
 
 /** Faculty dashboard (v66): the faculty's batch records. Total Students is entered once the batch is Completed. */
 export default function MyBatches({ code, own, onChanged, className = 'mt-5' }) {
   const toast = useToast();
+  const { user } = useAuth();
+  const canSave = ['ADMIN', 'MANAGER'].includes(user?.role); // v100: only Admin and Super Admin store Total Students
   const [rows, setRows] = useState(null);
   const [vals, setVals] = useState({});
   const [busy, setBusy] = useState('');
@@ -31,7 +34,7 @@ export default function MyBatches({ code, own, onChanged, className = 'mt-5' }) 
   };
 
   return (
-    <Card className={className} bodyClassName="p-0" title={<span className="flex items-center gap-2"><Layers className="size-5 text-brand-600" aria-hidden /> Batch records</span>} description="Enter Total Students of a batch once it is Completed. They add to Students trained.">
+    <Card className={className} bodyClassName="p-0" title={<span className="flex items-center gap-2"><Layers className="size-5 text-brand-600" aria-hidden /> Batch records</span>} description={canSave ? 'Enter Total Students of a batch once it is Completed. They add to Students trained.' : 'Your batches. Total Students is entered by Admin once a batch is Completed and adds to Students trained.'}>
       {!rows?.length ? (
         <p className="p-5 text-[13px] text-ink-500">{rows ? 'No batches given yet.' : 'Loading…'}</p>
       ) : (
@@ -54,7 +57,7 @@ export default function MyBatches({ code, own, onChanged, className = 'mt-5' }) 
                     <td className="px-3 py-2">{b.status}</td>
                     <td className="px-3 py-2">
                       <div className="flex items-center justify-end gap-2">
-                        {done && own ? (
+                        {done && canSave ? (
                           <>
                             <input aria-label={`Total students of ${b.batchNo}`} inputMode="numeric" maxLength={5} className="field-control h-8 w-20 text-right" value={v} onChange={(e) => setVals((x) => ({ ...x, [b.id]: e.target.value.replace(/\D/g, '') }))} />
                             <Button size="sm" variant="secondary" icon={Save} loading={busy === b.id} disabled={v === '' || v === String(b.totalStudents ?? '')} onClick={() => save(b)}>Save</Button>

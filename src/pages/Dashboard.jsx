@@ -160,15 +160,11 @@ export default function Dashboard() {
         <StatCard label="Total Others time" value={hrs(data?.month?.others)} sub={`${monthLbl} · all time ${hrs(data?.allTime?.others)}`} icon={Coffee} tone="warning" loading={loading} />
         <StatCard label="Total batches taken" value={data?.counters?.batches ?? 0} sub="Batches given to you" icon={Layers} tone="accent" loading={loading} />
       </div>
-      <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Self learning / sharing" value={hrs(data?.month?.selfLearning)} sub={`${monthLbl} · all time ${hrs(data?.allTime?.selfLearning)}`} icon={Lightbulb} tone="info" loading={loading} />
         <StatCard label="Faculty development" value={hrs(data?.month?.facultyDevelopment)} sub={`${monthLbl} · all time ${hrs(data?.allTime?.facultyDevelopment)}`} icon={Presentation} loading={loading} />
+        <StatCard label="Students trained" value={data?.counters?.students ?? 0} sub={`College ${data?.counters?.collegeStudents ?? 0} · Center ${data?.counters?.centerStudents ?? 0}`} icon={Users} tone="accent" loading={loading} />
         <StatCard label="Week off available" value={Math.max(0, data?.weekOff?.available ?? 0)} sub={`Taken ${data?.weekOff?.taken ?? 0}`} icon={CalendarCheck} tone="success" loading={loading} />
-      </div>
-      <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <StatCard label="Total students trained" value={data?.counters?.students ?? 0} sub="Center + College batches" icon={Users} tone="accent" loading={loading} />
-        <StatCard label="Students trained · Center" value={data?.counters?.centerStudents ?? 0} sub="Total Students of Center batches" icon={Users} loading={loading} />
-        <StatCard label="Students trained · College" value={data?.counters?.collegeStudents ?? 0} sub="Total Students of College batches" icon={Users} tone="info" loading={loading} />
       </div>
 
       <WeekOffIncentive code={target.code} own={!other} data={data} loading={loading} canReset={['HR', 'ADMIN', 'MANAGER'].includes(user.role) && !!other} onChanged={reloadQuiet} />

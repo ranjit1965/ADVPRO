@@ -153,8 +153,8 @@ def set_batch_students(batch_id: str, body: StudentsIn, me: dict = Depends(curre
     b = db.db.master_batches.find_one({"id": batch_id})
     if not b:
         raise HTTPException(404, "Batch not found")
-    if me["role"] not in ("ADMIN", "MANAGER") and b.get("facultyCode") != me["code"]:
-        raise HTTPException(403, "Only the faculty of this batch can enter its students")
+    if me["role"] not in ("ADMIN", "MANAGER"):  # v100: only Admin and the Super Admin store Total Students
+        raise HTTPException(403, "Only Admin and the Super Admin can enter the Total Students of a batch")
     if b.get("status") != "Completed":
         raise HTTPException(409, "Total students can be entered once the batch is Completed")
     db.db.master_batches.update_one({"id": batch_id}, {"$set": {"totalStudents": body.students, "updatedBy": me["name"]}})

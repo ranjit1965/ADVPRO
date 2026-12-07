@@ -1,4 +1,4 @@
-# Daily Entry Report (v99)
+# Daily Entry Report (v101)
 
 A modern React frontend for the Advpro **Faculty Daily Activity** application. It keeps the
 existing workflow (menu structure, the Faculty Daily Activity Entry screen with its nine
@@ -1268,3 +1268,13 @@ React 19, Vite 7, Tailwind CSS 4, React Router 7, Recharts, ExcelJS, lucide-reac
 * Master > Batch: **Admin can delete** batches (single and bulk). **End Date is optional**; **Start Date stays mandatory**. "Batch Mode" label also in the backend copy of masters.json.
 * Batch-completed pop-up (v93, MIS) is now also shown to **Admin and Super Admin**. For them it lists every Completed batch whose **Total Students is empty** with a number box and Save; "Later" hides it for the session and it returns at the next sign-in until all are entered.
 * Faculty dashboard: separate cards **Total students trained**, **Students trained · Center** and **Students trained · College** (from Total Students of Completed batches: Batch Mode "Center" / "At Home" count as Center, "At College" as College).
+
+### v100
+* Faculty dashboard: the **Students trained** card is back in its earlier style (one card: total, with "College x · Center y" below); the three separate cards of v99 are removed.
+* Dashboard > Batch records is read-only for faculty (no box, no Save). Only **Admin and Super Admin** can enter and save Total Students (also enforced by the server).
+* Master > Batch: every row has **Delete** in the last column (Admin and Super Admin); it asks "Are you sure you want to delete ...?" first.
+
+### v101
+* Master > Batch: **Start date from / End date to** filters above the table (a batch is shown when it runs on any day in that range; an empty End Date counts as still open) with "Clear dates".
+* Batch **Excel / PDF** now first ask the start and end date of the batches wanted (pre-filled from the filters; empty = all) and export only those.
+* Monthly Report PDF / print: smaller gaps between sections, shorter charts, tighter table padding and the forced page break before the Biometric table removed, so pages fill up instead of leaving empty space. (Excel file layout unchanged: it has no page gaps.)

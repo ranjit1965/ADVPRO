@@ -104,6 +104,9 @@ function FieldInput({ f, value, error, onChange, lookups, onAddNew }) {
   }
 }
 
+/** v101: a batch is in the range when it runs on any day between from and to (an empty End Date means still open). */
+const inRange = (r, from, to) => (!to || (r.startDate || '') <= to) && (!from || !r.endDate || r.endDate >= from);
+
 /** Generic Master screen: list, search, add, edit, delete and export for one master collection. */
 export default function MasterList() {
   const { key } = useParams();
@@ -141,6 +144,9 @@ export default function MasterList() {
   const confirm = useConfirm();
   const { data, loading, error, reload } = useAsync(() => (def ? api.getMasterRecords(key) : Promise.resolve([])), [key]);
   const [q, setQ] = useState('');
+  const [from, setFrom] = useState(''); // v101: Batch: show the batches running between these dates
+  const [to, setTo] = useState('');
+  const [exportAsk, setExportAsk] = useState(null); // { fmt, from, to }: date range asked before Excel / PDF
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [form, setForm] = useState(null);
@@ -158,10 +164,11 @@ export default function MasterList() {
 
   const rows = useMemo(() => {
     const s = q.trim().toLowerCase();
-    const list = data || [];
+    let list = data || [];
+    if (key === 'batches' && (from || to)) list = list.filter((r) => inRange(r, from, to));
     if (!s || !def) return list;
     return list.filter((r) => def.fields.some((f) => display(f, r[f.key], lookups).toLowerCase().includes(s)));
-  }, [data, q, def, lookups]);
+  }, [data, q, def, lookups, from, to, key]);
 
   // v97: click a date column (Start Date, End Date ...) to sort; click again to reverse, a third time for the default order.
   const [sort, setSort] = useState(null);
@@ -242,7 +249,7 @@ export default function MasterList() {
   };
   const remove = async (r) => {
     const name = r[def.titleField] ? display(def.fields.find((f) => f.key === def.titleField), r[def.titleField], lookups) : r.id;
-    if (!(await confirm({ title: `Delete ${def.label}`, message: `Delete ${name}? This cannot be undone.`, confirmLabel: 'Delete', tone: 'danger' }))) return;
+    if (!(await confirm({ title: `Delete ${def.label}`, message: `Are you sure you want to delete ${name}? This cannot be undone.`, confirmLabel: 'Yes, delete', tone: 'danger' }))) return;
     try {
       await api.deleteMasterRecord(key, r.id);
       toast.success('Deleted.');
@@ -342,7 +349,25 @@ export default function MasterList() {
       setDeleting(false);
     }
   };
-  const exportFile = (fmt) => exportTable(fmt, def.label.toLowerCase().replace(/\s+/g, '-'), def.fields.map((f) => ({ header: f.label, value: (r) => display(f, r[f.key], lookups) })), rows, def.label);
+  const exportRows = (fmt, rs) => exportTable(fmt, def.label.toLowerCase().replace(/\s+/g, '-'), def.fields.filter((f) => !f.hidden).map((f) => ({ header: f.label, value: (r) => display(f, r[f.key], lookups) })), rs, def.label);
+  // Batch: Excel / PDF first ask the start and end date of the batches wanted (empty = all).
+  const exportFile = (fmt) => {
+    if (key !== 'batches') return exportRows(fmt, rows);
+    setExportAsk({ fmt, from, to });
+    return Promise.resolve();
+  };
+  const doExport = async () => {
+    const a = exportAsk;
+    setExportAsk(null);
+    const rs = rows.filter((r) => inRange(r, a.from, a.to));
+    if (!rs.length) return toast.error('No batches in those dates.');
+    try {
+      await exportRows(a.fmt, rs);
+      toast.success(a.fmt === 'pdf' ? 'PDF downloaded.' : 'Excel file downloaded.');
+    } catch (e) {
+      toast.error(`Could not create the file: ${e.message}`);
+    }
+  };
 
   const paged = sortedRows.slice((page - 1) * pageSize, page * pageSize);
   const pageIds = paged.map((r) => r.id);
@@ -455,6 +480,13 @@ export default function MasterList() {
       <Card bodyClassName="p-0">
         <div className="flex flex-wrap items-end gap-3 border-b border-ink-100 p-4">
           <Input label="Search" className="w-full max-w-xs" placeholder={`Search ${def.label.toLowerCase()}…`} value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} />
+          {key === 'batches' && (
+            <>
+              <div className="w-40"><DatePicker label="Start date from" value={from} onChange={(v) => { setFrom(v?.target ? v.target.value : v); setPage(1); }} /></div>
+              <div className="w-40"><DatePicker label="End date to" value={to} onChange={(v) => { setTo(v?.target ? v.target.value : v); setPage(1); }} /></div>
+              {(from || to) && <Button variant="ghost" size="sm" className="mb-1" onClick={() => { setFrom(''); setTo(''); setPage(1); }}>Clear dates</Button>}
+            </>
+          )}
           {canBulk && pickedIds.length > 0 && (
             <div role="status" className="flex flex-wrap items-center gap-2 rounded-lg border border-danger-500/30 bg-danger-50 px-3 py-1.5 text-[13px]">
               <span className="font-medium text-ink-800">{pickedIds.length} selected</span>
@@ -486,6 +518,16 @@ export default function MasterList() {
           </>
         )}
       </Card>
+
+      <Modal open={!!exportAsk} onClose={() => setExportAsk(null)} title={`Select batches for ${exportAsk?.fmt === 'pdf' ? 'PDF' : 'Excel'}`} description="Batches that run between these dates are included. Leave both empty for all batches."
+        footer={<><Button variant="secondary" onClick={() => setExportAsk(null)}>Cancel</Button><Button onClick={doExport}>Download</Button></>}>
+        {exportAsk && (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <DatePicker label="Start date from" value={exportAsk.from} onChange={(v) => setExportAsk((a) => ({ ...a, from: v?.target ? v.target.value : v }))} />
+            <DatePicker label="End date to" value={exportAsk.to} onChange={(v) => setExportAsk((a) => ({ ...a, to: v?.target ? v.target.value : v }))} />
+          </div>
+        )}
+      </Modal>
 
       <Modal open={!!form} onClose={closeForm} size="lg" title={form?.id ? `Edit ${def.label}` : fromRequest ? `Add ${def.label} from request` : `Add ${def.label}`}
         footer={<><Button variant="secondary" onClick={closeForm}>Cancel</Button><Button loading={saving} onClick={save}>Save</Button></>}>

@@ -260,3 +260,39 @@
 .animate-drop-in {
   animation: drop-in 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.15);
 }
+
+/* v101: monthly report PDF / print: less empty space (tighter gaps, shorter charts, no forced page breaks). */
+@media print {
+  .report {
+    font-size: 10.5px;
+  }
+  .report.space-y-8 > * + * {
+    margin-top: 10px !important;
+  }
+  .report .report-break {
+    break-before: auto !important;
+  }
+  .report .chart-box {
+    padding: 4px !important;
+  }
+  .report .chart-box > div {
+    height: 190px !important;
+  }
+  .report section h2 {
+    margin-bottom: 2px;
+  }
+  .report section > div.mt-3 {
+    margin-top: 4px !important;
+  }
+  .report .grid {
+    gap: 6px !important;
+  }
+  .report table th,
+  .report table td {
+    padding: 2px 3px !important;
+  }
+  .report .day-head td {
+    padding-top: 3px !important;
+    padding-bottom: 3px !important;
+  }
+}
