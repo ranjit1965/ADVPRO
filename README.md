@@ -1,4 +1,4 @@
-# Daily Entry Report (v101)
+# Daily Entry Report (v102)
 
 A modern React frontend for the Advpro **Faculty Daily Activity** application. It keeps the
 existing workflow (menu structure, the Faculty Daily Activity Entry screen with its nine
@@ -1278,3 +1278,7 @@ React 19, Vite 7, Tailwind CSS 4, React Router 7, Recharts, ExcelJS, lucide-reac
 * Master > Batch: **Start date from / End date to** filters above the table (a batch is shown when it runs on any day in that range; an empty End Date counts as still open) with "Clear dates".
 * Batch **Excel / PDF** now first ask the start and end date of the batches wanted (pre-filled from the filters; empty = all) and export only those.
 * Monthly Report PDF / print: smaller gaps between sections, shorter charts, tighter table padding and the forced page break before the Biometric table removed, so pages fill up instead of leaving empty space. (Excel file layout unchanged: it has no page gaps.)
+
+### v102
+* MIS "Batch completed" pop-up: new **Snooze** button (hides it until the next sign-in) next to **Close** (removes it for that MIS user). It lists the batches whose end date falls in the **current month** (was: last 30 days), every time MIS opens the app until closed. Admin / Super Admin pop-up (Total Students) also has Snooze.
+* Master > Batch: the tick boxes, "Select all" and "Delete selected" are removed (a wrong tick could delete every batch). Batches are deleted one row at a time with Delete and an "Are you sure" question.

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { CalendarCheck, Save, X } from 'lucide-react';
+import { BellOff, CalendarCheck, Save, X } from 'lucide-react';
 import * as api from '../../services/api';
 import Button from '../ui/Button';
 import Input from '../ui/Input';
@@ -41,7 +41,7 @@ export default function BatchEndedPopup() {
       live = false;
     };
   }, []);
-  if (!list.length || (admin && hidden)) return null;
+  if (!list.length || hidden) return null;
 
   const close = async () => {
     setBusy(true);
@@ -60,7 +60,7 @@ export default function BatchEndedPopup() {
           <div className="flex size-10 items-center justify-center rounded-full bg-brand-50 text-brand-700"><CalendarCheck className="size-5" aria-hidden /></div>
           <div>
             <h2 id="batch-ended-title" className="text-lg font-bold text-ink-900">Batch completed</h2>
-            <p className="text-[13px] text-ink-500">{admin ? `${list.length} completed batch${list.length > 1 ? 'es need' : ' needs'} the total number of students. Enter it and press Save; it comes back until all are entered.` : `${list.length} batch${list.length > 1 ? 'es have' : ' has'} reached the end date. This stays until you close it.`}</p>
+            <p className="text-[13px] text-ink-500">{admin ? `${list.length} completed batch${list.length > 1 ? 'es need' : ' needs'} the total number of students. Enter it and press Save; it comes back until all are entered.` : `${list.length} batch${list.length > 1 ? 'es have' : ' has'} reached the end date. Snooze shows it again at the next sign-in; Close removes it.`}</p>
           </div>
         </div>
         <div className="mt-4 max-h-[50vh] overflow-auto rounded-lg border border-ink-100">
@@ -89,7 +89,7 @@ export default function BatchEndedPopup() {
           </table>
         </div>
         <div className="mt-5 flex justify-end">
-          {admin ? <Button variant="secondary" icon={X} onClick={later}>Later</Button> : <Button variant="secondary" icon={X} loading={busy === true} onClick={close}>Close</Button>}
+          <div className="flex gap-2"><Button variant="secondary" icon={BellOff} onClick={later}>Snooze</Button>{!admin && <Button variant="secondary" icon={X} loading={busy === true} onClick={close}>Close</Button>}</div>
         </div>
       </div>
     </div>

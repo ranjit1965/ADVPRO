@@ -118,7 +118,7 @@ export default function MasterList() {
   // v61: batches are added and changed by Admin and the Super Admin only (others view them)
   const canEdit = key !== 'batches' || ['HR', 'ADMIN', 'MANAGER'].includes(user.role);
   // v62: the tick boxes (Delete selected) only on Batch, whose records come from the batch Excel file
-  const canBulk = canDelete && key === 'batches';
+  const canBulk = false; // v102: no tick boxes / Select all / Delete selected (a wrong tick could delete every batch); batches are deleted one row at a time
   const [opened, setOpened] = useState(null); // External Faculty › Open
   const { lookups, reload: reloadLookups } = useLookups();
   const toast = useToast();

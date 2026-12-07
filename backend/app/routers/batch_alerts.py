@@ -2,7 +2,7 @@
 v99: Admin / Super Admin: every Completed batch whose Total Students is still empty (any age), with a box to enter it
 (saved with PUT /api/dashboard/batches/{id}/students); it comes back at every sign-in until entered.
 
-GET  /api/batch-alerts        -> batches that ended in the last ALERT_DAYS days and that this MIS user has not closed
+GET  /api/batch-alerts        -> batches that ended in the current month and that this MIS user has not closed
                                  (batch no, assigned faculty, start / end dates). Shown again on every page load.
 POST /api/batch-alerts/close  -> {ids:[...]} marks them closed for this user only (collection batch_alert_closed).
 """
@@ -16,7 +16,6 @@ from ..security import require_roles
 
 router = APIRouter(prefix="/batch-alerts", tags=["batch-alerts"])
 mis_only = require_roles("MIS", "ADMIN", "MANAGER")  # v99: Admin and Super Admin get the pop-up too (with the Total Students box)
-ALERT_DAYS = 30
 closed = db.db.batch_alert_closed
 
 
@@ -44,7 +43,7 @@ def list_alerts(me: dict = Depends(mis_only)):
              "startDate": str(b.get("startDate") or "")[:10], "endDate": str(b.get("endDate") or "")[:10], "needsStudents": True}
             for b in pend
         ]
-    since = (now.date() - timedelta(days=ALERT_DAYS)).isoformat()
+    since = now.date().replace(day=1).isoformat()  # v102: the batches completed in this calendar month
     rows = list(db.db.master_batches.find({"status": "Completed", "endDate": {"$gte": since, "$lte": now.date().isoformat()}}))
     if not rows:
         return []
