@@ -160,8 +160,8 @@ def create_record(key: str, body: dict = Body(...), me: dict = Depends(master_ro
 
 def _can_delete(key: str, me: dict) -> None:
     """Super Admin deletes any master record; Admin also deletes External Faculty (v60)."""
-    if not (is_super_admin(me) or (key == "externalFaculty" and me.get("role") == "ADMIN")):
-        raise HTTPException(403, "Only the Super Admin can delete records." if key != "externalFaculty" else "Only the Super Admin and Admin can delete external faculty.")
+    if not (is_super_admin(me) or (key in ("externalFaculty", "batches") and me.get("role") == "ADMIN")):  # v99: Admin deletes batches too
+        raise HTTPException(403, "Only the Super Admin can delete records." if key not in ("externalFaculty", "batches") else "Only the Super Admin and Admin can delete this.")
 
 
 def _deleted(key: str, ids: list[str]) -> None:

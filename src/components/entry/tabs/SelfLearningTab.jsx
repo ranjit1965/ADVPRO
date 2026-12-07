@@ -23,7 +23,11 @@ export default function SelfLearningTab({ values, errors, set, setMany, lookups,
   const sharing = values.learningType === 'Knowledge Sharing';
   const lab = values.learningType === LAB_SUPPORT;
   const kind = materialKind(values.chapterType);
-  const employees = (lookups.employees || []).map((e) => ({ value: e.code, label: `${personLabel(e)}` }));
+  // v99: Knowledge Sharing (trainee) and Class Attended (class taken by) list every internal employee / faculty and every
+  // external faculty. An external faculty is saved by name with "(External)" after it.
+  const external = (lookups.externalFaculties || []).map((x) => ({ value: `${x.label} (External)`, label: `${x.label} (External)` }));
+  const employees = [...(lookups.employees || []).map((e) => ({ value: e.code, label: `${personLabel(e)}` })), ...external];
+  const classTakers = [...facultyOptions(lookups), ...external];
   const onType = (v) => setMany({ learningType: v, chapterType: '', materialType: '', ...(v !== 'Class Attended' && { classFaculty: '', classMode: '' }), ...(v !== 'Knowledge Sharing' && { trainee: '' }), ...(v !== LAB_SUPPORT && { labFaculty: '', labDetails: '' }) });
   const onChapterType = (v) => setMany({ chapterType: v, materialType: '' });
 
@@ -33,7 +37,7 @@ export default function SelfLearningTab({ values, errors, set, setMany, lookups,
       <div className="hidden lg:col-span-4 lg:block" />
       {attended && (
         <>
-          <SearchableSelect label="Class taken by (faculty name)" required className="col-span-2 lg:col-span-6" options={facultyOptions(lookups)} placeholder="Search faculty" {...f('classFaculty')} />
+          <SearchableSelect label="Class taken by (faculty name)" required className="col-span-2 lg:col-span-6" options={classTakers} placeholder="Search faculty" {...f('classFaculty')} />
           <RadioGroup className="col-span-2 lg:col-span-4" label="Online / Offline" required name="classMode" options={CLASS_MODES} value={values.classMode} onChange={(v) => set('classMode', v)} error={errors.classMode} />
           <div className="hidden lg:col-span-2 lg:block" />
         </>

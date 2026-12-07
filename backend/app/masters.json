@@ -84,7 +84,8 @@
           "key": "endDate",
           "label": "End Date",
           "type": "date",
-          "required": true
+          "required": false,
+          "hint": "Optional. When it is reached (and the class end time has passed) the batch becomes Completed."
         },
         {
           "key": "timing",
@@ -95,7 +96,7 @@
         },
         {
           "key": "mode",
-          "label": "Mode",
+          "label": "Batch Mode",
           "type": "lookup",
           "default": "Center",
           "required": true,

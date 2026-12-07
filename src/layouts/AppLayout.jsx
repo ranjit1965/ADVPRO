@@ -36,7 +36,7 @@ export default function AppLayout() {
     <div className="min-h-screen">
       <ClaimWatcher />
       {HR_ROLES.includes(user?.role) && <CelebrationReminder />}
-      {user?.role === 'MIS' && <BatchEndedPopup />}
+      {['MIS', 'ADMIN', 'MANAGER'].includes(user?.role) && <BatchEndedPopup />}
       <Sidebar collapsed={collapsed} onToggleCollapsed={() => setCollapsed((c) => !c)} mobileOpen={mobileOpen} onCloseMobile={() => setMobileOpen(false)} onLogout={handleLogout} />
       <div className={cn('flex min-h-screen flex-col transition-[padding] duration-200 print:!pl-0', collapsed ? 'lg:pl-[72px]' : 'lg:pl-64')}>
         <Header onOpenMobile={() => setMobileOpen(true)} onLogout={handleLogout} />

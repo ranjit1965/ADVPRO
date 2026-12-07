@@ -1,4 +1,4 @@
-# Daily Entry Report (v98)
+# Daily Entry Report (v99)
 
 A modern React frontend for the Advpro **Faculty Daily Activity** application. It keeps the
 existing workflow (menu structure, the Faculty Daily Activity Entry screen with its nine
@@ -1261,3 +1261,10 @@ React 19, Vite 7, Tailwind CSS 4, React Router 7, Recharts, ExcelJS, lucide-reac
 
 ### v98
 * Dashboard "Week off available" never shows a negative number (0 when more were taken than earned); the line under it now shows only "Taken N".
+
+### v99
+* Daily entry > Class: choosing **College** now also asks **Batch No** (with "Request Batch No"), like Center / Corporate / Work from home (Class in stays).
+* Self Learning tab: **Knowledge Sharing** (Trainee) and **Class Attended** (Class taken by) list every internal employee / faculty and every external faculty (external shown and saved as "NAME (External)"). The other types are unchanged.
+* Master > Batch: **Admin can delete** batches (single and bulk). **End Date is optional**; **Start Date stays mandatory**. "Batch Mode" label also in the backend copy of masters.json.
+* Batch-completed pop-up (v93, MIS) is now also shown to **Admin and Super Admin**. For them it lists every Completed batch whose **Total Students is empty** with a number box and Save; "Later" hides it for the session and it returns at the next sign-in until all are entered.
+* Faculty dashboard: separate cards **Total students trained**, **Students trained · Center** and **Students trained · College** (from Total Students of Completed batches: Batch Mode "Center" / "At Home" count as Center, "At College" as College).

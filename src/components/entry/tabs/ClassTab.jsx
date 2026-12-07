@@ -78,27 +78,24 @@ export default function ClassTab({ values, errors, set, setMany, lookups, facult
             )
           }
         />
-        {outstationMode ? (
-          <Select label="Class in" className="lg:col-span-3" options={lookups.classIn} {...f('classIn')} required error={errors.classIn} />
-        ) : (
-          <Select
-            searchable
-            label="Batch No"
-            className="lg:col-span-3"
-            sort={false}
-            placeholder={batchOptions.length ? 'Select (optional)' : 'No batch assigned'}
-            options={batchOptions}
-            {...f('batchNo')}
-            onChange={onBatch}
-            aside={
-              onRequestBatch && (
-                <button type="button" onClick={() => onRequestBatch(values.courseId)} className="inline-flex items-center gap-1 text-[12px] font-medium text-brand-700 hover:underline" title="Batch not in the list? Ask the Super Admin / Admin to create it">
-                  <Hash className="size-3.5" aria-hidden /> Request Batch No
-                </button>
-              )
-            }
-          />
-        )}
+        {outstationMode && <Select label="Class in" className="lg:col-span-3" options={lookups.classIn} {...f('classIn')} required error={errors.classIn} />}
+        <Select
+          searchable
+          label="Batch No"
+          className="lg:col-span-3"
+          sort={false}
+          placeholder={batchOptions.length ? 'Select (optional)' : 'No batch assigned'}
+          options={batchOptions}
+          {...f('batchNo')}
+          onChange={onBatch}
+          aside={
+            onRequestBatch && (
+              <button type="button" onClick={() => onRequestBatch(values.courseId)} className="inline-flex items-center gap-1 text-[12px] font-medium text-brand-700 hover:underline" title="Batch not in the list? Ask the Super Admin / Admin to create it">
+                <Hash className="size-3.5" aria-hidden /> Request Batch No
+              </button>
+            )
+          }
+        />
         <Select label={<ShortLabel full="Chapter / Session No" short="Chapter No" />} className="lg:col-span-3" placeholder={values.courseId ? (courseChapters.length ? 'Select' : 'No chapters in Master') : 'Pick a course'} options={courseChapters.map((c) => ({ value: String(c.no), label: c.name ? `${c.no} · ${c.name}` : `Chapter ${c.no}` }))} {...f('chapterNo')} />
         <Select label="Day Order" className="lg:col-span-2" placeholder="Select" options={DAY_ORDERS} {...f('dayOrder')} />
         <Input label="No of Students" className="lg:col-span-2" inputMode="numeric" maxLength={4} placeholder="0" {...f('noOfStudents')} />
