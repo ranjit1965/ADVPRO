@@ -146,6 +146,7 @@ export default function MasterList() {
   const [q, setQ] = useState('');
   const [from, setFrom] = useState(''); // v101: Batch: show the batches running between these dates
   const [to, setTo] = useState('');
+  const [modeFilter, setModeFilter] = useState(''); // v103: Batch Mode filter
   const [exportAsk, setExportAsk] = useState(null); // { fmt, from, to }: date range asked before Excel / PDF
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
@@ -166,14 +167,21 @@ export default function MasterList() {
     const s = q.trim().toLowerCase();
     let list = data || [];
     if (key === 'batches' && (from || to)) list = list.filter((r) => inRange(r, from, to));
+    if (key === 'batches' && modeFilter) list = list.filter((r) => r.mode === modeFilter);
     if (!s || !def) return list;
     return list.filter((r) => def.fields.some((f) => display(f, r[f.key], lookups).toLowerCase().includes(s)));
-  }, [data, q, def, lookups, from, to, key]);
+  }, [data, q, def, lookups, from, to, key, modeFilter]);
+  const modeOptions = useMemo(() => [...new Set([...(lookups.batchModes || []), ...(data || []).map((r) => r.mode).filter(Boolean)])].sort((a, b) => a.localeCompare(b)), [lookups, data]);
 
   // v97: click a date column (Start Date, End Date ...) to sort; click again to reverse, a third time for the default order.
   const [sort, setSort] = useState(null);
-  const onSort = (k) => { setPage(1); setSort((s) => (!s || s.key !== k ? { key: k, dir: 'asc' } : s.dir === 'asc' ? { key: k, dir: 'desc' } : null)); };
+  const onSort = (k) => { setPage(1); setSort((s) => (!s || s.key !== k ? { key: k, dir: k === 'batchNo' ? 'desc' : 'asc' } : s.dir === 'asc' ? { key: k, dir: 'desc' } : null)); };
+  // v103: Batch No sorts by the number inside it (C2020OB, C2019, MGR-C1010CB ...): the highest number first, the lowest last.
+  // The same order is used while a search word is typed (unless another column is chosen).
+  const batchNum = (r) => { const m = /\d+/.exec(String(r.batchNo || '')); return m ? Number(m[0]) : -1; };
+  const byNumber = (m) => (a, b) => (batchNum(b) - batchNum(a)) * m || String(a.batchNo || '').localeCompare(String(b.batchNo || ''));
   const sortedRows = useMemo(() => {
+    if (key === 'batches' && (!sort ? q.trim() : sort.key === 'batchNo')) return [...rows].sort(byNumber(sort?.dir === 'asc' ? -1 : 1));
     if (!sort) return rows;
     const m = sort.dir === 'asc' ? 1 : -1;
     return [...rows].sort((a, b) => {
@@ -181,7 +189,7 @@ export default function MasterList() {
       if (!x !== !y) return x ? -1 : 1; // empty dates always last
       return x < y ? -m : x > y ? m : 0;
     });
-  }, [rows, sort]);
+  }, [rows, sort, key, q]);
 
   // Ticked rows that still exist (a reload or search may have removed some).
   const pickedIds = useMemo(() => (data || []).filter((r) => picked.has(r.id)).map((r) => r.id), [data, picked]);
@@ -359,7 +367,7 @@ export default function MasterList() {
   const doExport = async () => {
     const a = exportAsk;
     setExportAsk(null);
-    const rs = rows.filter((r) => inRange(r, a.from, a.to));
+    const rs = sortedRows.filter((r) => inRange(r, a.from, a.to));
     if (!rs.length) return toast.error('No batches in those dates.');
     try {
       await exportRows(a.fmt, rs);
@@ -397,7 +405,7 @@ export default function MasterList() {
       key: f.key,
       header: f.label,
       align: f.type === 'number' ? 'right' : undefined,
-      sortable: f.type === 'date',
+      sortable: f.type === 'date' || (key === 'batches' && f.key === 'batchNo'),
       render: (r) => {
         // tableMerge: an empty value shows the other field instead (Faculty: internal, or the external faculty).
         const m = f.tableMerge && !r[f.key] && r[f.tableMerge.key] ? display({ type: 'lookup', source: f.tableMerge.source }, r[f.tableMerge.key], lookups) : null;
@@ -484,7 +492,8 @@ export default function MasterList() {
             <>
               <div className="w-40"><DatePicker label="Start date from" value={from} onChange={(v) => { setFrom(v?.target ? v.target.value : v); setPage(1); }} /></div>
               <div className="w-40"><DatePicker label="End date to" value={to} onChange={(v) => { setTo(v?.target ? v.target.value : v); setPage(1); }} /></div>
-              {(from || to) && <Button variant="ghost" size="sm" className="mb-1" onClick={() => { setFrom(''); setTo(''); setPage(1); }}>Clear dates</Button>}
+              <div className="w-44"><Select label="Batch Mode" placeholder="All modes" sort={false} options={modeOptions} value={modeFilter} onChange={(e) => { setModeFilter(e.target.value); setPage(1); }} /></div>
+              {(from || to || modeFilter) && <Button variant="ghost" size="sm" className="mb-1" onClick={() => { setFrom(''); setTo(''); setModeFilter(''); setPage(1); }}>Clear filters</Button>}
             </>
           )}
           {canBulk && pickedIds.length > 0 && (

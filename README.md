@@ -1,4 +1,4 @@
-# Daily Entry Report (v102)
+# Daily Entry Report (v103)
 
 A modern React frontend for the Advpro **Faculty Daily Activity** application. It keeps the
 existing workflow (menu structure, the Faculty Daily Activity Entry screen with its nine
@@ -1282,3 +1282,7 @@ React 19, Vite 7, Tailwind CSS 4, React Router 7, Recharts, ExcelJS, lucide-reac
 ### v102
 * MIS "Batch completed" pop-up: new **Snooze** button (hides it until the next sign-in) next to **Close** (removes it for that MIS user). It lists the batches whose end date falls in the **current month** (was: last 30 days), every time MIS opens the app until closed. Admin / Super Admin pop-up (Total Students) also has Snooze.
 * Master > Batch: the tick boxes, "Select all" and "Delete selected" are removed (a wrong tick could delete every batch). Batches are deleted one row at a time with Delete and an "Are you sure" question.
+
+### v103
+* Master > Batch: **Batch No sorts by the number inside it**, highest first and lowest last (C2020OB, C2019, C2005OB, MGR-C1010CB, RIT-C1007CB). This order is used while a search word is typed, and the Batch No header can be clicked (first click highest first, second lowest first, third back to default). Batch numbers with letters before the number use the first number in them.
+* New **Batch Mode** dropdown right of "End date to" (All modes, College Batch, Corporate, Center ...; values come from the Batch Mode dropdown values and the batches themselves). It works together with the date filters and search; "Clear filters" resets all three. Excel / PDF export follows the same filters and order.
