@@ -1,4 +1,4 @@
-# Daily Entry Report (v106)
+# Daily Entry Report (v107)
 
 A modern React frontend for the Advpro **Faculty Daily Activity** application. It keeps the
 existing workflow (menu structure, the Faculty Daily Activity Entry screen with its nine
@@ -1298,3 +1298,7 @@ React 19, Vite 7, Tailwind CSS 4, React Router 7, Recharts, ExcelJS, lucide-reac
 
 ### v106
 * **Password rights**: Master > Roles & Access has a new card "Password rights". The Super Admin ticks the roles (for example SUPERADMIN) that may set the login password of employees, as the Super Admin can (Master > Employees, key icon). Such a role can set passwords for every role but can never change the Super Admin account. The Super Admin always has the right. The key icon and the Login column now show for those roles; the server enforces it (`PUT /api/access/passwords`, `PUT /api/users/{id}/login`). The role also needs a menu that opens Master > Employees (tick Master or HR in Menu access).
+
+### v107
+* Dashboard: the **Entry not completed** card (with Send reminder and the date pick) and the **first-to-complete message editor** are now also shown to **Admin and Super Admin** (HR as before; MIS and faculty do not see them). The server allows the same roles (`/api/reports/pending-entries`, `/send`, `/champion/template`).
+* The Super Admin's **Edit profile** (v104, Settings > Profile) is for the built-in Super Admin role (`MANAGER`). An account whose role is the custom role "SUPERADMIN" is a normal custom role and does not get it; change its role to `MANAGER` in MongoDB to make it the Super Admin.
