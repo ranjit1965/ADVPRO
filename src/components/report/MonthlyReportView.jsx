@@ -48,6 +48,14 @@ function ChartBox({ title, height = 300, children }) {
   );
 }
 
+// v105: the name of each bar part is written on the part (readable on a black-and-white printout); small parts stay blank.
+const segLabel = (name, minW, minH, vertical) => ({ x, y, width, height, value }) => (
+  value > 0 && width >= minW && height >= minH ? (
+    <text x={x + width / 2} y={y + height / 2} textAnchor="middle" dominantBaseline="central" fontSize={8} fontWeight={600} fill="#fff" stroke="rgba(0,0,0,0.35)" strokeWidth={0.4}>
+      {`${name} ${Number(value).toFixed(1)}`}
+    </text>
+  ) : null
+);
 const legendProps = { iconType: 'square', iconSize: 9, wrapperStyle: { fontSize: 11 } };
 const tooltipProps = { formatter: (v, n) => [`${v} h`, n], contentStyle: { fontSize: 12 } };
 
@@ -60,7 +68,7 @@ function MissingNotice({ missing }) {
   return (
     <div className="no-print rounded-lg border border-warning-600/30 bg-warning-50 px-4 py-3 text-[12px] text-warning-700" role="status">
       <p className="font-semibold">Daily entry is incomplete for {missing.length} date{missing.length === 1 ? '' : 's'}.</p>
-      {overdue.length > 0 && <p className="mt-1">Not entered (deadline passed): <b>{overdue.map((m) => dateLabel(m.date)).join(', ')}</b></p>}
+      {overdue.length > 0 && <p className="mt-1 text-danger-700">Not entered (deadline passed): <b className="text-danger-700">{overdue.map((m) => dateLabel(m.date)).join(', ')}</b></p>}
       {open.length > 0 && <p className="mt-1">Incomplete, enter by 12 midnight of {open.map((m) => `${dateLabel(m.deadline)} (for ${dateLabel(m.date)})`).join(', ')}.</p>}
       <p className="mt-1 text-[11px]">If an entry is still missing 72 hours after its day, the login becomes inactive (a missed Dec 3 means inactive from Dec 7 morning). Sundays, holidays and declared Leave / Week off are not counted.</p>
     </div>
@@ -140,8 +148,8 @@ export default function MonthlyReportView({ report, faculty, courses, biometric,
       <div className="print-2col grid grid-cols-1 gap-6 xl:grid-cols-2">
         <Section no="2" title="Time by activity type" note="Share of the month's working time. Others is listed separately and is not part of activity performance.">
           <ChartBox title="Share of working time by type" height={260}>
-            <PieChart>
-              <Pie data={used} dataKey="minutes" nameKey="label" innerRadius="45%" outerRadius="80%" isAnimationActive={false} label={({ share }) => (share >= 0.04 ? `${Math.round(share * 100)}%` : '')} labelLine={false}>
+            <PieChart margin={{ top: 8, right: 60, bottom: 8, left: 60 }}>
+              <Pie data={used} dataKey="minutes" nameKey="label" innerRadius="45%" outerRadius="80%" isAnimationActive={false} label={({ share, name, x, y, textAnchor }) => (share >= 0.02 ? <text x={x} y={y} textAnchor={textAnchor} fontSize={10} fontWeight={600} fill={NAVY}>{`${name} ${Math.round(share * 100)}%`}</text> : null)} labelLine>
                 {used.map((g) => <Cell key={g.key} fill={g.color} />)}
               </Pie>
               <Legend {...legendProps} layout="vertical" align="right" verticalAlign="middle" />
@@ -157,7 +165,7 @@ export default function MonthlyReportView({ report, faculty, courses, biometric,
               <YAxis tick={tick} />
               <Tooltip {...tooltipProps} />
               <Legend {...legendProps} />
-              {series.map((g) => <Bar key={g.key} dataKey={g.key} name={g.label} stackId="w" fill={g.color} isAnimationActive={false} />)}
+              {series.map((g) => <Bar key={g.key} dataKey={g.key} name={g.label} stackId="w" fill={g.color} isAnimationActive={false}><LabelList dataKey={g.key} content={segLabel(g.label, 46, 12)} /></Bar>)}
             </BarChart>
           </ChartBox>
         </Section>
@@ -210,7 +218,7 @@ export default function MonthlyReportView({ report, faculty, courses, biometric,
               <YAxis type="category" dataKey="topic" width={190} tick={{ ...tick, fontSize: 10 }} />
               <Tooltip {...tooltipProps} />
               <Legend {...legendProps} />
-              {series.map((g) => <Bar key={g.key} dataKey={g.key} name={g.label} stackId="t" fill={g.color} isAnimationActive={false} />)}
+              {series.map((g) => <Bar key={g.key} dataKey={g.key} name={g.label} stackId="t" fill={g.color} isAnimationActive={false}><LabelList dataKey={g.key} content={segLabel(g.label, 70, 12)} /></Bar>)}
             </BarChart>
           </ChartBox>
           <div className="overflow-x-auto">
@@ -342,7 +350,7 @@ export default function MonthlyReportView({ report, faculty, courses, biometric,
                     <td colSpan={6} className="px-2 py-1.5 text-ink-400">
                       {attendance[d.date] ? (
                         <span className={cn('rounded px-1.5 py-0.5 font-medium', ATT_TONE[attendance[d.date].mark])}>{attendance[d.date].label}</span>
-                      ) : d.dow === 0 ? 'Sunday' : 'No entry'}
+                      ) : d.dow === 0 ? 'Sunday' : <span className="rounded bg-danger-50 px-1.5 py-0.5 font-semibold text-danger-700">No entry</span>}
                     </td>
                   </tr>
                 ) : (

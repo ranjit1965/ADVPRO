@@ -1,4 +1,4 @@
-# Daily Entry Report (v103)
+# Daily Entry Report (v105)
 
 A modern React frontend for the Advpro **Faculty Daily Activity** application. It keeps the
 existing workflow (menu structure, the Faculty Daily Activity Entry screen with its nine
@@ -1286,3 +1286,12 @@ React 19, Vite 7, Tailwind CSS 4, React Router 7, Recharts, ExcelJS, lucide-reac
 ### v103
 * Master > Batch: **Batch No sorts by the number inside it**, highest first and lowest last (C2020OB, C2019, C2005OB, MGR-C1010CB, RIT-C1007CB). This order is used while a search word is typed, and the Batch No header can be clicked (first click highest first, second lowest first, third back to default). Batch numbers with letters before the number use the first number in them.
 * New **Batch Mode** dropdown right of "End date to" (All modes, College Batch, Corporate, Center ...; values come from the Batch Mode dropdown values and the batches themselves). It works together with the date filters and search; "Clear filters" resets all three. Excel / PDF export follows the same filters and order.
+
+### v104
+* Settings > Profile: the **Super Admin** gets an **Edit profile** button (name, Employee ID, phone, branch, personal and official email). Saving asks for the current password. Short Name and User ID cannot be changed there. New endpoint `PUT /api/auth/me/profile` (Super Admin only). Other roles still see the profile read-only (Admin maintains it).
+* The env variable is `WA_NOTIFY_NUMBERS` (plural), numbers with country code, comma separated, no spaces or + signs needed: `WA_NOTIFY_NUMBERS=919876543210,919123456789` (a 10-digit number gets 91 in front automatically).
+
+### v105
+* Monthly Report charts: the **pie chart** slices now carry their name and percentage; the **Hours per week** and **Hours by topic** bars carry the activity name and hours on each part (small parts stay blank), so the chart can be read on a black-and-white printout. The legends stay.
+* HR dashboard "Entry not completed": the **Date** box is always visible; choosing a date switches to that date at once and lists who has not completed it (no need to press "Pick a date" first). Missed days are shown in red.
+* Missing entries in red: Monthly Report "Daily summary" shows **No entry** (and the not-entered notice) in red; in the Excel file such days (not Sunday / holiday / leave) are red too.

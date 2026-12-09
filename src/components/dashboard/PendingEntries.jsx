@@ -51,7 +51,8 @@ export default function PendingEntries({ canSend }) {
             <button type="button" onClick={() => setMode('overdue')} className={`rounded-md px-2.5 py-1.5 ${mode === 'overdue' ? 'bg-brand-50 font-semibold text-brand-700' : 'text-ink-600'}`}>Not completed</button>
             <button type="button" onClick={() => setMode('date')} className={`rounded-md px-2.5 py-1.5 ${mode === 'date' ? 'bg-brand-50 font-semibold text-brand-700' : 'text-ink-600'}`}>Pick a date</button>
           </div>
-          {mode === 'date' && <div className="w-40"><Input label="Date" type="date" value={date} max={today()} onChange={(e) => setDate(e.target.value || today())} /></div>}
+          {/* v105: choosing a date switches to that date at once and shows who has not completed it */}
+          <div className="w-40"><Input label="Date" type="date" value={date} max={today()} onChange={(e) => { setDate(e.target.value || today()); setMode('date'); }} /></div>
         </div>
       </div>
       {error && <p className="mt-3 text-sm text-danger-600">{error}</p>}
@@ -67,7 +68,7 @@ export default function PendingEntries({ canSend }) {
                 <tr key={r.code} className="border-t border-ink-100">
                   <td className="py-2 pr-3 font-medium text-ink-900">{r.name}</td>
                   <td className="py-2 pr-3 text-ink-600">{r.code}</td>
-                  <td className="py-2 pr-3 text-ink-700">{r.days.map((d) => d.split('-').reverse().slice(0, 2).join('/')).join(', ')}{r.inactiveOn && <span className="block text-[11px] text-danger-600">Inactive from {r.inactiveOn.split('-').reverse().join('/')}</span>}</td>
+                  <td className="py-2 pr-3 font-medium text-danger-600">{r.days.map((d) => d.split('-').reverse().slice(0, 2).join('/')).join(', ')}{r.inactiveOn && <span className="block text-[11px] text-danger-600">Inactive from {r.inactiveOn.split('-').reverse().join('/')}</span>}</td>
                   <td className="py-2 pr-3 text-ink-700">{r.phone || <span className="text-danger-600">No number</span>}</td>
                   <td className="py-2 pr-3 text-ink-600">{r.sentAt ? `Reminder ${r.reminders || 1} sent ${new Date(r.sentAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : 'Not completed'}</td>
                   {canSend && (

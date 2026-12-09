@@ -118,6 +118,8 @@ export async function downloadMonthlyExcel(report, faculty, courses, biometric, 
     const byType = shown.filter((k) => x.byGroup[k.key] > 0).map((k) => `${k.label} ${hours1(x.byGroup[k.key]).toFixed(2)}`).join(' · ');
     const hr = ds.addRow({ date: x.date, day: x.dayName, week: x.week, inT: x.first || '-', outT: x.last || '-', dayHours: byType || attendance[x.date]?.label || (x.dow === 0 ? 'Sunday' : 'No entry') });
     hr.eachCell((c) => { c.font = { bold: true, color: { argb: NAVY } }; c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: x.dow === 0 ? 'FFF3F5F9' : FOOT } }; });
+    // v105: a day without an entry that is not a Sunday, holiday or leave (No entry / Absent / Report not submitted) is red
+    if (!x.entries.length && x.dow !== 0 && (!attendance[x.date] || ['A', '#'].includes(attendance[x.date].mark))) hr.getCell('dayHours').font = { bold: true, color: { argb: 'FFD92D20' } };
     x.entries.forEach((e) => {
       const r = ds.addRow({ from: e.timeFrom, to: e.timeTo, minutes: e.minutes, hours: +(e.minutes / 60).toFixed(2), type: ACTIVITY_LABEL[e.activityType], topic: topicOf(e, courses), in: e.facultyIn, details: sessionDetails(e) });
       ['topic', 'details'].forEach((k) => (r.getCell(k).alignment = { wrapText: true, vertical: 'top' }));
