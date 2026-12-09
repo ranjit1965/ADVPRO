@@ -184,6 +184,23 @@ export default function RoleAccess() {
           </table>
         </div>
       </Card>
+      <Card className="mt-5" title="Password rights" description="Roles ticked here can set the login password of employees (Master › Employees, key icon), as the Super Admin can. They can never change the Super Admin account. The Super Admin always has this right.">
+        <div className="flex flex-wrap gap-x-6 gap-y-3">
+          {data.roles.map((r) => (
+            <label key={r.key} className="inline-flex items-center gap-2 text-sm">
+              <input type="checkbox" className="size-4 accent-brand-600" checked={!!data.passwords?.[r.key]} onChange={async (e) => {
+                try {
+                  setData(await api.saveRolePasswordRights({ [r.key]: e.target.checked }));
+                  toast.success(`Password rights ${e.target.checked ? 'given to' : 'removed from'} ${r.label}.`);
+                } catch (err) {
+                  toast.error(err.message);
+                }
+              }} aria-label={`Password rights for ${r.label}`} />
+              {r.label}
+            </label>
+          ))}
+        </div>
+      </Card>
       <ul className="mt-4 list-disc space-y-1 pl-5 text-[13px] text-ink-600">
         <li><b>Master</b> gives the whole Master menu: batch, batch import, employees, course, biometric and deleted employees.</li>
         <li><b>Admin</b> gives Data Upload (batch and biometric files).</li>

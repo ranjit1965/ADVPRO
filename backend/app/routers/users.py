@@ -6,7 +6,7 @@ from pydantic import BaseModel, EmailStr, Field
 
 from .. import auto_inactive, db
 from ..schemas import Form
-from ..security import manage_access, super_admin_only, is_super_admin, all_roles, current_user, hash_password, public_user, require_roles, require_section, sections_for
+from ..security import password_setters, manage_access, super_admin_only, is_super_admin, all_roles, current_user, hash_password, public_user, require_roles, require_section, sections_for
 
 router = APIRouter(prefix="/users", tags=["users"])
 def employee_editors(user: dict = Depends(manage_access)) -> dict:
@@ -119,11 +119,14 @@ def create_user(body: UserIn, _: dict = Depends(employee_editors)):
 
 
 @router.put("/{user_id}/login")
-def set_login(user_id: str, body: LoginIn, me: dict = Depends(super_admin_only)):
-    """v60, Super Admin only: the employee's login (User ID and password). A new password signs them out."""
+def set_login(user_id: str, body: LoginIn, me: dict = Depends(password_setters)):
+    """v60: the employee's login (User ID and password); a new password signs them out. v106: the Super Admin, or a role
+    ticked under Roles & Access > Password rights (never for the Super Admin account itself)."""
     u = db.users.find_one({"userIdLower": user_id.lower()})
     if not u:
         raise HTTPException(404, "Employee not found")
+    if u["role"] == "MANAGER" and me["role"] != "MANAGER":
+        raise HTTPException(403, "Only the Super Admin can change the Super Admin login")
     new_lower = body.userId.lower()
     if new_lower != u["userIdLower"] and (db.users.find_one({"userIdLower": new_lower}) or db.deleted_users.find_one({"userIdLower": new_lower})):
         raise HTTPException(409, "That User ID is already taken")

@@ -49,6 +49,7 @@ def _view() -> dict:
         "sections": [{"key": k, "label": v["label"]} for k, v in SECTIONS.items()],
         "defaults": {r["key"]: {s: default_access(r["key"], s) for s in SECTIONS} for r in roles},
         "access": {r["key"]: role_doc_access(r, r["key"]) for r in roles},
+        "passwords": {r["key"]: bool(r.get("canSetPasswords")) for r in roles},  # v106
         "updatedBy": last.get("updatedBy"),
         "updatedAt": last.get("updatedAt"),
     }
@@ -85,6 +86,21 @@ def save_access(body: AccessIn, me: dict = Depends(manager)):
             {"key": role},
             {"$set": {"access": {s: bool(ticks.get(s, default_access(role, s))) for s in SECTIONS}, "updatedBy": me["name"], "updatedAt": _now()}},
         )
+    return _view()
+
+
+class PasswordRightsIn(BaseModel):
+    roles: dict[str, bool]
+
+
+@router.put("/passwords")
+def save_password_rights(body: PasswordRightsIn, me: dict = Depends(manager)):
+    """v106: tick the roles that may set passwords of employees (Master > Employees, key icon). Never for the Super Admin account."""
+    known = {r["key"] for r in roles_list()}
+    for role, on in body.roles.items():
+        if role not in known:
+            raise HTTPException(422, f"Unknown role {role}")
+        db.db.roles.update_one({"key": role}, {"$set": {"canSetPasswords": bool(on), "updatedBy": me["name"], "updatedAt": _now()}})
     return _view()
 
 

@@ -212,7 +212,7 @@ export default function Users() {
     { key: 'code', header: 'Short Name' },
     { key: 'employeeId', header: 'Employee ID', render: (r) => r.employeeId || <span className="text-ink-400">-</span> },
     { key: 'name', header: 'Name', render: (r) => <span className="font-medium text-ink-900">{r.name}</span> },
-    isSuperAdmin(user) && { key: 'userId', header: 'Login', render: (r) => (r.hasLogin ? r.userId : <span className="text-ink-400">No login</span>) },
+    (isSuperAdmin(user) || user.canSetPasswords) && { key: 'userId', header: 'Login', render: (r) => (r.hasLogin ? r.userId : <span className="text-ink-400">No login</span>) },
     {
       key: 'role',
       header: 'Role',
@@ -262,9 +262,9 @@ export default function Users() {
             <>
             <Button size="sm" variant="ghost" icon={Pencil} onClick={() => openEdit(r)} aria-label={`Edit ${r.name}`} />
             {r.role !== ROLES.MANAGER && <Button size="sm" variant="ghost" icon={r.active ? UserX : UserCheck} onClick={() => toggleActive(r)} aria-label={r.active ? `Make ${r.name} inactive` : `Make ${r.name} active`} title={r.active ? 'Make inactive' : 'Make active'} />}
-            {isSuperAdmin(user) && <Button size="sm" variant="ghost" icon={KeyRound} onClick={() => openLogin(r)} aria-label={`Login of ${r.name}`} title={r.hasLogin ? 'Change login' : 'Give login'} />}
             </>
           )}
+          {(isSuperAdmin(user) || user.canSetPasswords) && (r.role !== ROLES.MANAGER || isSuperAdmin(user)) && <Button size="sm" variant="ghost" icon={KeyRound} onClick={() => openLogin(r)} aria-label={`Login of ${r.name}`} title={r.hasLogin ? 'Change login' : 'Give login'} />}
         </div>
       ),
     },
@@ -391,7 +391,7 @@ export default function Users() {
         open={!!loginFor}
         onClose={() => setLoginFor(null)}
         title={loginFor ? `Login for ${loginFor.name}` : ''}
-        description="Only the Super Admin gives or changes the User ID and password. A new password signs the employee out of other devices."
+        description="Only the Super Admin (or a role given password rights) gives or changes the User ID and password. A new password signs the employee out of other devices."
         footer={
           <>
             <Button variant="secondary" onClick={() => setLoginFor(null)}>Cancel</Button>

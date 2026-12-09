@@ -1,4 +1,4 @@
-# Daily Entry Report (v105)
+# Daily Entry Report (v106)
 
 A modern React frontend for the Advpro **Faculty Daily Activity** application. It keeps the
 existing workflow (menu structure, the Faculty Daily Activity Entry screen with its nine
@@ -1295,3 +1295,6 @@ React 19, Vite 7, Tailwind CSS 4, React Router 7, Recharts, ExcelJS, lucide-reac
 * Monthly Report charts: the **pie chart** slices now carry their name and percentage; the **Hours per week** and **Hours by topic** bars carry the activity name and hours on each part (small parts stay blank), so the chart can be read on a black-and-white printout. The legends stay.
 * HR dashboard "Entry not completed": the **Date** box is always visible; choosing a date switches to that date at once and lists who has not completed it (no need to press "Pick a date" first). Missed days are shown in red.
 * Missing entries in red: Monthly Report "Daily summary" shows **No entry** (and the not-entered notice) in red; in the Excel file such days (not Sunday / holiday / leave) are red too.
+
+### v106
+* **Password rights**: Master > Roles & Access has a new card "Password rights". The Super Admin ticks the roles (for example SUPERADMIN) that may set the login password of employees, as the Super Admin can (Master > Employees, key icon). Such a role can set passwords for every role but can never change the Super Admin account. The Super Admin always has the right. The key icon and the Login column now show for those roles; the server enforces it (`PUT /api/access/passwords`, `PUT /api/users/{id}/login`). The role also needs a menu that opens Master > Employees (tick Master or HR in Menu access).

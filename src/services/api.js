@@ -27,6 +27,11 @@ export async function savePreferences(prefs) {
   return request('/auth/me/preferences', { method: 'PUT', body: prefs });
 }
 
+/** PUT /api/auth/me/profile (Super Admin): edit own profile; asks the current password. */
+export async function saveMyProfile(body) {
+  return request('/auth/me/profile', { method: 'PUT', body });
+}
+
 export async function changePassword(currentPassword, newPassword) {
   return request('/auth/change-password', { method: 'POST', body: { currentPassword, newPassword } });
 }
@@ -107,6 +112,11 @@ export async function restoreUser(userId) {
 /** Master › Role Access (Super Admin): which menus each role may open. */
 export async function getRoleAccess() {
   return request('/access');
+}
+
+/** PUT /api/access/passwords (Super Admin): which roles may set passwords. */
+export async function saveRolePasswordRights(roles) {
+  return request('/access/passwords', { method: 'PUT', body: { roles } });
 }
 
 export async function saveRoleAccess(roles) {

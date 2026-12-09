@@ -151,10 +151,21 @@ def sections_for(user: dict) -> dict:
     return role_doc_access(db.db.roles.find_one({"key": role}), role)
 
 
+def can_set_passwords(user: dict) -> bool:
+    """v106: the Super Admin, or a role the Super Admin ticked under Roles & Access > Password rights."""
+    return user.get("role") == "MANAGER" or bool((db.db.roles.find_one({"key": user.get("role")}, {"canSetPasswords": 1}) or {}).get("canSetPasswords"))
+
+
+def password_setters(user: dict = Depends(current_user)) -> dict:
+    if not can_set_passwords(user):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Only the Super Admin, or a role with password rights, can set passwords.")
+    return user
+
+
 def me_view(user: dict) -> dict:
     """The signed-in user as the frontend sees it, with the menus they may open."""
     label = "Super Admin" if user.get("role") == "MANAGER" else (db.db.roles.find_one({"key": user.get("role")}, {"label": 1}) or {}).get("label") or user.get("role")
-    return {**public_user(user), "sections": sections_for(user), "roleLabel": label}
+    return {**public_user(user), "sections": sections_for(user), "roleLabel": label, "canSetPasswords": can_set_passwords(user)}
 
 
 def require_section(*sections: str, roles: tuple[str, ...] | None = None):
