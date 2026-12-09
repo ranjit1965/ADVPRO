@@ -1,4 +1,4 @@
-# Daily Entry Report (v107)
+# Daily Entry Report (v108)
 
 A modern React frontend for the Advpro **Faculty Daily Activity** application. It keeps the
 existing workflow (menu structure, the Faculty Daily Activity Entry screen with its nine
@@ -1302,3 +1302,8 @@ React 19, Vite 7, Tailwind CSS 4, React Router 7, Recharts, ExcelJS, lucide-reac
 ### v107
 * Dashboard: the **Entry not completed** card (with Send reminder and the date pick) and the **first-to-complete message editor** are now also shown to **Admin and Super Admin** (HR as before; MIS and faculty do not see them). The server allows the same roles (`/api/reports/pending-entries`, `/send`, `/champion/template`).
 * The Super Admin's **Edit profile** (v104, Settings > Profile) is for the built-in Super Admin role (`MANAGER`). An account whose role is the custom role "SUPERADMIN" is a normal custom role and does not get it; change its role to `MANAGER` in MongoDB to make it the Super Admin.
+
+### v108
+* Daily entry: new tab **Raise Complaint** next to Others with **Issue Name** (dropdown) and **Issue Remarks** (typed by the faculty); both are required. Save, edit and delete work like every other entry. Its time counts with Others (not activity performance); in reports it shows as "Complaint – <issue name>" with short code CM.
+* New dropdown list **Raise Complaint: Issue Name** (Master > Dropdown Values). Admin and Super Admin add / rename values (only the Super Admin removes, as for every list). It starts with 6 values (System / computer problem, Internet / network problem, Projector / display problem, Software problem, Lab / classroom facility, Other) that can be changed.
+* The complaint is stored as an ordinary entry (activity type `complaint`); a separate `complaints` collection (status, assigned person, reply) is not built yet.

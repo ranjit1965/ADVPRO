@@ -10,7 +10,7 @@ from ..security import current_user
 
 router = APIRouter(prefix="/daily-entries", tags=["daily entries"])
 
-ACTIVITY_TYPES = ("class", "seminar", "marketing", "learning", "selfLearning", "facultyDevelopment", "database", "travelling", "software", "others", "systemFault")
+ACTIVITY_TYPES = ("class", "seminar", "marketing", "learning", "selfLearning", "facultyDevelopment", "database", "travelling", "software", "others", "complaint", "systemFault")
 RETIRED_TYPES = {"software": "Software", "systemFault": "System Fault"}  # old entries only; no new ones
 TIME_RE = r"^([01]\d|2[0-3]):[0-5]\d$"
 SORTABLE = {"activityDate", "timeFrom", "facultyName", "activityType", "createdAt", "minutes", "id"}

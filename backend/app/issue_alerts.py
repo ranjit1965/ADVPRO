@@ -18,7 +18,7 @@ from .config import settings
 from .mailer import send_mail
 
 log = logging.getLogger("der.issue_alerts")
-ACTIVITY = {"class": "Class", "seminar": "Seminar / Work Shop", "marketing": "Marketing Support", "learning": "Course Preparation", "selfLearning": "Self Learning / Knowledge Sharing", "facultyDevelopment": "Faculty Development", "travelling": "Travelling Time", "others": "Others"}
+ACTIVITY = {"class": "Class", "seminar": "Seminar / Work Shop", "marketing": "Marketing Support", "learning": "Course Preparation", "selfLearning": "Self Learning / Knowledge Sharing", "facultyDevelopment": "Faculty Development", "travelling": "Travelling Time", "others": "Others", "complaint": "Raise Complaint"}
 
 
 def has_issue(e: dict | None) -> bool:

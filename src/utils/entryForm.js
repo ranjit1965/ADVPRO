@@ -37,6 +37,8 @@ export const EMPTY_DETAILS = {
   software: { softwareName: '', softwareActivity: '', location: '', systems: '', remarks: '' },
   // Heading "Others" asks for the faculty's own heading (otherHeading).
   others: { heading: '', otherHeading: '', remarks: '' },
+  // v108: Raise Complaint: Issue Name (dropdown, Master > Dropdown Values) and Issue Remarks (typed)
+  complaint: { issueName: '', issueRemarks: '' },
   systemFault: { productType: '', location: '', advproNo: '', productNo: '', faultError: '', faultStatus: '', solution: '', remarks: '' },
 };
 
@@ -117,7 +119,7 @@ export const OTHERS_CONFIRM_MINUTES = 60;
 /** After Save the dropdown choices stay; only these (what you have done) and the issue boxes are cleared. */
 export const SESSION_DETAIL_FIELDS = {
   class: ['todaySessionDetail'], seminar: ['chapterDetails', 'remarks'], marketing: ['remarks'], learning: ['chapterDetails'],
-  selfLearning: ['chapterDetails', 'labDetails'], facultyDevelopment: ['remarks'], travelling: ['remarks', 'purpose'], others: ['remarks'],
+  selfLearning: ['chapterDetails', 'labDetails'], facultyDevelopment: ['remarks'], travelling: ['remarks', 'purpose'], others: ['remarks'], complaint: ['issueRemarks'],
 };
 export const clearSessionDetails = (tab, d) => ({
   ...d,
@@ -138,6 +140,7 @@ const REQUIRED = {
   travelling: ['fromPlace', 'toPlace', 'mode'],
   software: ['softwareName', 'softwareActivity'],
   others: ['heading'],
+  complaint: ['issueName', 'issueRemarks'],
   systemFault: ['productType', 'location', 'advproNo', 'faultError', 'faultStatus'],
 };
 

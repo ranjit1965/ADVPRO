@@ -19,11 +19,12 @@ OPTION_LISTS = (
     "marketingTypes", "enquiryFormNos", "materialTypes", "softwareActivities",
     "travelModes", "othersHeadings", "productTypes", "locations",
     "slMaterialTheory", "slMaterialPractical", "issueTypes",
-    "batchModes", "batchStatuses", "labSupportTypes", "certificationResults", "examTypes",
+    "batchModes", "batchStatuses", "labSupportTypes", "complaintIssues", "certificationResults", "examTypes",
 )
 # Lists added later, with their first values (seed_data.json does not have them).
 EXTRA_LISTS = {
     "batchModes": ["Center", "At College", "At Home"],
+    "complaintIssues": ["System / computer problem", "Internet / network problem", "Projector / display problem", "Software problem", "Lab / classroom facility", "Other"],  # v108: Raise Complaint > Issue Name (Admin edits in Dropdown Values)
     "labSupportTypes": ["LAB SUPPORT", "SERVER SETUP", "EXAM SETUP"],  # v84: Self Learning > Lab Support
     "batchStatuses": ["Planned", "Running", "Break", "Completed"],
     "examTypes": ["Internal Test 1", "Internal Test 2", "Model Exam", "Final Practical"],  # v79: Students Mark Entry

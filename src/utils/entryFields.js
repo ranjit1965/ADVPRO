@@ -105,6 +105,10 @@ export const DETAIL_FIELDS = {
     ['systems', 'No of Systems'],
     ['remarks', 'Remarks', true],
   ],
+  complaint: [
+    ['issueName', 'Issue Name'],
+    ['issueRemarks', 'Issue Remarks', true],
+  ],
   others: [
     ['heading', 'Heading'],
     ['otherHeading', 'Other heading'],

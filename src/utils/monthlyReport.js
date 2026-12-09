@@ -18,6 +18,7 @@ export const GROUP_LABEL = Object.fromEntries(REPORT_GROUPS.map((g) => [g.key, g
 
 export function groupOf(type) {
   if (type === 'class' || type === 'seminar' || type === 'marketing' || type === 'others' || type === 'selfLearning') return type;
+  if (type === 'complaint') return 'others'; // v108: counted with Others (not performance)
   if (type === 'learning') return 'preparation';
   return 'support'; // database, travelling, software, systemFault
 }
@@ -47,6 +48,8 @@ export function topicOf(e, courses = []) {
     case 'software':
     case 'systemFault':
       return 'Software & system support';
+    case 'complaint':
+      return d.issueName ? `Complaint – ${d.issueName}` : 'Raise Complaint';
     case 'others':
       return d.heading ? `Others – ${d.heading === 'Others' && d.otherHeading ? d.otherHeading : d.heading}` : 'Others';
     default:

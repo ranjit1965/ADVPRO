@@ -12,7 +12,7 @@ from .entries import build_query, with_minutes
 FACULTY_IN_LABEL = {"Center": "Center", "Outstation": "College", "Corporate": "Corporate", "WFH": "Work from home"}  # v60
 
 router = APIRouter(tags=["dashboard & reports"])
-NON_PERFORMANCE = {"others"}
+NON_PERFORMANCE = {"others", "complaint"}  # v108: Raise Complaint time is not activity performance
 # v66: performance time = class + self learning + course preparation + faculty development (nothing else)
 PERFORMANCE = {"class", "selfLearning", "learning", "facultyDevelopment"}
 MONTH = Query(..., pattern=r"^\d{4}-\d{2}$")

@@ -8,6 +8,7 @@ export const ACTIVITY_TYPES = [
   { key: 'facultyDevelopment', label: 'Faculty Development' },
   { key: 'travelling', label: 'Travelling Time' },
   { key: 'others', label: 'Others' },
+  { key: 'complaint', label: 'Raise Complaint' }, // v108
 ];
 
 // Software, System Fault and DataBase Creation/Download are no longer separate tabs (DataBase is now a
@@ -32,7 +33,7 @@ export const FAULT_STATUS = ['Open', 'In Progress', 'Resolved'];
 
 // Activities that do not count toward activity performance. The legacy screen notes that
 // "Others" (including Lunch Break and Tea Break) is not a part of activity performance.
-export const NON_PERFORMANCE_TYPES = ['others'];
+export const NON_PERFORMANCE_TYPES = ['others', 'complaint'];
 
 export const PAGE_SIZE_OPTIONS = [10, 25, 50];
 

@@ -22,6 +22,7 @@ LIST_LABELS = {
     "classIn": "Class in (College / OD)",
     "sessionTypes": "Today's Session Type (Class)",
     "issueTypes": "Issue Type (Class issue faced)",
+    "complaintIssues": "Raise Complaint: Issue Name",
     "chapterTypes": "Chapter / Session Type",
     "materialTypes": "Material Type (Course Preparation)",
     "slMaterialTheory": "Material Type, Theory (Self Learning)",

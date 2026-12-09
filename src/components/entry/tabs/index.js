@@ -8,6 +8,7 @@ import DatabaseTab from './DatabaseTab';
 import TravellingTab from './TravellingTab';
 import SoftwareTab from './SoftwareTab';
 import OthersTab from './OthersTab';
+import ComplaintTab from './ComplaintTab';
 import SystemFaultTab from './SystemFaultTab';
 
 export const TAB_COMPONENTS = {
@@ -21,5 +22,6 @@ export const TAB_COMPONENTS = {
   travelling: TravellingTab,
   software: SoftwareTab,
   others: OthersTab,
+  complaint: ComplaintTab,
   systemFault: SystemFaultTab,
 };

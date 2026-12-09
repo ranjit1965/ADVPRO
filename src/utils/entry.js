@@ -40,6 +40,8 @@ function summaryOf(e, d) {
       return [d.softwareName, d.softwareActivity, d.location].filter(Boolean).join(' · ');
     case 'others':
       return [othersHeading(d), d.remarks].filter(Boolean).join(' · ');
+    case 'complaint':
+      return [d.issueName, d.issueRemarks].filter(Boolean).join(' · ');
     case 'systemFault':
       return [d.advproNo, d.productType, d.faultError, d.faultStatus].filter(Boolean).join(' · ');
     default:
@@ -90,6 +92,8 @@ function cType(e) {
       return 'SW';
     case 'systemFault':
       return 'SF';
+    case 'complaint':
+      return 'CM';
     default:
       return 'OT';
   }
@@ -140,6 +144,9 @@ export function reportRow(e, courses = []) {
       break;
     case 'others':
       row.topic = join(othersHeading(d), d.remarks && d.remarks.toLowerCase() !== String(othersHeading(d) || '').toLowerCase() ? d.remarks : '');
+      break;
+    case 'complaint':
+      row.topic = join(d.issueName, d.issueRemarks);
       break;
     default:
       row.topic = join(entrySummary(e), d.purpose, d.solution, d.remarks);
