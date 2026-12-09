@@ -27,7 +27,7 @@ export default function InactiveEmployees() {
     return (
       <>
         <PageHeader title="Inactive Employees" />
-        <Card><p className="text-sm text-ink-600">Only HR, Admin and the Super Admin see this list.</p></Card>
+        <Card><p className="text-sm text-ink-600">Only HR, Admin and the CEO & MD see this list.</p></Card>
       </>
     );
   }

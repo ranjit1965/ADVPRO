@@ -20,7 +20,7 @@ const CONTACTS = '__issueContacts'; // left-list item for the issue alert contac
 const byName = (a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
 
 /**
- * Master › Dropdown Values (Super Admin, Admin and HR): add and rename (remove: Super Admin only) the values of every dropdown
+ * Master › Dropdown Values (CEO & MD, Admin and HR): add and rename (remove: CEO & MD only) the values of every dropdown
  * list of the entry form. Faculty and staff only pick from these lists. Also sets the managing person
  * of the Center and of each college, who gets the class issue alert with Ranjit sir.
  */
@@ -69,7 +69,7 @@ export default function DropdownValues() {
     return (
       <>
         <PageHeader title="Dropdown Values" />
-        <Card><p className="text-sm text-ink-600">Only the Super Admin, Admin and HR can change dropdown values.</p></Card>
+        <Card><p className="text-sm text-ink-600">Only the CEO & MD, Admin and HR can change dropdown values.</p></Card>
       </>
     );
   }
@@ -204,7 +204,7 @@ export default function DropdownValues() {
                   ))}
                 </ul>
               )}
-              <p className="mt-3 text-xs text-ink-500">Changes apply after Save. Renaming or removing a value does not change entries already saved with it.{!canRemove && ' Only the Super Admin can remove values.'}</p>
+              <p className="mt-3 text-xs text-ink-500">Changes apply after Save. Renaming or removing a value does not change entries already saved with it.{!canRemove && ' Only the CEO & MD can remove values.'}</p>
             </Card>
           )}
 

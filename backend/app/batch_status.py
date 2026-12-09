@@ -3,7 +3,7 @@
 v57: on the end date the batch stays as it is until the class end time of its Timing (e.g. "10:00 to 12:00"
 completes at 12:00 on the end date, local time). A batch without a readable Timing completes when its end
 date is over (from the next day).
-Done once per batch (marked `autoCompletedAt`): if Admin / Super Admin change the status afterwards, it stays
+Done once per batch (marked `autoCompletedAt`): if Admin / CEO & MD change the status afterwards, it stays
 as they set it. Changing the end date clears the mark, so the new end date completes the batch again.
 Runs whenever the batches are listed (Master › Batch, the entry form's lookups).
 """

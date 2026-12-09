@@ -31,7 +31,7 @@ const resize = (list, n) => Array.from({ length: n }, (_, i) => list[i] || blank
 
 /**
  * HR › Halfyearly Program Report.
- * HR, Super Admin and Admin pick an employee and assign, for a quarter (H1 to H6) with its starting and ending month,
+ * HR, CEO & MD and Admin pick an employee and assign, for a quarter (H1 to H6) with its starting and ending month,
  * 1 to 3 target certifications and 1 to 3 delivery ready courses from the course list. Below the form, the row
  * being filled shows live ("Not saved yet") above the saved rows of the employee picked in the form. The status (Completed Yes / date / code) is recorded in
  * HR › Certification Status. The employee sees their own rows read-only (and on the dashboard).

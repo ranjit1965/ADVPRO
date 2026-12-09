@@ -11,7 +11,7 @@ Emails are sent only when HR clicks Send (never automatically), from the HR mail
     `completedMail`).
 HR edits both email templates in HR › Certification Status ({name}, {quarter}, {courses} ... are filled in).
 v52: the mail ids come from the employee records (no typing): the email is sent from the HR mail (the HR user's
-email in Employees; the HR who clicks Send, else the first active HR) with the Super Admin's email in CC.
+email in Employees; the HR who clicks Send, else the first active HR) with the CEO & MD's email in CC.
 """
 import logging
 import threading
@@ -112,8 +112,8 @@ def _email_of(q: dict) -> dict:
 
 
 def mail_ids(me: dict | None = None) -> dict:
-    """HR mail and Super Admin mail from the employee records: the HR clicking Send when they have an email,
-    else the first active HR user with an email; the Super Admin (MANAGER) user's email for the CC."""
+    """HR mail and CEO & MD mail from the employee records: the HR clicking Send when they have an email,
+    else the first active HR user with an email; the CEO & MD (MANAGER) user's email for the CC."""
     hr = {"name": me.get("name", ""), "code": me.get("code", ""), "email": me["email"]} if me and me.get("role") == "HR" and me.get("email") else _email_of({"role": "HR"})
     return {"hr": hr, "superAdmin": _email_of({"role": "MANAGER"})}
 
@@ -316,10 +316,10 @@ def preview(kind: str) -> list[dict]:
 
 def send(kind: str, by: str, ids: list[str] | None = None, me: dict | None = None) -> dict:
     """Sends the Deferred Report or the Certification Completed email to every row waiting for it (or only `ids`),
-    from the HR mail with the Super Admin mail in CC (both from the employee records)."""
+    from the HR mail with the CEO & MD mail in CC (both from the employee records)."""
     cfg = get_settings(me)
     hr_email = cfg["hrEmail"]
-    cc = [e for e in (cfg["ccEmail"],) if e and e.lower() != (hr_email or "").lower()]  # the Super Admin gets a copy
+    cc = [e for e in (cfg["ccEmail"],) if e and e.lower() != (hr_email or "").lower()]  # the CEO & MD gets a copy
     sent, skipped, failed = [], [], []
     if not mailer.smtp_configured():
         return {"sent": [], "skipped": [], "failed": [], "error": "Email is not set up on the server (SMTP_* in backend/.env)."}

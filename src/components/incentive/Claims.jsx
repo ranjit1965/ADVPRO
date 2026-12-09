@@ -57,7 +57,7 @@ function Row({ c, busy, onDecide }) {
   );
 }
 
-/** Dashboard of MIS, Admin and Super Admin: incentive claims waiting for approval. */
+/** Dashboard of MIS, Admin and CEO & MD: incentive claims waiting for approval. */
 export function ClaimsCard() {
   const { user } = useAuth();
   const enabled = CLAIM_ROLES.includes(user.role);
@@ -71,7 +71,7 @@ export function ClaimsCard() {
   );
 }
 
-/** Pop-up on any page for MIS, Admin and Super Admin when a faculty sends a claim (checked every 30 seconds). */
+/** Pop-up on any page for MIS, Admin and CEO & MD when a faculty sends a claim (checked every 30 seconds). */
 export function ClaimWatcher() {
   const { user } = useAuth();
   const navigate = useNavigate();

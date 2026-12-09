@@ -4,7 +4,7 @@ import SearchableSelect from '../../ui/SearchableSelect';
 import { makeField } from '../fieldProps';
 
 /**
- * v108 Raise Complaint: Issue Name (dropdown; Admin / Super Admin add the values in Master > Dropdown Values >
+ * v108 Raise Complaint: Issue Name (dropdown; Admin / CEO & MD add the values in Master > Dropdown Values >
  * "Raise Complaint: Issue Name") and Issue Remarks (typed by the faculty). Saved, edited and deleted like every
  * other entry. Its time is counted with Others (not activity performance).
  */

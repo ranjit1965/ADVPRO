@@ -1,7 +1,7 @@
 """External faculty birthdays and wedding anniversaries (v59).
 
 * Master › External Faculty has two optional dates: `dob` and `anniversary` (YYYY-MM-DD).
-* HR, Admin and the Super Admin get a pop-up on the dashboard from CELEBRATION_REMINDER_DAYS (10) days before
+* HR, Admin and the CEO & MD get a pop-up on the dashboard from CELEBRATION_REMINDER_DAYS (10) days before
   the day up to the day itself. Each person who sees it can:
     - Snooze: it comes back in the next session (morning 09:00 or evening 16:00, local time), every day
       until the day;

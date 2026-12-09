@@ -27,7 +27,7 @@ export async function savePreferences(prefs) {
   return request('/auth/me/preferences', { method: 'PUT', body: prefs });
 }
 
-/** PUT /api/auth/me/profile (Super Admin): edit own profile; asks the current password. */
+/** PUT /api/auth/me/profile (CEO & MD): edit own profile; asks the current password. */
 export async function saveMyProfile(body) {
   return request('/auth/me/profile', { method: 'PUT', body });
 }
@@ -36,34 +36,34 @@ export async function changePassword(currentPassword, newPassword) {
   return request('/auth/change-password', { method: 'POST', body: { currentPassword, newPassword } });
 }
 
-/* ---------------------------------------------- Super Admin account (email OTP) */
+/* ---------------------------------------------- CEO & MD account (email OTP) */
 
 /** GET /api/auth/setup-status -> { managerExists } */
 export async function getSetupStatus() {
   return request('/auth/setup-status');
 }
 
-/** POST /api/auth/manager/request-otp: emails a 6-digit code. Only while no Super Admin exists. */
+/** POST /api/auth/manager/request-otp: emails a 6-digit code. Only while no CEO & MD exists. */
 export async function requestManagerOtp(name, email) {
   return request('/auth/manager/request-otp', { method: 'POST', body: { name, email } });
 }
 
-/** POST /api/auth/manager/verify: checks the code and creates the Super Admin account. */
+/** POST /api/auth/manager/verify: checks the code and creates the CEO & MD account. */
 export async function verifyManagerOtp({ email, otp, name, userId, password }) {
   return request('/auth/manager/verify', { method: 'POST', body: { email, otp, name, userId, password } });
 }
 
-/** POST /api/auth/forgot-password/request-otp: emails a reset code to the Super Admin's email on record. -> { email (masked) } */
+/** POST /api/auth/forgot-password/request-otp: emails a reset code to the CEO & MD's email on record. -> { email (masked) } */
 export async function requestPasswordResetOtp(userId) {
   return request('/auth/forgot-password/request-otp', { method: 'POST', body: { userId } });
 }
 
-/** POST /api/auth/forgot-password/reset: checks the code and sets the Super Admin's new password. */
+/** POST /api/auth/forgot-password/reset: checks the code and sets the CEO & MD's new password. */
 export async function resetPasswordWithOtp({ userId, otp, newPassword }) {
   return request('/auth/forgot-password/reset', { method: 'POST', body: { userId, otp, newPassword } });
 }
 
-/* --------------------------------------------------- Employees (Master › Employees: Super Admin and Admin) */
+/* --------------------------------------------------- Employees (Master › Employees: CEO & MD and Admin) */
 
 export async function getUsers() {
   return request('/users');
@@ -109,12 +109,12 @@ export async function restoreUser(userId) {
   return request(`/users/deleted/${encodeURIComponent(userId)}/restore`, { method: 'POST' });
 }
 
-/** Master › Role Access (Super Admin): which menus each role may open. */
+/** Master › Role Access (CEO & MD): which menus each role may open. */
 export async function getRoleAccess() {
   return request('/access');
 }
 
-/** PUT /api/access/passwords (Super Admin): which roles may set passwords. */
+/** PUT /api/access/passwords (CEO & MD): which roles may set passwords. */
 export async function saveRolePasswordRights(roles) {
   return request('/access/passwords', { method: 'PUT', body: { roles } });
 }
@@ -144,7 +144,7 @@ export async function getLookups() {
   return request('/lookups');
 }
 
-/** Master › Dropdown Values (Super Admin / Admin): every list with its values, and the issue contacts. */
+/** Master › Dropdown Values (CEO & MD / Admin): every list with its values, and the issue contacts. */
 export async function getLookupLists() {
   return request('/lookups/lists');
 }
@@ -159,17 +159,17 @@ export async function saveIssueContact(contact) {
   return request('/lookups/contacts', { method: 'PUT', body: contact });
 }
 
-/** Ctrl + A on College Name / Dept and the other lists: Super Admin / Admin only. */
+/** Ctrl + A on College Name / Dept and the other lists: CEO & MD / Admin only. */
 export async function addLookupValue(kind, value) {
   return request(`/lookups/${kind}`, { method: 'POST', body: { value } });
 }
 
-/** "Add course" on the entry form: Super Admin / Admin only (faculty use Request new course). Returns { id, name }. */
+/** "Add course" on the entry form: CEO & MD / Admin only (faculty use Request new course). Returns { id, name }. */
 export async function addCourse(course) {
   return request('/lookups/courses', { method: 'POST', body: course });
 }
 
-/** Class tab "Request Batch No": saved, emailed and sent on WhatsApp to Super Admin / Admin. Returns { id, emailedTo, whatsappTo }. */
+/** Class tab "Request Batch No": saved, emailed and sent on WhatsApp to CEO & MD / Admin. Returns { id, emailedTo, whatsappTo }. */
 export async function requestBatch(body) {
   return request('/batch-requests', { method: 'POST', body });
 }
@@ -183,7 +183,7 @@ export async function setBatchRequestStatus(id, status) {
   return request(`/batch-requests/${encodeURIComponent(id)}`, { method: 'PATCH', body: { status } });
 }
 
-/** Class tab "Request new course": saved and emailed to every Super Admin and Admin. Returns { id, emailedTo }. */
+/** Class tab "Request new course": saved and emailed to every CEO & MD and Admin. Returns { id, emailedTo }. */
 export async function requestCourse(body) {
   return request('/course-requests', { method: 'POST', body });
 }
@@ -198,7 +198,7 @@ export async function setCourseRequestStatus(id, status) {
 }
 
 /* ------------------------------------------- Master: courses and chapters */
-// Super Admin and Admin maintain these; the Class tab reads them through getLookups().
+// CEO & MD and Admin maintain these; the Class tab reads them through getLookups().
 
 
 /** POST /api/master/courses (new) or PUT /api/master/courses/{id} */
@@ -231,7 +231,7 @@ export async function deleteChapter(courseId, no) {
 /* --------------------------------------------------------------- Masters */
 // Master › Registration, Batch, Attendence, Product, Old Registrations, Vendor, Assest.
 // Each is its own collection (master_<key>) described in src/config/masters.json.
-// Admin and Super Admin maintain them.
+// Admin and CEO & MD maintain them.
 
 
 
@@ -266,7 +266,7 @@ export async function getHrPolicy() {
   return request('/hr/policy');
 }
 
-/** PUT /api/hr/policy (HR, Super Admin, Admin) */
+/** PUT /api/hr/policy (HR, CEO & MD, Admin) */
 export async function saveHrPolicy(content) {
   return request('/hr/policy', { method: 'PUT', body: { content } });
 }
@@ -525,12 +525,12 @@ export async function getHalfyearly({ employeeCode } = {}) {
   return request('/hr/halfyearly', { params: { employeeCode } });
 }
 
-/** POST /api/hr/halfyearly (HR, Super Admin, Admin): assign a target certification and its months. */
+/** POST /api/hr/halfyearly (HR, CEO & MD, Admin): assign a target certification and its months. */
 export async function assignHalfyearly(body) {
   return request('/hr/halfyearly', { method: 'POST', body });
 }
 
-/** PUT /api/hr/halfyearly/{id} (HR, Super Admin, Admin): change the assignment. */
+/** PUT /api/hr/halfyearly/{id} (HR, CEO & MD, Admin): change the assignment. */
 export async function updateHalfyearly(id, body) {
   return request(`/hr/halfyearly/${encodeURIComponent(id)}`, { method: 'PUT', body });
 }
@@ -555,8 +555,8 @@ export async function sendCertMails(kind, ids = []) {
   return request(`/hr/halfyearly/followup/send/${kind}`, { method: 'POST', body: { ids } });
 }
 
-/** DELETE /api/hr/halfyearly/{id} (HR, Admin, Super Admin) */
-/** v60: HR's own Performance mail template and send (HR and Super Admin). */
+/** DELETE /api/hr/halfyearly/{id} (HR, Admin, CEO & MD) */
+/** v60: HR's own Performance mail template and send (HR and CEO & MD). */
 export async function getPerformanceTemplate() {
   return request('/hr/halfyearly/performance/template');
 }
@@ -571,13 +571,13 @@ export async function deleteHalfyearly(id) {
   return request(`/hr/halfyearly/${encodeURIComponent(id)}`, { method: 'DELETE' });
 }
 
-/** PUT /api/users/{userId}/admin-access (Super Admin only): give (true) or remove (false) an Admin's access. */
+/** PUT /api/users/{userId}/admin-access (CEO & MD only): give (true) or remove (false) an Admin's access. */
 export async function setAdminAccess(userId, enabled) {
   return request(`/users/${encodeURIComponent(userId)}/admin-access`, { method: 'PUT', body: { enabled } });
 }
 
 /* ----------------------------------------------------------- Attendance */
-// Attendance › Staff (HR, Admin, Super Admin): the monthly attendance sheet and the time sheet from the entries.
+// Attendance › Staff (HR, Admin, CEO & MD): the monthly attendance sheet and the time sheet from the entries.
 
 /** GET /api/attendance/staff?month=YYYY-MM: employees, the codes and the saved marks {code: {day: mark}}. */
 export async function getStaffAttendance(month) {
@@ -600,12 +600,12 @@ export async function addHoliday(date, name, force = false) {
   return request('/attendance/holidays', { method: 'POST', body: { date, name, force } });
 }
 
-/** DELETE /api/attendance/holidays/{date} (HR, Admin, Super Admin): revoke the holiday. */
+/** DELETE /api/attendance/holidays/{date} (HR, Admin, CEO & MD): revoke the holiday. */
 export async function removeHoliday(date) {
   return request(`/attendance/holidays/${date}`, { method: 'DELETE' });
 }
 
-/** v60 External Faculty: bank details (HR / Admin / Super Admin), external certifications and the quarter report. */
+/** v60 External Faculty: bank details (HR / Admin / CEO & MD), external certifications and the quarter report. */
 export async function getExternalBank(id) {
   return request(`/external/bank/${encodeURIComponent(id)}`);
 }
@@ -633,7 +633,7 @@ export async function getExternalFacultyReport(month, status) {
 
 /* ---------- v59: external faculty birthdays / anniversaries ---------- */
 
-/** GET /api/celebrations/reminders (HR, Admin, Super Admin): pop-up list, not dismissed or snoozed. */
+/** GET /api/celebrations/reminders (HR, Admin, CEO & MD): pop-up list, not dismissed or snoozed. */
 export async function getCelebrationReminders() {
   return request('/celebrations/reminders');
 }
@@ -663,7 +663,7 @@ export async function importHolidays(file) {
   return request('/attendance/holidays/import', { method: 'POST', body: file, params: { name: file.name } });
 }
 
-/** PUT /api/users/{userId}/login (Super Admin): the employee's User ID and password. */
+/** PUT /api/users/{userId}/login (CEO & MD): the employee's User ID and password. */
 export async function setUserLogin(userId, body) {
   return request(`/users/${encodeURIComponent(userId)}/login`, { method: 'PUT', body });
 }
@@ -678,7 +678,7 @@ export async function getRelievedUsers() {
   return request('/users/relieved/list');
 }
 
-/** PUT /api/users/auto-inactive/roles (Super Admin): roles the missing-entry check makes inactive. */
+/** PUT /api/users/auto-inactive/roles (CEO & MD): roles the missing-entry check makes inactive. */
 export async function setAutoInactiveRoles(roles) {
   return request('/users/auto-inactive/roles', { method: 'PUT', body: { roles } });
 }

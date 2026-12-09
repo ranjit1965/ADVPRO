@@ -19,7 +19,7 @@ class Settings(BaseSettings):
     otp_expire_minutes: int = 10
     # Local time shown in emails, as minutes from UTC (330 = India, UTC+05:30).
     utc_offset_minutes: int = 330
-    # Who receives "Request new course" emails (comma separated). Empty = every active Super Admin and Admin with an email.
+    # Who receives "Request new course" emails (comma separated). Empty = every active CEO & MD and Admin with an email.
     # v66: who gets the email when a faculty claims an incentive (comma separated)
     incentive_notify_emails: str = ""
     course_request_emails: str = "ranjit@vectratech.in,admin@vectratech.in"
@@ -30,7 +30,7 @@ class Settings(BaseSettings):
     wa_template_id: str = ""
     wa_template_name: str = ""
     wa_template_lang: str = "en"
-    wa_notify_numbers: str = ""  # Super Admin and Admin numbers with country code, comma separated
+    wa_notify_numbers: str = ""  # CEO & MD and Admin numbers with country code, comma separated
     # Values for the template's {{1}}, {{2}} ... in order. Names: employee, code, employeeCode, course,
     # courseId, remarks, date, email. Must match the number of variables in the approved template.
     wa_template_params: str = "employee,code,course,courseId,remarks"

@@ -1,8 +1,8 @@
 """Issue alert: when a faculty saves any entry with "Issue faced? Yes", tell Ranjit and the managing person.
 
-* Email to COURSE_REQUEST_EMAILS (Ranjit / Admin; or every active Super Admin and Admin when it is empty)
+* Email to COURSE_REQUEST_EMAILS (Ranjit / Admin; or every active CEO & MD and Admin when it is empty)
   and to the managing person of that place: the college of a College / OD class, the college picked in
-  the entry (seminar, marketing ...), or "Center". Their email and phone are set by Super Admin / Admin in Master › Dropdown Values › Issue contacts.
+  the entry (seminar, marketing ...), or "Center". Their email and phone are set by CEO & MD / Admin in Master › Dropdown Values › Issue contacts.
 * WhatsApp to WA_NOTIFY_NUMBERS and the managing person's phone with the issue template
   (WA_ISSUE_TEMPLATE_NAME, its own approved text; v54). It no longer uses the course request template,
   whose fixed text said "New course request". No issue template set = no WhatsApp, the email still goes.

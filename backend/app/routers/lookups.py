@@ -9,9 +9,9 @@ from ..security import manage_access, super_admin_only, is_super_admin, roles_li
 from .master import CourseIn  # same CourseMaster columns as Master › Course
 
 router = APIRouter(prefix="/lookups", tags=["lookups"])
-# Only Super Admin and Admin (Master or Admin menu ticked) add, rename or remove dropdown values.
+# Only CEO & MD and Admin (Master or Admin menu ticked) add, rename or remove dropdown values.
 # Faculty and staff only pick from the lists.
-list_admin = manage_access  # Master or Admin menu, or HR menu for HR / Admin; Super Admin always
+list_admin = manage_access  # Master or Admin menu, or HR menu for HR / Admin; CEO & MD always
 
 # Every list on Master › Dropdown Values, with the name shown there (and where it is used).
 LIST_LABELS = {
@@ -113,7 +113,7 @@ def save_list(kind: str, body: ListIn, me: dict = Depends(list_admin)):
         renamed = {v.lower() for v in body.renamed}
         gone = [v for v in old if v.lower() not in kept and v.lower() not in renamed]
         if gone or len(values) < len(old):
-            raise HTTPException(403, "Only the Super Admin can remove dropdown values." + (f" ({', '.join(gone[:3])}{' ...' if len(gone) > 3 else ''})" if gone else ""))
+            raise HTTPException(403, "Only the CEO & MD can remove dropdown values." + (f" ({', '.join(gone[:3])}{' ...' if len(gone) > 3 else ''})" if gone else ""))
     db.lookups.update_one({"_id": kind}, {"$set": {"values": values, "updatedBy": me["name"], "updatedAt": datetime.now(timezone.utc).isoformat()}}, upsert=True)
     return sorted(values, key=natural_key)
 
@@ -157,7 +157,7 @@ def get_lookups(_: dict = Depends(current_user)):
     labels = {r["key"]: r["label"] for r in roles_list()}
     out["employees"] = sorted(
         ({**u, "active": u.get("active", True), "roleLabel": labels.get(u.get("role"), u.get("role"))}
-         for u in db.users.find({"role": {"$ne": "MANAGER"}, "employeeStatus": {"$ne": "Relieved"}}, {"_id": 0, "userId": 1, "code": 1, "employeeId": 1, "name": 1, "role": 1, "active": 1, "joiningDate": 1})),  # v75: the Super Admin does not enter reports
+         for u in db.users.find({"role": {"$ne": "MANAGER"}, "employeeStatus": {"$ne": "Relieved"}}, {"_id": 0, "userId": 1, "code": 1, "employeeId": 1, "name": 1, "role": 1, "active": 1, "joiningDate": 1})),  # v75: the CEO & MD does not enter reports
         key=lambda u: (not u["active"], natural_key(u["name"])),
     )
     # Batch, asset, register-number and vendor dropdowns come from the Master collections.
@@ -186,7 +186,7 @@ def get_lookups(_: dict = Depends(current_user)):
 
 @router.post("/courses", status_code=201)
 def add_course(body: CourseIn, user: dict = Depends(list_admin)):
-    """Super Admin / Admin can add a missing course from the entry form (faculty use Request new course).
+    """CEO & MD / Admin can add a missing course from the entry form (faculty use Request new course).
     It goes into the same `courses` collection Master › Courses & Chapters uses."""
     cid = body.id.strip().upper()
     name = body.name.strip()

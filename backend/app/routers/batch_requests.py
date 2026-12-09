@@ -1,8 +1,8 @@
-"""Batch No requests: faculty ask Super Admin / Admin for a batch number from the Class entry.
+"""Batch No requests: faculty ask CEO & MD / Admin for a batch number from the Class entry.
 
 Same as course requests: saved in `batch_requests`, emailed to COURSE_REQUEST_EMAILS (or every active
-Super Admin / Admin with an email) and sent on WhatsApp to WA_NOTIFY_NUMBERS with the sender's name.
-Super Admin / Admin see the pending ones in Master › Course and mark them Done or Dismissed.
+CEO & MD / Admin with an email) and sent on WhatsApp to WA_NOTIFY_NUMBERS with the sender's name.
+CEO & MD / Admin see the pending ones in Master › Course and mark them Done or Dismissed.
 """
 import uuid
 from datetime import datetime, timedelta, timezone
@@ -18,7 +18,7 @@ from ..schemas import Form
 from ..security import manage_access, super_admin_only, is_super_admin, current_user, require_section
 
 router = APIRouter(prefix="/batch-requests", tags=["batch requests"])
-master_roles = manage_access  # Master or Admin menu, or HR menu for HR / Admin roles; Super Admin always
+master_roles = manage_access  # Master or Admin menu, or HR menu for HR / Admin roles; CEO & MD always
 
 
 class BatchRequestIn(Form):

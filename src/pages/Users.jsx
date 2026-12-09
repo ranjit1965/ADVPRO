@@ -23,15 +23,15 @@ const EMPTY = { code: '', employeeId: '', name: '', phone: '', personalEmail: ''
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**
- * HR, Admin and Super Admin view, add, edit and deactivate employees, with each person's hours this month and
+ * HR, Admin and CEO & MD view, add, edit and deactivate employees, with each person's hours this month and
  * a link to their dashboard. v60: Short Name (letters) + Employee ID (numbers), WhatsApp phone, personal email
- * (required) and official email; no Grade / Department / Designation. Only the Super Admin gives the login
+ * (required) and official email; no Grade / Department / Designation. Only the CEO & MD gives the login
  * (User ID and password). Nobody is deleted: they are made inactive (Inactive Employees).
  */
 export default function Users() {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const canEdit = canManage(user) && [ROLES.ADMIN, ROLES.MANAGER].includes(user.role); // v96: Admin and Super Admin add / edit / relieve
+  const canEdit = canManage(user) && [ROLES.ADMIN, ROLES.MANAGER].includes(user.role); // v96: Admin and CEO & MD add / edit / relieve
   const month = toISODate().slice(0, 7);
   const [hours, setHours] = useState({});
   const toast = useToast();
@@ -48,7 +48,7 @@ export default function Users() {
   const [checkOpen, setCheckOpen] = useState(false);
   const [running, setRunning] = useState(false);
   const [roleOptions, setRoleOptions] = useState(ROLE_OPTIONS);
-  const [loginFor, setLoginFor] = useState(null); // Super Admin: the employee whose login is being set
+  const [loginFor, setLoginFor] = useState(null); // CEO & MD: the employee whose login is being set
   const [login, setLogin] = useState({ userId: '', password: '' });
   const [loginErr, setLoginErr] = useState({});
   const branches = useMemo(() => [...new Set(['Chennai Center', ...rows.map((r) => r.branch).filter(Boolean)])].sort(), [rows]);
@@ -80,7 +80,7 @@ export default function Users() {
     return (
       <>
         <PageHeader title="Employees" />
-        <Card><p className="text-sm text-ink-600">Access restricted. Only HR, Admin and Super Admin can see the employee list.</p></Card>
+        <Card><p className="text-sm text-ink-600">Access restricted. Only HR, Admin and CEO & MD can see the employee list.</p></Card>
       </>
     );
   }
@@ -145,7 +145,7 @@ export default function Users() {
     }
   };
 
-  // Super Admin: tick the roles the check works on (never Super Admin, Admin, HR).
+  // CEO & MD: tick the roles the check works on (never CEO & MD, Admin, HR).
   const toggleCheckRole = async (role, on) => {
     const now = new Set(check.settings.roles);
     if (on) now.add(role);
@@ -174,7 +174,7 @@ export default function Users() {
     }
   };
 
-  // Super Admin only: give or remove an Admin's access (an Admin without it works like a normal employee).
+  // CEO & MD only: give or remove an Admin's access (an Admin without it works like a normal employee).
   const toggleAdminAccess = async (r) => {
     const removing = r.adminAccess !== false;
     if (removing && !(await confirm({ title: 'Remove Admin access', message: `${r.name} will no longer create batches, upload Batch Master or manage employees until you give the access back.`, confirmLabel: 'OK, remove', tone: 'danger' }))) return;
@@ -187,7 +187,7 @@ export default function Users() {
     }
   };
 
-  // Super Admin only: the employee's login (User ID and password).
+  // CEO & MD only: the employee's login (User ID and password).
   const openLogin = (r) => { setLogin({ userId: r.hasLogin ? r.userId : '', password: '' }); setLoginErr({}); setLoginFor(r); };
   const saveLogin = async () => {
     const errs = {};
@@ -274,7 +274,7 @@ export default function Users() {
     <>
       <PageHeader
         title="Employees"
- description={canEdit ? 'Add employees. The Super Admin gives each one a login (User ID and password).' : 'Every employee with their work hours this month. Open a dashboard to see that person\'s details.'}
+ description={canEdit ? 'Add employees. The CEO & MD gives each one a login (User ID and password).' : 'Every employee with their work hours this month. Open a dashboard to see that person\'s details.'}
         breadcrumb={[{ label: 'Employees' }]}
         actions={
           canEdit && (
@@ -330,7 +330,7 @@ export default function Users() {
                 ))}
               </div>
               <p className="mt-2 text-[12px] text-ink-500">
-                {isSuperAdmin(user) ? 'Only the Super Admin changes this.' : 'Set by the Super Admin.'} Super Admin, Admin and HR are never made inactive. On the 4th morning each person first gets a WhatsApp message
+                {isSuperAdmin(user) ? 'Only the CEO & MD changes this.' : 'Set by the CEO & MD.'} CEO & MD, Admin and HR are never made inactive. On the 4th morning each person first gets a WhatsApp message
                 {check.settings.whatsappTemplate ? ` (template ${check.settings.whatsappTemplate})` : ' (set WA_INACTIVE_TEMPLATE_NAME to send it)'} and an email to their personal and official email, then is made inactive.
               </p>
             </div>
@@ -377,9 +377,9 @@ export default function Users() {
           <Input label="Phone (WhatsApp)" required inputMode="tel" maxLength={15} value={form.phone} error={errors.phone} onChange={set('phone')} />
           <Input label="Personal email" required type="email" value={form.personalEmail} error={errors.personalEmail} onChange={set('personalEmail')} />
           <Input label="Official email" type="email" value={form.email} error={errors.email} onChange={set('email')} hint="Optional, can be added later" />
-          <Select label="Employee Status" required sort={false} options={['Working', 'Relieved']} value={form.employeeStatus} onChange={set('employeeStatus')} hint="Relieved: moves to Master › Relieved Employees, cannot sign in and is hidden from every dropdown. Only the Super Admin can change back to Working." />
+          <Select label="Employee Status" required sort={false} options={['Working', 'Relieved']} value={form.employeeStatus} onChange={set('employeeStatus')} hint="Relieved: moves to Master › Relieved Employees, cannot sign in and is hidden from every dropdown. Only the CEO & MD can change back to Working." />
           {form.employeeStatus === 'Relieved' && <DatePicker label="DOR (date of relieving)" required value={form.relievingDate} error={errors.relievingDate} onChange={(v) => setForm({ ...form, relievingDate: v?.target ? v.target.value : v })} />}
-          <Select label="Role" required disabled={form.role === ROLES.MANAGER} options={form.role === ROLES.MANAGER && !roleOptions.some((o) => o.value === ROLES.MANAGER) ? [...roleOptions, { value: ROLES.MANAGER, label: 'Super Admin' }] : roleOptions} value={form.role} onChange={set('role')} hint={user.role === ROLES.MANAGER ? 'Roles are created in Master › Roles & Access' : undefined} />
+          <Select label="Role" required disabled={form.role === ROLES.MANAGER} options={form.role === ROLES.MANAGER && !roleOptions.some((o) => o.value === ROLES.MANAGER) ? [...roleOptions, { value: ROLES.MANAGER, label: 'CEO & MD' }] : roleOptions} value={form.role} onChange={set('role')} hint={user.role === ROLES.MANAGER ? 'Roles are created in Master › Roles & Access' : undefined} />
           <div>
             <Input label="Branch" list="branch-list" value={form.branch} onChange={set('branch')} hint="Pick one or type any place name" />
             <datalist id="branch-list">{branches.map((b) => <option key={b} value={b} />)}</datalist>
@@ -391,7 +391,7 @@ export default function Users() {
         open={!!loginFor}
         onClose={() => setLoginFor(null)}
         title={loginFor ? `Login for ${loginFor.name}` : ''}
-        description="Only the Super Admin (or a role given password rights) gives or changes the User ID and password. A new password signs the employee out of other devices."
+        description="Only the CEO & MD (or a role given password rights) gives or changes the User ID and password. A new password signs the employee out of other devices."
         footer={
           <>
             <Button variant="secondary" onClick={() => setLoginFor(null)}>Cancel</Button>

@@ -20,7 +20,7 @@ import { cn } from '../../utils/cn';
 
 const COLLECTION_LABEL = { daily_entries: 'Daily entries', leave_requests: 'Leave / permission', halfyearly_reports: 'Halfyearly reports', work_assignments: 'Work assignments', biometric_days: 'Biometric days' };
 
-/** Deleted Employees (Super Admin only): who was deleted, with the entries and records saved with them, and Restore. */
+/** Deleted Employees (CEO & MD only): who was deleted, with the entries and records saved with them, and Restore. */
 export default function DeletedEmployees() {
   const { user } = useAuth();
   const { userId } = useParams();
@@ -63,7 +63,7 @@ export default function DeletedEmployees() {
     return (
       <>
         <PageHeader title="Deleted Employees" />
-        <Card><p className="text-sm text-ink-600">Only the Super Admin can view and restore deleted employees.</p></Card>
+        <Card><p className="text-sm text-ink-600">Only the CEO & MD can view and restore deleted employees.</p></Card>
       </>
     );
   }

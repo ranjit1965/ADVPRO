@@ -26,7 +26,7 @@ const MAX_COUNT = 20;
  * External Faculty › External Certifications (v60, v67): pick the faculty, enter how many certifications to add, and that
  * many boxes appear, each with Certification ID, Certification Name, Certificate completed date and Expiry date.
  * Status stays Current or Non-current (left empty: Current until the expiry date passes).
- * HR, MIS, Admin and the Super Admin add and edit; MIS, Admin and the Super Admin delete.
+ * HR, MIS, Admin and the CEO & MD add and edit; MIS, Admin and the CEO & MD delete.
  */
 export default function ExternalCertifications() {
   const { user } = useAuth();

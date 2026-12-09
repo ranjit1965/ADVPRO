@@ -11,7 +11,7 @@ const CHEER = {
 const when = (e) => (e.daysLeft === 0 ? 'today' : e.daysLeft === 1 ? 'tomorrow' : `in ${e.daysLeft} days`);
 
 /**
- * v59: HR, Admin and Super Admin see the external faculty birthdays / anniversaries of the next 10 days, one
+ * v59: HR, Admin and CEO & MD see the external faculty birthdays / anniversaries of the next 10 days, one
  * pop-up at a time, dropping from the top to the centre. Snooze: back in the next session (morning or evening).
  * Dismiss: gone for that faculty this year. Wishes are sent from Master › External Faculty on the day.
  */

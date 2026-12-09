@@ -22,7 +22,7 @@ const mask = (v) => (v ? `${'•'.repeat(Math.max(0, v.length - 4))}${v.slice(-4
 
 /**
  * Master › External Faculty › Open (v60): every detail of one external faculty, their external certifications,
- * the Send wishes button on the day, and Bank details (HR, Admin and Super Admin only; kept in a separate
+ * the Send wishes button on the day, and Bank details (HR, Admin and CEO & MD only; kept in a separate
  * collection). Edit and Delete stay in the last column of the list.
  */
 export default function ExternalFacultyDetails({ record, fields, display, onClose, onEdit, wishes = [], sending, onWish }) {

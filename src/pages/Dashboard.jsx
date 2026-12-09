@@ -38,7 +38,7 @@ const QUICK_ACTIONS = [
   { label: 'Monthly report', icon: FileText, to: '/faculty/reports/monthly' },
 ];
 
-/** HR, Admin and Super Admin pick only from the Faculty and Lab Support people. */
+/** HR, Admin and CEO & MD pick only from the Faculty and Lab Support people. */
 const LAB_SUPPORT = /lab\s*_?support/i;
 const isDashboardPerson = (p) => p.role === 'FACULTY' || LAB_SUPPORT.test(p.role || '') || LAB_SUPPORT.test(p.roleLabel || '');
 
@@ -53,7 +53,7 @@ export default function Dashboard() {
   const { lookups } = useLookups();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
-  // HR, Admin and Super Admin do not make entries: they only view a Faculty or Lab Support person's dashboard.
+  // HR, Admin and CEO & MD do not make entries: they only view a Faculty or Lab Support person's dashboard.
   const viewAll = !makesEntries(user);
   const people = (lookups?.employees || []).filter(isDashboardPerson);
   const picked = viewAll ? params.get('code') : null;
@@ -90,8 +90,8 @@ export default function Dashboard() {
         <ClaimsCard />
         <PageHeader title={`${greeting()}, ${user.name}`} description={formatDate(new Date())} />
         {picker}
-        {['HR', 'ADMIN', 'MANAGER'].includes(user.role) && <PendingEntries canSend />}
-        {['HR', 'ADMIN', 'MANAGER'].includes(user.role) && <ChampionTemplateEditor />}
+        {['HR', 'ADMIN'].includes(user.role) && <PendingEntries canSend />}
+        {['HR', 'ADMIN'].includes(user.role) && <ChampionTemplateEditor />}
         <Card>
           <EmptyState icon={Users} title="Select a person" message="Choose a faculty or lab support person above to view their dashboard, hours and recent entries." />
         </Card>
@@ -112,7 +112,7 @@ export default function Dashboard() {
       {!other && <ClaimsCard />}
       {user.adminAccessRemoved && (
         <div className="mb-5 rounded-xl border border-warning-600/25 bg-warning-50 px-4 py-3 text-[13px] text-warning-700" role="status">
-          Your Admin access was removed by the Super Admin. You can still enter and see your own work. Ask the Super Admin to give it back.
+          Your Admin access was removed by the CEO & MD. You can still enter and see your own work. Ask the CEO & MD to give it back.
         </div>
       )}
       <PageHeader

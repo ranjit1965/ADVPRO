@@ -16,7 +16,7 @@ import StaffOnly from './StaffOnly';
 import HolidayBar from '../../components/attendance/HolidayBar';
 
 /**
- * Attendance › Staff › Daily Entry Submission (was Attendance Entry). HR, Admin and the Super Admin see the
+ * Attendance › Staff › Daily Entry Submission (was Attendance Entry). HR, Admin and the CEO & MD see the
  * month's sheet: a row per employee, the days 1 … 31 across. It fills itself (H from "Add H" and the biometric
  * file, X from the biometric letters C / E / A, W, S / S(L) from the daily entries, # on a past working day with
  * no entry). Each cell takes one key (S, L for S(L), N for #, P, X, W, H) or a pick from its dropdown; arrows

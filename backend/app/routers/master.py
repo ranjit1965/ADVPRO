@@ -9,7 +9,7 @@ from .. import db
 from ..security import manage_access, super_admin_only, is_super_admin, require_section, require_roles
 
 router = APIRouter(prefix="/master", tags=["master"])
-master_roles = manage_access  # Master or Admin menu, or HR menu for HR / Admin roles; Super Admin always
+master_roles = manage_access  # Master or Admin menu, or HR menu for HR / Admin roles; CEO & MD always
 
 
 class CourseIn(BaseModel):

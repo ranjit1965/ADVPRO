@@ -2,13 +2,13 @@
 
 * The External Faculty records stay in Master (`master_externalFaculty`, masters.json).
 * Bank details are kept apart in `external_faculty_bank` ({_id: faculty id, bankName, accountNo, holderName,
-  branch, ifsc, pan, aadhaar}); only HR, Admin and the Super Admin read or change them.
+  branch, ifsc, pan, aadhaar}); only HR, Admin and the CEO & MD read or change them.
 * External certifications: `external_certifications` ({id "EXC-0001", facultyId, certificationId, name,
   provider, status Current / Non-current, issueDate, expiryDate, notes}). Every field but the faculty is optional.
 * Report: the batches of the external faculty in a year (Q1 Jan-Mar, Q2 Apr-Jun, Q3 Jul-Sep, Q4 Oct-Dec; any
   quarters ticked, none = the whole year), for one faculty or all, with "batches" only or the "whole" record
   (faculty details and their current / non-current certifications too).
-HR, MIS, Admin and the Super Admin open these pages.
+HR, MIS, Admin and the CEO & MD open these pages.
 """
 import re
 from datetime import date, datetime, timezone

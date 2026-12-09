@@ -77,7 +77,7 @@ export default function IncentiveAmount() {
     return (
       <>
         <PageHeader title="Incentive Amount" />
-        <Card><p className="text-sm text-ink-600">Only MIS, HR, Admin and the Super Admin open this page.</p></Card>
+        <Card><p className="text-sm text-ink-600">Only MIS, HR, Admin and the CEO & MD open this page.</p></Card>
       </>
     );
   }

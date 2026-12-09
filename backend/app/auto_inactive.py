@@ -7,8 +7,8 @@ is the number of working days in a row that must be missed.
 (The text below describes the older 3-day rule.)
 
 v60:
-* The Super Admin picks which roles are checked (Employees › Missing entries check), e.g. Faculty, Lab Support
-  or a role they created; the default is Faculty. Super Admin, Admin and HR are never checked (NEVER below).
+* The CEO & MD picks which roles are checked (Employees › Missing entries check), e.g. Faculty, Lab Support
+  or a role they created; the default is Faculty. CEO & MD, Admin and HR are never checked (NEVER below).
 * On the 4th morning (AUTO_INACTIVE_TIME) each person found first gets a WhatsApp message on their phone
   (WA_INACTIVE_TEMPLATE_*) and an email to their personal and official email, then is made inactive.
 * Holidays from Admin › Yearly Holidays and days the person declared Absent / Week off are not counted.
@@ -41,7 +41,7 @@ from .config import settings
 
 log = logging.getLogger("der.auto_inactive")
 SETTINGS_ID = "autoInactive"
-ROLES = ("FACULTY",)  # default roles checked, until the Super Admin picks others
+ROLES = ("FACULTY",)  # default roles checked, until the CEO & MD picks others
 NEVER = ("MANAGER", "ADMIN", "HR", "MIS")  # never made inactive by this job
 
 NOTICE_SUBJECT = "Daily entry not submitted: your login is made inactive"
@@ -59,7 +59,7 @@ Vectra Technosoft Pvt. Ltd. - Advantage Pro"""
 
 
 def checked_roles() -> list[str]:
-    """Roles the Super Admin picked (settings.autoInactive.roles), never Super Admin / Admin / HR."""
+    """Roles the CEO & MD picked (settings.autoInactive.roles), never CEO & MD / Admin / HR."""
     cfg = db.db.settings.find_one({"_id": SETTINGS_ID}, {"roles": 1}) or {}
     roles = cfg.get("roles") or list(ROLES)
     return [r for r in roles if r not in NEVER]

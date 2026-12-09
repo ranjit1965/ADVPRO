@@ -18,7 +18,7 @@ import { formatDate, formatDateTime, personLabel } from '../../utils/format';
 const STATUS_ORDER = ['Running', 'Planned', 'Break', 'Completed'];
 
 /**
- * Master › Batch Import. Admin / Super Admin choose the BatchMaster Excel file (.xlsx, .xls or .csv,
+ * Master › Batch Import. Admin / CEO & MD choose the BatchMaster Excel file (.xlsx, .xls or .csv,
  * any column order) and click Save: the backend reads it and saves each batch in Master › Batch,
  * assigned to the employee whose code matches the faculty short name (FacultyAlloted). Short names
  * that match nobody are listed so they can be linked once; the link is remembered.
@@ -26,7 +26,7 @@ const STATUS_ORDER = ['Running', 'Planned', 'Break', 'Completed'];
 export default function BatchImport() {
   const { user } = useAuth();
   if (!['HR', 'ADMIN', 'MANAGER'].includes(user?.role)) {
-    return <Card><p className="text-sm text-ink-600">Only HR, Admin and the Super Admin import batches.</p></Card>;
+    return <Card><p className="text-sm text-ink-600">Only HR, Admin and the CEO & MD import batches.</p></Card>;
   }
   return <BatchImportPage />;
 }

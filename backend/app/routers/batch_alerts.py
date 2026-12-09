@@ -1,5 +1,5 @@
 """v93: pop-up for the MIS role when a batch has ended (status Completed).
-v99: Admin / Super Admin: every Completed batch whose Total Students is still empty (any age), with a box to enter it
+v99: Admin / CEO & MD: every Completed batch whose Total Students is still empty (any age), with a box to enter it
 (saved with PUT /api/dashboard/batches/{id}/students); it comes back at every sign-in until entered.
 
 GET  /api/batch-alerts        -> batches that ended in the current month and that this MIS user has not closed
@@ -15,7 +15,7 @@ from ..auto_inactive import local_now
 from ..security import require_roles
 
 router = APIRouter(prefix="/batch-alerts", tags=["batch-alerts"])
-mis_only = require_roles("MIS", "ADMIN", "MANAGER")  # v99: Admin and Super Admin get the pop-up too (with the Total Students box)
+mis_only = require_roles("MIS", "ADMIN", "MANAGER")  # v99: Admin and CEO & MD get the pop-up too (with the Total Students box)
 closed = db.db.batch_alert_closed
 
 

@@ -76,7 +76,7 @@ class EntryIn(BaseModel):
 
 
 VIEW_ALL = ("HR", "MIS", "ADMIN", "MANAGER")  # see everyone's entries; everyone else sees only their own
-NO_ENTRY_ROLES = VIEW_ALL  # HR, Admin and Super Admin only view faculty entries; they do not record their own
+NO_ENTRY_ROLES = VIEW_ALL  # HR, Admin and CEO & MD only view faculty entries; they do not record their own
 
 
 def can_see(user: dict, faculty_code: str) -> None:
@@ -157,7 +157,7 @@ def list_entries(
 class DeclareIn(BaseModel):
     date: date
     kind: Literal["Leave", "Absent", "Week off", ""] = ""  # empty: remove the declaration
-    facultyCode: str | None = None  # Admin / Super Admin may declare for someone else
+    facultyCode: str | None = None  # Admin / CEO & MD may declare for someone else
 
 
 @router.get("/declarations")
@@ -205,7 +205,7 @@ def faculty_or_404(code: str) -> dict:
 def create_entry(body: EntryIn, tasks: BackgroundTasks, user: dict = Depends(current_user)):
     p = body.model_dump(mode="json")
     if user["role"] in NO_ENTRY_ROLES:
-        raise HTTPException(403, "HR, Admin and Super Admin only view faculty entries. They do not add entries.")
+        raise HTTPException(403, "HR, Admin and CEO & MD only view faculty entries. They do not add entries.")
     can_touch(user, p["facultyCode"])
     check_overlap(p)
     check_others_limit(p)
@@ -251,6 +251,6 @@ def delete_entry(entry_id: str, user: dict = Depends(current_user)):
     if not old:
         raise HTTPException(404, "Entry not found")
     if user["role"] != "MANAGER" and user["code"] != old["facultyCode"]:
-        raise HTTPException(403, "Only the Super Admin can delete another person's entry")
+        raise HTTPException(403, "Only the CEO & MD can delete another person's entry")
     db.entries.delete_one({"id": entry_id})
     return True

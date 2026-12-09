@@ -19,7 +19,7 @@ import { canManage } from '../../utils/permissions';
 import { formatDateTime, monthLabel, toISODate, personLabel } from '../../utils/format';
 
 /**
- * Master › Biometric. Admin / Super Admin choose the device export file (.xlsx, .xls or .csv): "Employee Name"
+ * Master › Biometric. Admin / CEO & MD choose the device export file (.xlsx, .xls or .csv): "Employee Name"
  * and the days 1 to 31, without the month. After choosing the file they pick the month and year, then Save:
  * the backend keeps each person's first punch (Time In) and last punch (Time Out) per day, and the
  * "No.of Records" / "No of Holidays" of the last rows for that month. The monthly report uses those times.
@@ -118,7 +118,7 @@ export default function Biometric() {
               }
             />
           ) : (
-            <p className="text-[13px] text-ink-600">Only Admin and Super Admin can upload the biometric file.</p>
+            <p className="text-[13px] text-ink-600">Only Admin and CEO & MD can upload the biometric file.</p>
           )}
           <p className="mt-3 text-[12px] text-ink-500">
             First row: Employee Name, then the days 1, 2, 3 … 31 with the time in and time out under each day. Last rows: No.of Records and No of Holidays (saved for the month). People are matched by name, employee code or login ID; link anyone not matched below. Saving a month again replaces those days.

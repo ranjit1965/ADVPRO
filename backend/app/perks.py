@@ -3,7 +3,7 @@
 * Week off (every employee): Sunday is the default holiday. Each Sunday the person worked (has an entry)
   adds 1 available week off. Each declared Week off takes 1 away.
 * Counters: batches taken and students trained (the "Total Students" of the batches of the faculty, split into
-  College and Center by the batch mode), and verified referred students. HR / Admin / Super Admin can reset a
+  College and Center by the batch mode), and verified referred students. HR / Admin / CEO & MD can reset a
   counter: the figure then counts from zero again (a baseline is stored; week off is never reset).
 * Incentive ledger: Earned (sum of the incentive totals MIS saved) - Claimed (approved claims) - Pending.
 """

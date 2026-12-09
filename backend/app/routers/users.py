@@ -10,9 +10,9 @@ from ..security import password_setters, manage_access, super_admin_only, is_sup
 
 router = APIRouter(prefix="/users", tags=["users"])
 def employee_editors(user: dict = Depends(manage_access)) -> dict:
-    """v96: adding, editing and relieving employees is for Admin and the Super Admin (HR and MIS only view)."""
+    """v96: adding, editing and relieving employees is for Admin and the CEO & MD (HR and MIS only view)."""
     if user["role"] not in ("ADMIN", "MANAGER"):
-        raise HTTPException(403, "Only Admin and the Super Admin can add or change employees.")
+        raise HTTPException(403, "Only Admin and the CEO & MD can add or change employees.")
     return user
 
 
@@ -24,7 +24,7 @@ def people_view(user: dict = Depends(current_user)) -> dict:
     access = sections_for(user)
     if user["role"] == "MANAGER" or access["master"] or access["admin"] or (access["hr"] and user["role"] in ("HR", "ADMIN", "MIS")):
         return user
-    raise HTTPException(403, "You do not have access to this menu. Ask the Super Admin.")
+    raise HTTPException(403, "You do not have access to this menu. Ask the CEO & MD.")
 
 
 # Records that belong to one employee: moved to `deleted_records` on delete and back on restore.
@@ -39,7 +39,7 @@ OWNED = (
 def check_role(role: str) -> str:
     role = role.strip().upper()
     if role not in all_roles():
-        raise HTTPException(422, f"Unknown role {role}. The Super Admin adds roles in Master › Role Access.")
+        raise HTTPException(422, f"Unknown role {role}. The CEO & MD adds roles in Master › Role Access.")
     return role
 
 
@@ -51,7 +51,7 @@ PHONE = r"^\+?\d{10,15}$"
 
 
 class UserIn(Form):
-    """v60: no User ID / password here: the Super Admin gives the login separately (PUT /users/{id}/login)."""
+    """v60: no User ID / password here: the CEO & MD gives the login separately (PUT /users/{id}/login)."""
     code: str = Field(pattern=SHORT)  # Short Name
     employeeId: str = Field(pattern=EMP_ID)
     name: str = Field(min_length=1, max_length=100)
@@ -90,7 +90,7 @@ def list_users(_: dict = Depends(people_view)):  # HR: read-only
 
 @router.post("", status_code=201)
 def create_user(body: UserIn, _: dict = Depends(employee_editors)):
-    """Adds the employee without a login. Until the Super Admin gives a User ID and password, the User ID
+    """Adds the employee without a login. Until the CEO & MD gives a User ID and password, the User ID
     is the Short Name and nobody can sign in with it."""
     code = body.code.upper()
     if db.users.find_one({"code": code}) or db.users.find_one({"userIdLower": code.lower()}):
@@ -102,7 +102,7 @@ def create_user(body: UserIn, _: dict = Depends(employee_editors)):
     doc = body.model_dump()
     doc["role"] = check_role(body.role)
     if doc["role"] == "MANAGER":
-        raise HTTPException(400, "Only one Super Admin account is allowed")
+        raise HTTPException(400, "Only one CEO & MD account is allowed")
     doc.update(
         code=code,
         userId=code,
@@ -120,13 +120,13 @@ def create_user(body: UserIn, _: dict = Depends(employee_editors)):
 
 @router.put("/{user_id}/login")
 def set_login(user_id: str, body: LoginIn, me: dict = Depends(password_setters)):
-    """v60: the employee's login (User ID and password); a new password signs them out. v106: the Super Admin, or a role
-    ticked under Roles & Access > Password rights (never for the Super Admin account itself)."""
+    """v60: the employee's login (User ID and password); a new password signs them out. v106: the CEO & MD, or a role
+    ticked under Roles & Access > Password rights (never for the CEO & MD account itself)."""
     u = db.users.find_one({"userIdLower": user_id.lower()})
     if not u:
         raise HTTPException(404, "Employee not found")
     if u["role"] == "MANAGER" and me["role"] != "MANAGER":
-        raise HTTPException(403, "Only the Super Admin can change the Super Admin login")
+        raise HTTPException(403, "Only the CEO & MD can change the CEO & MD login")
     new_lower = body.userId.lower()
     if new_lower != u["userIdLower"] and (db.users.find_one({"userIdLower": new_lower}) or db.deleted_users.find_one({"userIdLower": new_lower})):
         raise HTTPException(409, "That User ID is already taken")
@@ -146,16 +146,16 @@ def update_user(user_id: str, body: UserPatch, me: dict = Depends(employee_edito
         raise HTTPException(404, "Employee not found")
     patch = body.model_dump(exclude_unset=True)
     if u["role"] == "MANAGER" and me["role"] != "MANAGER":
-        raise HTTPException(403, "Only the Super Admin can change the Super Admin account")
+        raise HTTPException(403, "Only the CEO & MD can change the CEO & MD account")
     if "role" in patch:
         if u["role"] == "MANAGER" and patch["role"] != "MANAGER":
-            raise HTTPException(400, "The Super Admin role cannot be changed")
+            raise HTTPException(400, "The CEO & MD role cannot be changed")
         if patch["role"] == "MANAGER" and u["role"] != "MANAGER":
-            raise HTTPException(400, "Only one Super Admin account is allowed")
+            raise HTTPException(400, "Only one CEO & MD account is allowed")
         if patch["role"] != "MANAGER":
             patch["role"] = check_role(patch["role"])
     if u["role"] == "MANAGER" and patch.get("active") is False:
-        raise HTTPException(400, "The Super Admin account cannot be disabled")
+        raise HTTPException(400, "The CEO & MD account cannot be disabled")
     if "code" in patch:
         patch["code"] = patch["code"].upper()
         if db.users.find_one({"code": patch["code"], "_id": {"$ne": u["_id"]}}):
@@ -180,11 +180,11 @@ def update_user(user_id: str, body: UserPatch, me: dict = Depends(employee_edito
         unset = {"sessionId": ""}
     elif status == "Working" and was_relieved:
         if not is_super_admin(me):
-            raise HTTPException(403, "Only the Super Admin can change a relieved employee back to Working")
+            raise HTTPException(403, "Only the CEO & MD can change a relieved employee back to Working")
         patch.update(active=True, reactivatedAt=now_iso, reactivatedBy=me["name"])
         unset = {"relievingDate": "", "relievedAt": "", "relievedBy": "", "autoInactive": "", "inactiveReason": "", "inactiveAt": "", "inactiveBy": ""}
     elif was_relieved and patch.get("active") is True:
-        raise HTTPException(400, "This employee is relieved. The Super Admin changes the status to Working first.")
+        raise HTTPException(400, "This employee is relieved. The CEO & MD changes the status to Working first.")
     elif patch.get("active") is True and not was_active:
         # Made active again by a manager / admin: the missing-entry check counts only the days after today.
         patch.update(reactivatedAt=datetime.now(timezone.utc).isoformat(), reactivatedBy=me["name"])
@@ -217,7 +217,7 @@ class RolesIn(BaseModel):
 
 @router.put("/auto-inactive/roles")
 def auto_inactive_roles(body: RolesIn, me: dict = Depends(super_admin_only)):
-    """Super Admin: which roles the missing-entry check makes inactive (never Super Admin, Admin, HR)."""
+    """CEO & MD: which roles the missing-entry check makes inactive (never CEO & MD, Admin, HR)."""
     known = set(all_roles())
     unknown = [r for r in body.roles if r.strip().upper() not in known]
     if unknown:
@@ -227,7 +227,7 @@ def auto_inactive_roles(body: RolesIn, me: dict = Depends(super_admin_only)):
 
 @router.put("/{user_id}/admin-access")
 def set_admin_access(user_id: str, body: AdminAccessIn, _: dict = Depends(require_roles("MANAGER"))):
-    """Super Admin only: give or remove an Admin's access (create batches, Batch Master upload, employees ...)."""
+    """CEO & MD only: give or remove an Admin's access (create batches, Batch Master upload, employees ...)."""
     u = db.users.find_one({"userIdLower": user_id.lower()})
     if not u:
         raise HTTPException(404, "Employee not found")
@@ -248,7 +248,7 @@ def delete_user(user_id: str, me: dict = Depends(super_admin_only)):
     if not target:
         raise HTTPException(404, "Employee not found")
     if target["role"] == "MANAGER":
-        raise HTTPException(400, "The Super Admin account cannot be made inactive")
+        raise HTTPException(400, "The CEO & MD account cannot be made inactive")
     if target.get("active", True):
         db.users.update_one({"_id": target["_id"]}, {"$set": {"active": False, "autoInactive": False, "inactiveAt": datetime.now(timezone.utc).isoformat(), "inactiveBy": me["name"], "inactiveReason": "Made inactive by " + me["name"]}})
     return True
@@ -262,12 +262,12 @@ def list_inactive(_: dict = Depends(people_view)):
 
 @router.get("/relieved/list")
 def list_relieved(_: dict = Depends(employee_editors)):
-    """v95: Relieved Employees: people who left the company. Only the Super Admin changes one back to Working."""
+    """v95: Relieved Employees: people who left the company. Only the CEO & MD changes one back to Working."""
     return [public_user(u) for u in db.users.find({"employeeStatus": "Relieved"}).sort("relievedAt", -1)]
 
 
 @router.get("/deleted/list")
-def list_deleted(_: dict = Depends(super_admin_only)):  # Super Admin only
+def list_deleted(_: dict = Depends(super_admin_only)):  # CEO & MD only
     return [public_user(u) for u in db.deleted_users.find().sort("deletedAt", -1)]
 
 

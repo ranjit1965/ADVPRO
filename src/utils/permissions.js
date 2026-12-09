@@ -18,8 +18,8 @@ export const MASTER_ROLES = [ROLES.MANAGER, ROLES.ADMIN];
 export const PEOPLE_VIEW_ROLES = [ROLES.HR, ROLES.MIS, ROLES.ADMIN, ROLES.MANAGER];
 
 /**
- * Menu (tab) access set by the Super Admin in Master › Role Access. The server sends `user.sections`
- * ({ master, admin, hr, faculty, labSupport, ... }); the Super Admin always has every menu.
+ * Menu (tab) access set by the CEO & MD in Master › Role Access. The server sends `user.sections`
+ * ({ master, admin, hr, faculty, labSupport, ... }); the CEO & MD always has every menu.
  */
 const SECTION_DEFAULTS = { master: MASTER_ROLES, admin: MASTER_ROLES };
 export const hasSection = (user, key) => {
@@ -29,10 +29,10 @@ export const hasSection = (user, key) => {
   return SECTION_DEFAULTS[key] ? SECTION_DEFAULTS[key].includes(user.role) : true;
 };
 
-/** The Super Admin role is shown as "Super Admin" everywhere (the stored role key stays MANAGER). */
-export const SUPER_ADMIN_LABEL = 'Super Admin';
+/** The CEO & MD role is shown as "CEO & MD" everywhere (the stored role key stays MANAGER). */
+export const SUPER_ADMIN_LABEL = 'CEO & MD';
 export const roleLabel = (role, label) => (role === ROLES.MANAGER ? SUPER_ADMIN_LABEL : label || role);
-/** Only the Super Admin deletes records (courses, chapters, batches, dropdown values, employees ...). */
+/** Only the CEO & MD deletes records (courses, chapters, batches, dropdown values, employees ...). */
 export const isSuperAdmin = (user) => user?.role === ROLES.MANAGER;
 
 /** HR and Admin roles also get the admin pages (Employees, Batch, Course, ...) in the HR menu. */
@@ -42,10 +42,10 @@ export const hrManages = (user) => hasSection(user, 'hr') && HR_MANAGE_ROLES.inc
 /** Data Upload, Employees, Batch, Batch Import, Course, Biometric, Dropdown Values: Master, Admin and HR menus. */
 export const canManage = (user) => hasSection(user, 'master') || hasSection(user, 'admin') || hrManages(user);
 
-/** Employees can be viewed, added and edited by whoever manages (no delete unless Super Admin). */
+/** Employees can be viewed, added and edited by whoever manages (no delete unless CEO & MD). */
 export const canViewPeople = (user) => canManage(user);
 
-/** HR, Admin and Super Admin do not record entries; they view faculty entries and dashboards. */
+/** HR, Admin and CEO & MD do not record entries; they view faculty entries and dashboards. */
 export const NO_ENTRY_ROLES = [ROLES.HR, ROLES.MIS, ROLES.ADMIN, ROLES.MANAGER];
 export const makesEntries = (user) => !!user && !NO_ENTRY_ROLES.includes(user.role);
 
@@ -63,10 +63,10 @@ export const sectionForPath = (path) => {
   return null;
 };
 
-/** HR, Admin and Super Admin see everyone's daily entries; everyone else sees only their own. */
+/** HR, Admin and CEO & MD see everyone's daily entries; everyone else sees only their own. */
 export const ENTRY_VIEW_ALL_ROLES = [ROLES.HR, ROLES.MIS, ROLES.ADMIN, ROLES.MANAGER];
 export const seesAllEntries = (user) => ENTRY_VIEW_ALL_ROLES.includes(user?.role);
-/** Admin and Super Admin can edit anyone's entry; everyone else only their own (same rule as the server). */
+/** Admin and CEO & MD can edit anyone's entry; everyone else only their own (same rule as the server). */
 export const canEditEntry = (user, entry) => [ROLES.ADMIN, ROLES.MANAGER].includes(user?.role) || (!!entry && entry.facultyCode === user?.code);
-/** Delete: your own entry, or the Super Admin for anyone's. */
+/** Delete: your own entry, or the CEO & MD for anyone's. */
 export const canDeleteEntry = (user, entry) => isSuperAdmin(user) || (!!entry && entry.facultyCode === user?.code);

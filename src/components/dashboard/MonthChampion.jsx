@@ -80,7 +80,7 @@ export function MonthChampion({ user }) {
   );
 }
 
-/** HR / Admin / Super Admin edit the message shown to the first finisher ({name} and {month} are filled in). */
+/** HR / Admin / CEO & MD edit the message shown to the first finisher ({name} and {month} are filled in). */
 export function ChampionTemplateEditor() {
   const [text, setText] = useState('');
   const [def, setDef] = useState('');

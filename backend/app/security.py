@@ -56,7 +56,7 @@ def current_user(creds: HTTPAuthorizationCredentials | None = Depends(bearer)) -
 
 
 def effective(user: dict) -> dict:
-    """An Admin whose access the Super Admin removed works as a normal employee (FACULTY) until it is given back."""
+    """An Admin whose access the CEO & MD removed works as a normal employee (FACULTY) until it is given back."""
     if user.get("role") == "ADMIN" and user.get("adminAccess") is False:
         return {**user, "role": "FACULTY", "adminAccessRemoved": True}
     return user
@@ -72,8 +72,8 @@ def require_roles(*roles: str):
 
 
 # ------------------------------------------------------------------ menu (tab) access per role
-# The Super Admin ticks which menus each role may open (Master › Role Access). Not ticked = hidden in the
-# menu and refused by the server. The Super Admin always has every menu. Defaults = the old fixed rules.
+# The CEO & MD ticks which menus each role may open (Master › Role Access). Not ticked = hidden in the
+# menu and refused by the server. The CEO & MD always has every menu. Defaults = the old fixed rules.
 BUILT_IN_ROLES = ("ADMIN", "HR", "MIS", "FACULTY")  # v56: the Staff role was removed; v60: MIS (like HR)
 ALL_ROLES = BUILT_IN_ROLES  # kept for older imports; use all_roles() for the full list with added roles
 # Every tab of the left side pane, in menu order (Dashboard is always shown: it is the home page).
@@ -92,12 +92,12 @@ BUILT_IN_LABELS = {"ADMIN": "Admin", "HR": "HR", "MIS": "MIS", "FACULTY": "Facul
 # Roles live in their own collection `roles`, one document per role:
 #   {key: "ACCOUNTS", label: "Accounts", description, builtIn: false, access: {master: true, ...},
 #    createdBy, createdAt, updatedBy, updatedAt}
-# The Super Admin creates roles and ticks their menu access in Master › Roles & Access; Master › Employees
+# The CEO & MD creates roles and ticks their menu access in Master › Roles & Access; Master › Employees
 # offers them in the Role list. MANAGER is not a role document: it always has everything.
 
 
 def default_access(role: str, section: str) -> bool:
-    # A role the Super Admin creates starts with the same menus as Faculty until the Super Admin ticks otherwise.
+    # A role the CEO & MD creates starts with the same menus as Faculty until the CEO & MD ticks otherwise.
     base = role if role in BUILT_IN_ROLES else "FACULTY"
     return base in SECTIONS[section]["default"]
 
@@ -152,19 +152,19 @@ def sections_for(user: dict) -> dict:
 
 
 def can_set_passwords(user: dict) -> bool:
-    """v106: the Super Admin, or a role the Super Admin ticked under Roles & Access > Password rights."""
+    """v106: the CEO & MD, or a role the CEO & MD ticked under Roles & Access > Password rights."""
     return user.get("role") == "MANAGER" or bool((db.db.roles.find_one({"key": user.get("role")}, {"canSetPasswords": 1}) or {}).get("canSetPasswords"))
 
 
 def password_setters(user: dict = Depends(current_user)) -> dict:
     if not can_set_passwords(user):
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "Only the Super Admin, or a role with password rights, can set passwords.")
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Only the CEO & MD, or a role with password rights, can set passwords.")
     return user
 
 
 def me_view(user: dict) -> dict:
     """The signed-in user as the frontend sees it, with the menus they may open."""
-    label = "Super Admin" if user.get("role") == "MANAGER" else (db.db.roles.find_one({"key": user.get("role")}, {"label": 1}) or {}).get("label") or user.get("role")
+    label = "CEO & MD" if user.get("role") == "MANAGER" else (db.db.roles.find_one({"key": user.get("role")}, {"label": 1}) or {}).get("label") or user.get("role")
     return {**public_user(user), "sections": sections_for(user), "roleLabel": label, "canSetPasswords": can_set_passwords(user)}
 
 
@@ -176,16 +176,16 @@ def require_section(*sections: str, roles: tuple[str, ...] | None = None):
             return user
         access = sections_for(user)
         if not any(access.get(s) for s in sections) or (roles and user["role"] not in roles):
-            raise HTTPException(status.HTTP_403_FORBIDDEN, "You do not have access to this menu. Ask the Super Admin.")
+            raise HTTPException(status.HTTP_403_FORBIDDEN, "You do not have access to this menu. Ask the CEO & MD.")
         return user
 
     return dep
 
 
-# ------------------------------------------------------------------ Super Admin and the shared admin pages
-# The MANAGER role is shown as "Super Admin" everywhere (the stored key stays MANAGER so existing logins work).
+# ------------------------------------------------------------------ CEO & MD and the shared admin pages
+# The MANAGER role is shown as "CEO & MD" everywhere (the stored key stays MANAGER so existing logins work).
 SUPER_ADMIN = "MANAGER"
-SUPER_ADMIN_LABEL = "Super Admin"
+SUPER_ADMIN_LABEL = "CEO & MD"
 MANAGE_ROLES_WITH_HR = ("HR", "MIS", "ADMIN")  # the HR menu opens the admin pages only for these roles
 
 
@@ -195,7 +195,7 @@ def is_super_admin(user: dict) -> bool:
 
 def can_manage(user: dict) -> bool:
     """Data Upload, Employees, Batch, Batch Import, Course, Biometric, Dropdown Values: Master or Admin menu,
-    or the HR menu for HR / Admin roles (v50). Super Admin always."""
+    or the HR menu for HR / Admin roles (v50). CEO & MD always."""
     if is_super_admin(user):
         return True
     access = sections_for(user)
@@ -205,12 +205,12 @@ def can_manage(user: dict) -> bool:
 
 def manage_access(user: dict = Depends(current_user)) -> dict:
     if not can_manage(user):
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "You do not have access to this menu. Ask the Super Admin.")
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "You do not have access to this menu. Ask the CEO & MD.")
     return user
 
 
 def super_admin_only(user: dict = Depends(current_user)) -> dict:
-    """Deleting any record (courses, chapters, batches, dropdown values, employees ...) is for the Super Admin only."""
+    """Deleting any record (courses, chapters, batches, dropdown values, employees ...) is for the CEO & MD only."""
     if not is_super_admin(user):
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "Only the Super Admin can delete records.")
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Only the CEO & MD can delete records.")
     return user

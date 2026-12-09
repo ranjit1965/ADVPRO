@@ -79,7 +79,7 @@ export default function Reports() {
       <>
         <PageHeader title={meta.title} breadcrumb={[{ label: 'Faculty' }, { label: meta.title }]} />
         <Card>
-          <EmptyState icon={ShieldAlert} title="Access restricted" message="The Monthly Working Hrs Report is available to HR, Admin and Super Admin accounts only." />
+          <EmptyState icon={ShieldAlert} title="Access restricted" message="The Monthly Working Hrs Report is available to HR, Admin and CEO & MD accounts only." />
         </Card>
       </>
     );
@@ -93,7 +93,7 @@ export default function Reports() {
       toast.error(`Could not create the Excel file: ${e.message}`);
     }
   };
-  // HR, Admin and Super Admin pick anyone; faculty and staff only see their own report.
+  // HR, Admin and CEO & MD pick anyone; faculty and staff only see their own report.
   const facultyOpts = viewAll
     ? people.map((f) => ({ value: f.code, label: `${personLabel(f)}${f.role && f.role !== 'FACULTY' ? ` · ${f.role}` : ''}` }))
     : [{ value: user.code, label: `${personLabel(user)}` }];

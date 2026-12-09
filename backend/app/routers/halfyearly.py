@@ -1,9 +1,9 @@
 """HR › Halfyearly Program Report.
 
-HR, Super Admin and Admin pick an employee or faculty and assign, for a quarter (H1 to H6) with its months:
+HR, CEO & MD and Admin pick an employee or faculty and assign, for a quarter (H1 to H6) with its months:
   * 1 to 3 target certifications (from the course list), and
   * 1 to 3 delivery ready courses (from the course list).
-Only HR, Super Admin and Admin update the status: achieved / completion date / certification code for each
+Only HR, CEO & MD and Admin update the status: achieved / completion date / certification code for each
 target, and ready Yes / No for each delivery ready course. The employee sees their rows read-only.
 """
 from datetime import date, datetime, timedelta, timezone
@@ -193,7 +193,7 @@ def _followup(me: dict | None = None) -> dict:
 
 @router.get("/followup")
 def followup_settings(me: dict = Depends(hr_only)):
-    """HR mail and Super Admin mail (from the employee records), both email templates with a sample, and who is waiting for each email."""
+    """HR mail and CEO & MD mail (from the employee records), both email templates with a sample, and who is waiting for each email."""
     cert_followup.carry_over(by=me["name"])
     return _followup(me)
 
@@ -252,7 +252,7 @@ def update_assignment(rid: str, body: AssignIn, me: dict = Depends(hr_only)):
 
 @router.put("/{rid}/status")
 def update_status(rid: str, body: StatusIn, me: dict = Depends(hr_only)):
-    """Only HR, Super Admin and Admin record achieved / code / delivery ready; faculty see it read-only."""
+    """Only HR, CEO & MD and Admin record achieved / code / delivery ready; faculty see it read-only."""
     row = col.find_one({"id": rid})
     if not row:
         raise HTTPException(404, "Report row not found")
@@ -265,7 +265,7 @@ def update_status(rid: str, body: StatusIn, me: dict = Depends(hr_only)):
 
 
 @router.delete("/{rid}")
-def delete(rid: str, _: dict = Depends(hr_only)):  # v58: HR and Admin delete too (was Super Admin only)
+def delete(rid: str, _: dict = Depends(hr_only)):  # v58: HR and Admin delete too (was CEO & MD only)
     if not col.delete_one({"id": rid}).deleted_count:
         raise HTTPException(404, "Report row not found")
     return True
@@ -280,7 +280,7 @@ PERF_DEFAULT = {
              "Target certifications:\n{targets}\n\n{note}\n\nRegards,\n{hrName}\nHR"),
 }
 perf = db.db.hr_mail_templates  # {_id: "<userId>|performance", subject, body, updatedAt}
-perf_roles = require_roles("HR", "MANAGER")  # HR only (and the Super Admin)
+perf_roles = require_roles("HR", "MANAGER")  # HR only (and the CEO & MD)
 
 
 class PerfSendIn(BaseModel):

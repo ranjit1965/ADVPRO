@@ -14,7 +14,7 @@ import { ROLES } from '../../utils/permissions';
 import { formatDateTime } from '../../utils/format';
 
 /**
- * Master › Roles & Access (Super Admin only). Roles are stored in the `roles` collection: the Super Admin
+ * Master › Roles & Access (CEO & MD only). Roles are stored in the `roles` collection: the CEO & MD
  * creates them here, ticks which side-pane menus each one can open, and picks them for employees in
  * Master › Employees. Unticked menus are hidden for that role and refused by the server.
  */
@@ -47,7 +47,7 @@ export default function RoleAccess() {
     return (
       <>
         <PageHeader title="Roles & Access" />
-        <Card><p className="text-sm text-ink-600">Only the Super Admin can create roles and change which menus each role can open.</p></Card>
+        <Card><p className="text-sm text-ink-600">Only the CEO & MD can create roles and change which menus each role can open.</p></Card>
       </>
     );
   }
@@ -105,7 +105,7 @@ export default function RoleAccess() {
     <>
       <PageHeader
         title="Roles & Access"
-        description="Create roles, then tick the side-pane menus each role can open. The Super Admin always has every menu."
+        description="Create roles, then tick the side-pane menus each role can open. The CEO & MD always has every menu."
         breadcrumb={[{ label: 'Master', to: '/master' }, { label: 'Roles & Access' }]}
       />
 
@@ -184,7 +184,7 @@ export default function RoleAccess() {
           </table>
         </div>
       </Card>
-      <Card className="mt-5" title="Password rights" description="Roles ticked here can set the login password of employees (Master › Employees, key icon), as the Super Admin can. They can never change the Super Admin account. The Super Admin always has this right.">
+      <Card className="mt-5" title="Password rights" description="Roles ticked here can set the login password of employees (Master › Employees, key icon), as the CEO & MD can. They can never change the CEO & MD account. The CEO & MD always has this right.">
         <div className="flex flex-wrap gap-x-6 gap-y-3">
           {data.roles.map((r) => (
             <label key={r.key} className="inline-flex items-center gap-2 text-sm">

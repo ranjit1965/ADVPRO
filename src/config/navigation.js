@@ -22,7 +22,7 @@ import { NO_ENTRY_ROLES, WORKING_HOURS_ROLES } from '../utils/permissions';
  */
 const ADMIN_ONLY = ['ADMIN', 'MANAGER'];
 const ADMIN_PAGES = [
-  // v61: Data Upload, Batch and Batch Import: Admin and Super Admin only (not in the HR / MIS menus)
+  // v61: Data Upload, Batch and Batch Import: Admin and CEO & MD only (not in the HR / MIS menus)
   { key: 'data-upload', label: 'Data Upload', to: '/admin/data-upload', roles: ADMIN_ONLY },
   { key: 'admin-employees', label: 'Employees', to: '/master/employees' },
   { key: 'admin-inactive-employees', label: 'Inactive Employees', to: '/master/inactive-employees', roles: ['HR', 'MIS', 'ADMIN', 'MANAGER'] },
@@ -78,7 +78,7 @@ export const NAVIGATION = [
         key: 'daily-activity',
         label: 'Daily Activity',
         children: [
-          { key: 'entry', label: 'Entry', to: '/faculty/daily-activity/entry', hideRoles: NO_ENTRY_ROLES }, // HR, Admin, Super Admin only view
+          { key: 'entry', label: 'Entry', to: '/faculty/daily-activity/entry', hideRoles: NO_ENTRY_ROLES }, // HR, Admin, CEO & MD only view
           { key: 'history', label: 'My Entries', to: '/faculty/daily-activity/history', hideRoles: NO_ENTRY_ROLES },
           { key: 'history-all', label: 'Faculty Entries', to: '/faculty/daily-activity/history', roles: NO_ENTRY_ROLES },
           { key: 'print', label: 'Print', to: '/faculty/daily-activity/print' },
@@ -91,13 +91,13 @@ export const NAVIGATION = [
     ],
   },
   { key: 'lab-support', label: 'Lab Support', icon: LifeBuoy, restricted: true, section: 'labSupport' },
-  // v60: the MIS role (and the Super Admin) open the MIS menu: every HR page except the Halfyearly Program
+  // v60: the MIS role (and the CEO & MD) open the MIS menu: every HR page except the Halfyearly Program
   // Report and its mails. For the other roles it stays a locked item.
   {
     key: 'mis',
     label: 'MIS',
     icon: BarChart3,
-    section: 'mis', // v82: shown to any role the Super Admin ticks; non-MIS roles get the view-only pages only
+    section: 'mis', // v82: shown to any role the CEO & MD ticks; non-MIS roles get the view-only pages only
     children: [
       { key: 'mis-hr-policy', label: 'HR Policy', to: '/hr-report/policy' },
       { key: 'mis-incentive-info', label: 'Incentive Info', to: '/hr-report/incentive-info' }, // v91
@@ -128,7 +128,7 @@ export const NAVIGATION = [
       { key: 'halfyearly', label: 'Halfyearly Program Report', to: '/hr-report/halfyearly', roles: ['HR', 'MIS', 'ADMIN', 'MANAGER'] }, // v84: MIS sees it (view-only)
       { key: 'cert-status', label: 'Certification Mails', to: '/hr-report/certification-status', roles: HR_PAGE_ROLES, hideRoles: ['MIS'] },
       // The Admin menu pages, also here for the HR and Admin roles.
-      // Deleted Employees is left out of the HR menu: Super Admin only, in the Admin menu.
+      // Deleted Employees is left out of the HR menu: CEO & MD only, in the Admin menu.
       // v79: every Admin page is in the HR menu too (Data Upload, Batch and Batch Import included, for HR)
       ...ADMIN_PAGES.map((p) => ({ ...p, key: `hr-${p.key}`, roles: p.roles === ADMIN_ONLY ? ['HR', ...ADMIN_ONLY] : p.roles || HR_PAGE_ROLES })),
       ATTENDANCE_GROUP('hr'),

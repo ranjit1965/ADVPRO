@@ -11,7 +11,7 @@ import { formatDate } from '../../utils/format';
 export default function MyBatches({ code, own, onChanged, className = 'mt-5' }) {
   const toast = useToast();
   const { user } = useAuth();
-  const canSave = ['ADMIN', 'MANAGER'].includes(user?.role); // v100: only Admin and Super Admin store Total Students
+  const canSave = ['ADMIN', 'MANAGER'].includes(user?.role); // v100: only Admin and CEO & MD store Total Students
   const [rows, setRows] = useState(null);
   const [vals, setVals] = useState({});
   const [busy, setBusy] = useState('');

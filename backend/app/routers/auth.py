@@ -63,8 +63,8 @@ def login(body: LoginIn):
         raise HTTPException(401, "Invalid User ID or Password")
     if not u.get("active", True):
         if u.get("autoInactive"):
-            raise HTTPException(403, "This account was made inactive because no daily entry was saved for 3 working days. Ask your Super Admin or admin to make it active again.")
-        raise HTTPException(403, "This account is disabled. Contact your Super Admin.")
+            raise HTTPException(403, "This account was made inactive because no daily entry was saved for 3 working days. Ask your CEO & MD or admin to make it active again.")
+        raise HTTPException(403, "This account is disabled. Contact your CEO & MD.")
     # One login per user: this login gets a new session id; the device that was signed in before is signed out.
     sid = uuid.uuid4().hex
     db.users.update_one({"_id": u["_id"]}, {"$set": {"sessionId": sid, "sessionAt": datetime.now(timezone.utc).isoformat()}})
@@ -80,6 +80,31 @@ def logout():
 @router.get("/me")
 def me(user: dict = Depends(current_user)):
     return me_view(user)
+
+
+class ProfileIn(BaseModel):
+    """v104: the CEO & MD edits their own profile. Short Name and User ID stay as they are (entries and the login use them)."""
+    name: str = Field(min_length=1, max_length=100)
+    employeeId: str | None = Field(default=None, pattern=r"^\d{1,10}$")
+    phone: str | None = Field(default=None, pattern=r"^\+?\d{10,15}$")
+    personalEmail: EmailStr | None = None
+    email: EmailStr | None = None
+    branch: str | None = Field(default=None, max_length=80)
+    currentPassword: str = Field(min_length=1, max_length=128)  # asked because the email receives the sign-in / reset codes
+
+
+@router.put("/me/profile")
+def save_profile(body: ProfileIn, user: dict = Depends(current_user)):
+    if user.get("role") != "MANAGER":
+        raise HTTPException(403, "Only the CEO & MD edits their own profile here. Others ask Admin.")
+    if not verify_password(body.currentPassword, user.get("passwordHash", "")):
+        raise HTTPException(400, "Current password is wrong")
+    if body.employeeId and db.users.find_one({"employeeId": body.employeeId, "_id": {"$ne": user["_id"]}}):
+        raise HTTPException(409, "That Employee ID is already used")
+    upd = {"name": body.name.strip().upper(), "employeeId": body.employeeId or "", "phone": body.phone or "", "personalEmail": body.personalEmail or "",
+           "email": body.email or "", "branch": (body.branch or "").strip() or "Chennai Center", "profileUpdatedAt": datetime.now(timezone.utc).isoformat()}
+    db.users.update_one({"_id": user["_id"]}, {"$set": upd})
+    return me_view(db.users.find_one({"_id": user["_id"]}))
 
 
 @router.put("/me/preferences")
@@ -109,7 +134,7 @@ def setup_status():
 @router.post("/manager/request-otp")
 def request_manager_otp(body: OtpRequestIn):
     if manager_exists():
-        raise HTTPException(409, "A Super Admin account already exists")
+        raise HTTPException(409, "A CEO & MD account already exists")
     code = f"{secrets.randbelow(900000) + 100000}"
     email = body.email.lower()
     db.otps.replace_one(
@@ -137,7 +162,7 @@ def request_manager_otp(body: OtpRequestIn):
 @router.post("/manager/verify")
 def verify_manager_otp(body: OtpVerifyIn):
     if manager_exists():
-        raise HTTPException(409, "A Super Admin account already exists")
+        raise HTTPException(409, "A CEO & MD account already exists")
     email = body.email.lower()
     p = db.otps.find_one({"_id": email})
     if not p:
@@ -183,9 +208,9 @@ def _mask(email: str) -> str:
 def _reset_manager(user_id: str) -> dict:
     u = db.users.find_one({"userIdLower": user_id.strip().lower()})
     if not u or u.get("role") != "MANAGER":
-        raise HTTPException(403, "Forgot password works only for the Super Admin account. Other employees ask the Super Admin or Admin to set a new password.")
+        raise HTTPException(403, "Forgot password works only for the CEO & MD account. Other employees ask the CEO & MD or Admin to set a new password.")
     if not u.get("email"):
-        raise HTTPException(400, "The Super Admin account has no email address on record.")
+        raise HTTPException(400, "The CEO & MD account has no email address on record.")
     return u
 
 

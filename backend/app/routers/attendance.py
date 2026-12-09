@@ -7,7 +7,7 @@ v54: the sheet fills itself ("auto" marks), a manual mark saved by HR / Admin al
      entry's start time),
   4. # when the biometric file has a Time In that day but there is no daily entry.
 
-* Attendance Entry: HR, Admin and the Super Admin mark each employee for each day of a month with one code
+* Attendance Entry: HR, Admin and the CEO & MD mark each employee for each day of a month with one code
   (S, #, P, X, W, H, C, E, A, O), typed with one key or picked from a dropdown, like the old software's sheet.
   Stored in `staff_attendance`, one document per employee per month: {code, name, month, days: {"1": "S"}}.
 * Print: the same sheet, read-only, for printing.
@@ -124,7 +124,7 @@ def _days(month: str) -> int:
 
 
 def _staff() -> list[dict]:
-    """Every active employee except the Super Admin, by name."""
+    """Every active employee except the CEO & MD, by name."""
     return list(db.users.find({"active": {"$ne": False}, "role": {"$ne": "MANAGER"}}, {"_id": 0, "code": 1, "name": 1, "role": 1, "createdAt": 1}).sort("name", 1))
 
 
@@ -221,7 +221,7 @@ def timesheet(month: str = Query(..., pattern=MONTH_RE), _: dict = Depends(staff
         for p in _staff():
             rows.setdefault(p["code"], {"code": p["code"], "name": p["name"], "days": {}})
     users = {u["code"]: u for u in db.users.find({"code": {"$in": list(rows)}}, {"_id": 0, "code": 1, "name": 1, "role": 1})}
-    rows = {c: r for c, r in rows.items() if users.get(c, {}).get("role") != "MANAGER"}  # v75: no Super Admin row
+    rows = {c: r for c, r in rows.items() if users.get(c, {}).get("role") != "MANAGER"}  # v75: no CEO & MD row
     for c, r in rows.items():
         r["name"] = users.get(c, {}).get("name", r["name"])
         r["role"] = users.get(c, {}).get("role", "")

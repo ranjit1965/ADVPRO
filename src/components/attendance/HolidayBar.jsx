@@ -14,7 +14,7 @@ import { formatDate } from '../../utils/format';
  * "Add H": choose a date and it becomes H (Official Holiday) for every employee, in Daily Entry Submission,
  * its Print, the Time Sheet and the monthly report. v59: when someone already has daily entries (S) that day,
  * HR / Admin are warned with their names before it is added. The month's holidays are listed in green with a
- * close button to revoke one (HR, Admin, Super Admin).
+ * close button to revoke one (HR, Admin, CEO & MD).
  */
 export default function HolidayBar({ month, holidays, onChanged }) {
   const [yearly, setYearly] = useState(false); // v61: Yearly holidays (import + year list) on the right

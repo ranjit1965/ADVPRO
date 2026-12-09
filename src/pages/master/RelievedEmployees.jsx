@@ -15,7 +15,7 @@ import { formatDate, formatDateTime } from '../../utils/format';
 
 /**
  * v95: employees who left the company (Employee Status = Relieved). They cannot sign in and are hidden from the
- * dropdowns; their records are kept. Only the Super Admin can change one back to Working (moves back to Employees).
+ * dropdowns; their records are kept. Only the CEO & MD can change one back to Working (moves back to Employees).
  */
 export default function RelievedEmployees() {
   const { user } = useAuth();
@@ -27,7 +27,7 @@ export default function RelievedEmployees() {
     return (
       <>
         <PageHeader title="Relieved Employees" />
-        <Card><p className="text-sm text-ink-600">Only Admin and the Super Admin see this list.</p></Card>
+        <Card><p className="text-sm text-ink-600">Only Admin and the CEO & MD see this list.</p></Card>
       </>
     );
   }
@@ -63,7 +63,7 @@ export default function RelievedEmployees() {
       <PageHeader
         title="Relieved Employees"
         breadcrumb={[{ label: 'Admin' }, { label: 'Relieved Employees' }]}
-        description="Employees who left the company. They cannot sign in and are not in any dropdown; their records are kept. Only the Super Admin can change the status back to Working."
+        description="Employees who left the company. They cannot sign in and are not in any dropdown; their records are kept. Only the CEO & MD can change the status back to Working."
         actions={<Button variant="secondary" icon={UserCheck} onClick={() => navigate('/master/employees')}>Employees</Button>}
       />
       <Card>

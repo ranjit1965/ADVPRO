@@ -18,7 +18,7 @@ const STATUS = ['Waiting', 'Verified'];
 
 /**
  * MIS › Incentive › Faculty Referrals (v66): students referred by the faculty (name and phone, entered on their
- * dashboard). MIS, Admin and the Super Admin click the green tick to verify; verified students count in the
+ * dashboard). MIS, Admin and the CEO & MD click the green tick to verify; verified students count in the
  * faculty's dashboard. HR only views.
  */
 export default function FacultyReferrals() {

@@ -14,7 +14,7 @@ import { formatDate } from '../../utils/format';
 export default function BatchEndedPopup() {
   const { user } = useAuth();
   const toast = useToast();
-  const admin = user?.role !== 'MIS'; // v99: Admin / Super Admin enter the Total Students of each completed batch
+  const admin = user?.role !== 'MIS'; // v99: Admin / CEO & MD enter the Total Students of each completed batch
   const [list, setList] = useState([]);
   const [busy, setBusy] = useState(false);
   const [vals, setVals] = useState({});

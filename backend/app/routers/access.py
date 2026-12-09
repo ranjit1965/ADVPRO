@@ -1,4 +1,4 @@
-"""Master › Roles & Access (Super Admin only): create roles, and tick which side-pane menus each role may open.
+"""Master › Roles & Access (CEO & MD only): create roles, and tick which side-pane menus each role may open.
 
 Roles are stored in the `roles` collection (see security.py). Master › Employees offers every role
 here in its Role list (GET /api/access/roles).
@@ -65,7 +65,7 @@ def _people_pages(user: dict = Depends(current_user)) -> dict:
     access = sections_for(user)
     if user["role"] == "MANAGER" or access.get("master") or access.get("admin") or (access.get("hr") and user["role"] in ("HR", "ADMIN", "MIS")):
         return user
-    raise HTTPException(403, "You do not have access to this menu. Ask the Super Admin.")
+    raise HTTPException(403, "You do not have access to this menu. Ask the CEO & MD.")
 
 
 @router.get("/roles")
@@ -95,7 +95,7 @@ class PasswordRightsIn(BaseModel):
 
 @router.put("/passwords")
 def save_password_rights(body: PasswordRightsIn, me: dict = Depends(manager)):
-    """v106: tick the roles that may set passwords of employees (Master > Employees, key icon). Never for the Super Admin account."""
+    """v106: tick the roles that may set passwords of employees (Master > Employees, key icon). Never for the CEO & MD account."""
     known = {r["key"] for r in roles_list()}
     for role, on in body.roles.items():
         if role not in known:

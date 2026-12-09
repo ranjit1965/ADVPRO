@@ -35,7 +35,7 @@ export default function Master() {
   const [saving, setSaving] = useState(false);
   const [showAll, setShowAll] = useState(false); // "View all courses" list
   const [allQ, setAllQ] = useState('');
-  const canDelete = isSuperAdmin(user); // Admin / HR add and edit; only the Super Admin deletes
+  const canDelete = isSuperAdmin(user); // Admin / HR add and edit; only the CEO & MD deletes
 
   const requests = useAsync(() => (canManage(user) ? api.getCourseRequests() : Promise.resolve([])), []);
   const batchRequests = useAsync(() => (canManage(user) ? api.getBatchRequests() : Promise.resolve([])), []);
@@ -48,7 +48,7 @@ export default function Master() {
     return (
       <>
         <PageHeader title="Master" />
-        <Card><p className="text-sm text-ink-600">Access restricted. Only the Super Admin and admin can change master data.</p></Card>
+        <Card><p className="text-sm text-ink-600">Access restricted. Only the CEO & MD and admin can change master data.</p></Card>
       </>
     );
   }
@@ -251,7 +251,7 @@ export default function Master() {
           className="mb-5"
           bodyClassName="p-0"
           title={`All courses (${courses.length})`}
-          description={canDelete ? 'Edit or delete a course, or open its chapters.' : 'Edit a course or open its chapters. Only the Super Admin can delete.'}
+          description={canDelete ? 'Edit or delete a course, or open its chapters.' : 'Edit a course or open its chapters. Only the CEO & MD can delete.'}
           actions={<Input aria-label="Search courses" className="w-64" placeholder="Search Course ID or name" value={allQ} onChange={(e) => setAllQ(e.target.value)} />}
         >
           <div className="max-h-[480px] overflow-auto">

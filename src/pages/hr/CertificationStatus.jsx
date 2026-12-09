@@ -19,7 +19,7 @@ import { formatDateTime } from '../../utils/format';
  * HR › Halfyearly Program Report › Mail to faculty (v60). The certification status itself is recorded in the
  * Halfyearly Program Report rows. Here HR sends, with a button (never automatically):
  *   * the Deferred Report and Certification Completed emails (Check completed / not completed first), and
- *   * HR's own Performance mail (HR and the Super Admin only), to the faculty's official and personal email.
+ *   * HR's own Performance mail (HR and the CEO & MD only), to the faculty's official and personal email.
  */
 export default function CertificationStatus() {
   const { user } = useAuth();
@@ -32,7 +32,7 @@ export default function CertificationStatus() {
     return (
       <>
         <PageHeader title="Mail to faculty" />
-        <Card><p className="text-sm text-ink-600">Only HR, Admin and the Super Admin can send these emails.</p></Card>
+        <Card><p className="text-sm text-ink-600">Only HR, Admin and the CEO & MD can send these emails.</p></Card>
       </>
     );
   }
@@ -118,7 +118,7 @@ function PerformanceCard({ rows }) {
   );
 }
 
-/** HR mail and Super Admin mail (CC), taken from the employee records, then the two emails HR sends with a button: Deferred Report and Certification Completed. */
+/** HR mail and CEO & MD mail (CC), taken from the employee records, then the two emails HR sends with a button: Deferred Report and Certification Completed. */
 function FollowupCard({ onRun, refreshKey }) {
   const toast = useToast();
   const { data, error, reload, setData } = useFollowup(refreshKey);
@@ -160,9 +160,9 @@ function FollowupCard({ onRun, refreshKey }) {
             <dd className="mt-0.5 text-xs text-ink-500">The email of the HR user in Employees (the HR who clicks Send). Replies come here.</dd>
           </div>
           <div className="rounded-xl border border-ink-200 p-3">
-            <dt className="text-xs font-semibold uppercase tracking-wide text-ink-500">CC: Super Admin mail</dt>
+            <dt className="text-xs font-semibold uppercase tracking-wide text-ink-500">CC: CEO & MD mail</dt>
             <dd className="mt-1">{who(data.superAdminUser, data.ccEmail)}</dd>
-            <dd className="mt-0.5 text-xs text-ink-500">The Super Admin's email in their record. Gets a copy of every email.</dd>
+            <dd className="mt-0.5 text-xs text-ink-500">The CEO & MD's email in their record. Gets a copy of every email.</dd>
           </div>
         </dl>
       </Card>

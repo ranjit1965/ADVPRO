@@ -1,6 +1,6 @@
 """Biometric time in / time out (Master › Biometric and Admin › Data Upload).
 
-Admin / Super Admin upload the device export (.xlsx, .xls or .csv; .txt / .tsv / .dat logs too).
+Admin / CEO & MD upload the device export (.xlsx, .xls or .csv; .txt / .tsv / .dat logs too).
 v52: the file has "Employee Name" and the days 1 to 31 (no month), so after choosing the file the Admin picks
 the month and year; the last rows "No.of Records 20" / "No of Holidays : 6" are saved for that month in
 `biometric_months`. "Save" keeps the first and last punch of each person per day in
@@ -22,7 +22,7 @@ from ..biometric_files import ReadResult, read_rows, rows_from_upload
 from ..security import manage_access, super_admin_only, is_super_admin, require_section, current_user, require_roles
 
 router = APIRouter(prefix="/biometric", tags=["biometric"])
-master_roles = manage_access  # Master or Admin menu, or HR menu for HR / Admin; Super Admin always
+master_roles = manage_access  # Master or Admin menu, or HR menu for HR / Admin; CEO & MD always
 view_roles = require_section("master", "admin", "hr", roles=("ADMIN", "HR", "MIS"))
 SETTINGS_ID = "biometric"
 MONTH_RE = r"^\d{4}-(0[1-9]|1[0-2])$"
@@ -104,7 +104,7 @@ async def upload(
     month: str | None = Query(None, pattern=MONTH_RE),
     me: dict = Depends(master_roles),
 ):
-    """Admin / Super Admin upload the file (raw body, .xlsx / .xls / .csv) for the month and year they chose;
+    """Admin / CEO & MD upload the file (raw body, .xlsx / .xls / .csv) for the month and year they chose;
     it is read and saved to the database."""
     if not month:
         raise HTTPException(422, "Choose the month and year of the biometric file")

@@ -47,7 +47,7 @@ function RequireAuth({ children }) {
   const location = useLocation();
   if (checking) return <PageLoader label="Checking session…" />;
   if (!user) return <Navigate to="/login" replace state={{ from: location }} />;
-  // A menu the Super Admin turned off for this role (Master › Role Access) cannot be opened by its address either.
+  // A menu the CEO & MD turned off for this role (Master › Role Access) cannot be opened by its address either.
   const section = sectionForPath(location.pathname);
   if (section && ![].concat(section).some((s) => hasSection(user, s))) return <Navigate to="/" replace />;
   return children;

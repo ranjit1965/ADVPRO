@@ -49,7 +49,14 @@ export function AuthProvider({ children }) {
     return saved;
   }, []);
 
-  const value = useMemo(() => ({ user, checking, login, logout, savePreferences }), [user, checking, login, logout, savePreferences]);
+  // v104: CEO & MD edits their own profile; the signed-in user is replaced by the saved one.
+  const saveProfile = useCallback(async (body) => {
+    const u = await api.saveMyProfile(body);
+    setUser((cur) => (cur ? { ...cur, ...u } : u));
+    return u;
+  }, []);
+
+  const value = useMemo(() => ({ user, checking, login, logout, savePreferences, saveProfile }), [user, checking, login, logout, savePreferences, saveProfile]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

@@ -1,7 +1,7 @@
 """Generic Master screens: Batch (Registration, Attendence, Product, Old Registrations, Vendor and Assest were removed in v46).
 
 Each master is described in masters.json (same file as src/config/masters.json) and stored in
-its own collection, master_<key>. Admin and Super Admin maintain them.
+its own collection, master_<key>. Admin and CEO & MD maintain them.
 """
 import json
 import re
@@ -16,7 +16,7 @@ from .. import batch_status, db
 from ..security import manage_access, super_admin_only, is_super_admin, require_section, require_roles
 
 router = APIRouter(prefix="/masters", tags=["masters"])
-master_roles = manage_access  # Master or Admin menu, or HR menu for HR / Admin roles; Super Admin always
+master_roles = manage_access  # Master or Admin menu, or HR menu for HR / Admin roles; CEO & MD always
 MASTERS = {m["key"]: m for m in json.loads((Path(__file__).parent.parent / "masters.json").read_text())["masters"]}
 SYSTEM = {"id", "createdBy", "createdAt", "updatedBy", "updatedAt"}
 
@@ -139,9 +139,9 @@ def list_records(key: str, _: dict = Depends(master_roles)):
 
 
 def _can_edit(key: str, me: dict) -> None:
-    """v79: batches are added and changed by HR, Admin and the Super Admin."""
+    """v79: batches are added and changed by HR, Admin and the CEO & MD."""
     if key == "batches" and me.get("role") not in ("HR", "ADMIN", "MANAGER"):
-        raise HTTPException(403, "Only HR, Admin and the Super Admin add or change batches.")
+        raise HTTPException(403, "Only HR, Admin and the CEO & MD add or change batches.")
 
 
 @router.post("/{key}", status_code=201)
@@ -159,9 +159,9 @@ def create_record(key: str, body: dict = Body(...), me: dict = Depends(master_ro
 
 
 def _can_delete(key: str, me: dict) -> None:
-    """Super Admin deletes any master record; Admin also deletes External Faculty (v60)."""
+    """CEO & MD deletes any master record; Admin also deletes External Faculty (v60)."""
     if not (is_super_admin(me) or (key in ("externalFaculty", "batches") and me.get("role") == "ADMIN")):  # v99: Admin deletes batches too
-        raise HTTPException(403, "Only the Super Admin can delete records." if key not in ("externalFaculty", "batches") else "Only the Super Admin and Admin can delete this.")
+        raise HTTPException(403, "Only the CEO & MD can delete records." if key not in ("externalFaculty", "batches") else "Only the CEO & MD and Admin can delete this.")
 
 
 def _deleted(key: str, ids: list[str]) -> None:

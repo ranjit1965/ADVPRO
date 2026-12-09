@@ -1,6 +1,6 @@
 r"""Master › Batch Import and Admin › Data Upload (Batch Master).
 
-Admin / Super Admin upload the BatchMaster Excel file (.xlsx, .xls or .csv, any column order).
+Admin / CEO & MD upload the BatchMaster Excel file (.xlsx, .xls or .csv, any column order).
 "Save" reads it and stores every batch with its allotted faculty
 short name, matched to an employee code, in Master › Batch (master_batches). The Class tab then
 offers each faculty the batches assigned to them. There is no folder path or automatic import.
@@ -21,8 +21,8 @@ from ..config import settings
 from ..security import manage_access, super_admin_only, is_super_admin, require_section, require_roles
 
 router = APIRouter(prefix="/batch-import", tags=["batch-import"])
-master_roles = manage_access  # Master or Admin menu, or HR menu for HR / Admin roles; Super Admin always
-admin_only = require_roles("HR", "ADMIN", "MANAGER")  # v79: Admin, Super Admin and HR (the HR menu has every Admin page)
+master_roles = manage_access  # Master or Admin menu, or HR menu for HR / Admin roles; CEO & MD always
+admin_only = require_roles("HR", "ADMIN", "MANAGER")  # v79: Admin, CEO & MD and HR (the HR menu has every Admin page)
 SETTINGS_ID = "batchImport"
 CLOSE_AFTER_DAYS = 60  # a batch whose end date is older than this is counted as Completed
 
@@ -72,7 +72,7 @@ def get_settings(_: dict = Depends(master_roles)):
 
 @router.post("/upload")
 async def upload(request: Request, name: str = Query(..., min_length=1, max_length=200), me: dict = Depends(admin_only)):
-    """Admin / Super Admin upload the file (raw body, .xlsx / .xls / .csv); it is read and saved to the database."""
+    """Admin / CEO & MD upload the file (raw body, .xlsx / .xls / .csv); it is read and saved to the database."""
     data = await request.body()
     try:
         rows = await run_in_threadpool(rows_from_upload, name, data)

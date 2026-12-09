@@ -71,7 +71,7 @@ def totals(entries: list[dict]) -> dict:
 
 
 def scoped_code(user: dict, code: str | None) -> str | None:
-    """Faculty and staff only see their own figures; HR, Admin and Super Admin can open anyone's."""
+    """Faculty and staff only see their own figures; HR, Admin and CEO & MD can open anyone's."""
     return code if user["role"] in VIEW_ALL else user["code"]
 
 
@@ -149,12 +149,12 @@ class StudentsIn(BaseModel):
 
 @router.put("/dashboard/batches/{batch_id}/students")
 def set_batch_students(batch_id: str, body: StudentsIn, me: dict = Depends(current_user)):
-    """v66: the batch's own faculty (or Admin / Super Admin) enters Total Students once the batch is Completed."""
+    """v66: the batch's own faculty (or Admin / CEO & MD) enters Total Students once the batch is Completed."""
     b = db.db.master_batches.find_one({"id": batch_id})
     if not b:
         raise HTTPException(404, "Batch not found")
-    if me["role"] not in ("ADMIN", "MANAGER"):  # v100: only Admin and the Super Admin store Total Students
-        raise HTTPException(403, "Only Admin and the Super Admin can enter the Total Students of a batch")
+    if me["role"] not in ("ADMIN", "MANAGER"):  # v100: only Admin and the CEO & MD store Total Students
+        raise HTTPException(403, "Only Admin and the CEO & MD can enter the Total Students of a batch")
     if b.get("status") != "Completed":
         raise HTTPException(409, "Total students can be entered once the batch is Completed")
     db.db.master_batches.update_one({"id": batch_id}, {"$set": {"totalStudents": body.students, "updatedBy": me["name"]}})
@@ -260,7 +260,7 @@ def working_hours(month: str = MONTH, facultyCode: str | None = None, _: dict = 
     # Every employee (faculty, HR, admin, staff, manager) who is active or has entries this month.
     q = {"code": facultyCode} if facultyCode else {}
     out = []
-    for f in db.users.find({**q, "role": {"$ne": "MANAGER"}}).sort("name"):  # v75: the Super Admin enters no reports
+    for f in db.users.find({**q, "role": {"$ne": "MANAGER"}}).sort("name"):  # v75: the CEO & MD enters no reports
         lst = fetch(build_query(facultyCode=f["code"], dateFrom=frm, dateTo=to))
         if not f.get("active", True) and not lst:
             continue
@@ -293,7 +293,7 @@ DEFAULT_CHAMPION_TEXT = (
     "entry, Leave, Week off or Holiday. Thank you for your discipline!"
 )
 NO_ENTRY_ROLES = ("HR", "MIS", "ADMIN", "MANAGER")
-champion_editors = require_roles("HR", "ADMIN", "MANAGER")  # v107: HR, Admin and Super Admin edit the message
+champion_editors = require_roles("HR", "ADMIN")  # v107: HR and Admin edit the message
 
 
 class ChampionTextIn(BaseModel):
@@ -373,8 +373,8 @@ DEFAULT_PENDING_TEMPLATE = (
     "Hello {{1}}, your daily entry for {{2}} is not completed yet. Please complete it before midnight tomorrow, "
     "otherwise your login becomes inactive. - Advpro HR"
 )
-pending_viewers = require_roles("HR", "ADMIN", "MANAGER")  # v107: HR, Admin and Super Admin (not MIS)
-pending_senders = require_roles("HR", "ADMIN", "MANAGER")
+pending_viewers = require_roles("HR", "ADMIN")  # v107: HR and Admin (not MIS)
+pending_senders = require_roles("HR", "ADMIN")
 
 
 class PendingSendIn(BaseModel):

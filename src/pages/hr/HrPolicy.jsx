@@ -38,7 +38,7 @@ function PolicyText({ content }) {
 }
 
 /**
- * HR › HR Policy. v63: HR / Admin / Super Admin upload the policy PDF (kept in the database); everyone sees it
+ * HR › HR Policy. v63: HR / Admin / CEO & MD upload the policy PDF (kept in the database); everyone sees it
  * here page by page, top to bottom, exactly as in the file. Without a PDF the typed policy text shows (Edit).
  */
 export default function HrPolicy() {

@@ -11,7 +11,7 @@ const ICON = { image: FileImage, pdf: FileText, ppt: FilePieChart, doc: FileText
 const KIND = { image: 'Image', pdf: 'PDF', ppt: 'PowerPoint', doc: 'Document', sheet: 'Spreadsheet', video: 'Video', file: 'File' };
 const size = (b) => (b >= 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
 
-/** v87: Incentive info files. MIS and HR (and Admin / Super Admin) add any file; everyone sees them in HR Policy. */
+/** v87: Incentive info files. MIS and HR (and Admin / CEO & MD) add any file; everyone sees them in HR Policy. */
 export default function IncentiveInfo({ canUpload, showEmpty = false }) {
   const toast = useToast();
   const confirm = useConfirm();

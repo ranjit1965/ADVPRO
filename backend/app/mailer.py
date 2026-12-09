@@ -1,4 +1,4 @@
-"""Outgoing email (Super Admin verification code, course requests, deferred certification report). A real SMTP server is required."""
+"""Outgoing email (CEO & MD verification code, course requests, deferred certification report). A real SMTP server is required."""
 import logging
 import smtplib
 import ssl
@@ -66,7 +66,7 @@ def send_otp(to: str, name: str, code: str) -> None:
     """Emails the 6-digit manager sign-up code."""
     send_mail(
         to,
-        "Daily Entry Report: Super Admin account verification code",
+        "Daily Entry Report: CEO & MD account verification code",
         f"Hello {name},\n\nYour verification code is {code}.\n"
         f"It expires in {settings.otp_expire_minutes} minutes.\n\n"
         "If you did not request this, ignore this email.",

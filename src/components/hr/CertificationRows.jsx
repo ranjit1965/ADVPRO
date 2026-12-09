@@ -43,7 +43,7 @@ const statusOf = (row) => ({
  * One employee's quarter: a line per certification (targets on the left, deliveries on the right), with the
  * employee, quarter and actions spanning the lines. `editStatus` (Certification Status page): HR records
  * Completed / date / certification ID / expiry and Delivery ready in place. Otherwise the status is read-only.
- * `onEdit` / `onDelete` add the Edit and Delete buttons (HR, Admin and Super Admin).
+ * `onEdit` / `onDelete` add the Edit and Delete buttons (HR, Admin and CEO & MD).
  */
 export default function ReportRows({ row, editStatus = false, onSaved, onEdit, onDelete, highlight = false, draft = false, results = RESULTS }) {
   const isHr = editStatus && !draft;

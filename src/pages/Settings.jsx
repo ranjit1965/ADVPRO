@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { KeyRound, Save, UserRound } from 'lucide-react';
+import { KeyRound, Pencil, Save, UserRound } from 'lucide-react';
 import PageHeader from '../components/ui/PageHeader';
 import Card from '../components/ui/Card';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
+import Modal from '../components/ui/Modal';
 import Select from '../components/ui/Select';
 import RadioGroup from '../components/ui/RadioGroup';
 import DescriptionList from '../components/ui/DescriptionList';
@@ -15,8 +16,36 @@ import { ACTIVITY_TYPES } from '../utils/constants';
 import { initials } from '../utils/format';
 
 export default function Settings() {
-  const { user } = useAuth();
-  // Only Admin (and the Super Admin account) can change passwords; everyone else asks Admin.
+  const { user, saveProfile } = useAuth();
+  const isSuper = user.role === 'MANAGER';
+  const [editing, setEditing] = useState(false);
+  const [pf, setPf] = useState({});
+  const [pfErr, setPfErr] = useState({});
+  const [savingPf, setSavingPf] = useState(false);
+  const openProfile = () => { setPf({ name: user.name || '', employeeId: user.employeeId || '', phone: user.phone || '', personalEmail: user.personalEmail || '', email: user.email || '', branch: user.branch || '', currentPassword: '' }); setPfErr({}); setEditing(true); };
+  const saveMyProfile = async () => {
+    const e = {};
+    const mail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!pf.name.trim()) e.name = 'Required';
+    if (pf.employeeId && !/^\d{1,10}$/.test(pf.employeeId)) e.employeeId = 'Numbers only';
+    if (pf.phone && !/^\+?\d{10,15}$/.test(pf.phone.replace(/[\s-]/g, ''))) e.phone = '10-digit mobile';
+    if (pf.personalEmail && !mail.test(pf.personalEmail)) e.personalEmail = 'Invalid email';
+    if (pf.email && !mail.test(pf.email)) e.email = 'Invalid email';
+    if (!pf.currentPassword) e.currentPassword = 'Enter your password to confirm';
+    setPfErr(e);
+    if (Object.keys(e).length) return;
+    setSavingPf(true);
+    try {
+      await saveProfile({ ...pf, phone: pf.phone.replace(/[\s-]/g, ''), employeeId: pf.employeeId || null });
+      toast.success('Profile updated.');
+      setEditing(false);
+    } catch (err) {
+      setPfErr({ currentPassword: err.message });
+    } finally {
+      setSavingPf(false);
+    }
+  };
+  // Only Admin (and the CEO & MD account) can change passwords; everyone else asks Admin.
   const canChangePassword = ['ADMIN', 'MANAGER'].includes(user.role);
   const toast = useToast();
   const [prefs, setPrefs] = usePreferences();
@@ -79,8 +108,9 @@ export default function Settings() {
             ]}
           />
           <p className="mt-6 flex items-center gap-2 text-xs text-ink-500">
-            <UserRound className="size-4" aria-hidden /> Profile details are maintained by Admin.
+            <UserRound className="size-4" aria-hidden /> {isSuper ? 'Short Name and User ID cannot be changed here.' : 'Profile details are maintained by Admin.'}
           </p>
+          {isSuper && <Button className="mt-3" variant="secondary" icon={Pencil} onClick={openProfile}>Edit profile</Button>}
         </Card>
 
         <Card title="Preferences" description="Defaults for the Daily Activity Entry screen" className="xl:col-span-2">
@@ -117,6 +147,18 @@ export default function Settings() {
         )}
 
       </div>
+      <Modal open={editing} onClose={() => setEditing(false)} title="Edit my profile" size="lg"
+        footer={<><Button variant="secondary" onClick={() => setEditing(false)}>Cancel</Button><Button loading={savingPf} onClick={saveMyProfile}>Save</Button></>}>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <Input label="Name" required value={pf.name || ''} error={pfErr.name} onChange={(e) => setPf({ ...pf, name: e.target.value })} />
+          <Input label="Employee ID" inputMode="numeric" maxLength={10} value={pf.employeeId || ''} error={pfErr.employeeId} onChange={(e) => setPf({ ...pf, employeeId: e.target.value.replace(/\D/g, '') })} />
+          <Input label="Phone (WhatsApp)" inputMode="tel" maxLength={15} value={pf.phone || ''} error={pfErr.phone} onChange={(e) => setPf({ ...pf, phone: e.target.value })} />
+          <Input label="Branch" value={pf.branch || ''} onChange={(e) => setPf({ ...pf, branch: e.target.value })} />
+          <Input label="Personal email" type="email" value={pf.personalEmail || ''} error={pfErr.personalEmail} onChange={(e) => setPf({ ...pf, personalEmail: e.target.value })} />
+          <Input label="Official email" type="email" value={pf.email || ''} error={pfErr.email} onChange={(e) => setPf({ ...pf, email: e.target.value })} hint="Sign-in and reset codes go to this email, so type it carefully" />
+          <Input label="Current password (to confirm)" required type="password" autoComplete="current-password" className="sm:col-span-2" value={pf.currentPassword || ''} error={pfErr.currentPassword} onChange={(e) => setPf({ ...pf, currentPassword: e.target.value })} />
+        </div>
+      </Modal>
     </>
   );
 }

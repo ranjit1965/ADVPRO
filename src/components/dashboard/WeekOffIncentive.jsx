@@ -29,7 +29,7 @@ function ClaimedPopup({ amount, onClose }) {
         </span>
         <p className="mt-3 text-lg font-semibold text-ink-900">Your amount is claimed</p>
         <p className="text-2xl font-bold text-success-700 tabular-nums">{rupees(amount)}</p>
-        <p className="mt-1 text-[13px] text-ink-600">The request was sent to MIS and the Super Admin for approval.</p>
+        <p className="mt-1 text-[13px] text-ink-600">The request was sent to MIS and the CEO & MD for approval.</p>
       </div>
     </div>
   );
@@ -37,8 +37,8 @@ function ClaimedPopup({ amount, onClose }) {
 
 /**
  * Faculty dashboard (v66): Incentive (Earned amount from what MIS saved, Claim amount up to the earned balance,
- * Claimed after MIS / Super Admin click Approved), Week off (available balance), Referred students (name + phone
- * for MIS to verify) and the counters, which HR / Admin / Super Admin can reset.
+ * Claimed after MIS / CEO & MD click Approved), Week off (available balance), Referred students (name + phone
+ * for MIS to verify) and the counters, which HR / Admin / CEO & MD can reset.
  */
 export default function WeekOffIncentive({ code, own, data, loading, canReset, onChanged }) {
   const toast = useToast();

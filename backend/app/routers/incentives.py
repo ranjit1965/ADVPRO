@@ -1,6 +1,6 @@
 """MIS › Incentive › Incentive Amount (v62).
 
-MIS, HR, Admin and the Super Admin add, for a month, one row per faculty or lab support person:
+MIS, HR, Admin and the CEO & MD add, for a month, one row per faculty or lab support person:
 No of students, No of referrals, No of goto next certifications, Exam completed before 45 days (numbers),
 Amount, and Green Batch. Green Batch opens only when No of students == Exam completed before 45 days (and is
 not 0); it starts at the fixed Green Batch value (settings `incentive.greenBatchValue`). Otherwise only the
@@ -166,7 +166,7 @@ def _claim_view(c: dict) -> dict:
 
 
 def notify_emails() -> list[str]:
-    """v75: every active Super Admin and MIS person (their official email, else personal email), plus INCENTIVE_NOTIFY_EMAILS."""
+    """v75: every active CEO & MD and MIS person (their official email, else personal email), plus INCENTIVE_NOTIFY_EMAILS."""
     out = [e.strip() for e in (app_settings.incentive_notify_emails or "").split(",") if e.strip()]
     for u in db.users.find({"role": {"$in": ["MANAGER", "MIS"]}, "active": {"$ne": False}}, {"_id": 0, "email": 1, "personalEmail": 1}):
         e = (u.get("email") or u.get("personalEmail") or "").strip()
@@ -199,7 +199,7 @@ def claim(body: ClaimIn, me: dict = Depends(current_user)):
     mail = "sent"
     to = notify_emails()
     if not to:
-        mail = "no Super Admin / MIS email found"
+        mail = "no CEO & MD / MIS email found"
     else:
         try:
             mailer.send_mail(to, f"Incentive claim: {me['name']} Rs {body.amount}",
@@ -238,7 +238,7 @@ class ReferralIn(BaseModel):
 
 @router.get("/referrals")
 def list_referrals(code: str | None = None, mine: bool = False, me: dict = Depends(current_user)):
-    """The faculty sees own referred students; MIS, HR, Admin and Super Admin see all (or one person's)."""
+    """The faculty sees own referred students; MIS, HR, Admin and CEO & MD see all (or one person's)."""
     q: dict = {}
     own = mine or me["role"] not in VIEW_ALL
     if own:
@@ -284,7 +284,7 @@ class ResetIn(BaseModel):
 
 @router.post("/reset")
 def reset(body: ResetIn, me: dict = Depends(HR_RESET)):
-    """HR, Admin and Super Admin: counters (referred students, students trained, batches) count from zero again."""
+    """HR, Admin and CEO & MD: counters (referred students, students trained, batches) count from zero again."""
     if not db.users.find_one({"code": body.code}):
         raise HTTPException(404, "Employee not found")
     return perks.reset_counters(body.code, body.keys, me["name"], now())
