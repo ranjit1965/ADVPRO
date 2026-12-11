@@ -1,7 +1,7 @@
 import { Bar, BarChart, CartesianGrid, Cell, LabelList, Legend, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { ACTIVITY_LABEL, facultyInLabel } from '../../utils/constants';
 import { entrySummary, sessionDetails } from '../../utils/entry';
-import { REPORT_GROUPS, groupOf, dateLabel, hm, hmm, hours1, pct, signedHm, topicOf } from '../../utils/monthlyReport';
+import { REPORT_GROUPS, groupOf, dateLabel, hm, hmm, hours1, pct, signedHm, topicOf, dayCounts } from '../../utils/monthlyReport';
 import { cn } from '../../utils/cn';
 import { formatDateTime, personLabel } from '../../utils/format';
 
@@ -49,13 +49,23 @@ function ChartBox({ title, height = 300, children }) {
 }
 
 // v105: the name of each bar part is written on the part (readable on a black-and-white printout); small parts stay blank.
-const segLabel = (name, minW, minH, vertical) => ({ x, y, width, height, value }) => (
-  value > 0 && width >= minW && height >= minH ? (
-    <text x={x + width / 2} y={y + height / 2} textAnchor="middle" dominantBaseline="central" fontSize={8} fontWeight={600} fill="#fff" stroke="rgba(0,0,0,0.35)" strokeWidth={0.4}>
-      {`${name} ${Number(value).toFixed(1)}`}
-    </text>
-  ) : null
-);
+// v110: name + hours only when the segment is wide enough for the text; otherwise just the hours (the legend gives the names), so letters never overlap.
+const segLabel = (name, _minW, minH) => ({ x, y, width, height, value }) => {
+  if (!(value > 0) || height < minH) return null;
+  const num = Number(value).toFixed(1);
+  const full = `${name} ${num}`;
+  const text = width >= full.length * 4.6 + 6 ? full : width >= num.length * 5 + 4 ? num : null;
+  return text ? (
+    <text x={x + width / 2} y={y + height / 2} textAnchor="middle" dominantBaseline="central" fontSize={8} fontWeight={600} fill="#fff" stroke="rgba(0,0,0,0.35)" strokeWidth={0.4}>{text}</text>
+  ) : null;
+};
+// Two-line axis label ("Week 2" over "46h 30m") so neighbouring week labels do not run into each other.
+const WeekTick = ({ x, y, payload }) => {
+  const [a, b] = String(payload.value).split(' · ');
+  return (
+    <text x={x} y={y + 12} textAnchor="middle" fontSize={10} fill="#5b6478"><tspan x={x}>{a}</tspan><tspan x={x} dy={12}>{b}</tspan></text>
+  );
+};
 const legendProps = { iconType: 'square', iconSize: 9, wrapperStyle: { fontSize: 11 } };
 const tooltipProps = { formatter: (v, n) => [`${v} h`, n], contentStyle: { fontSize: 12 } };
 
@@ -79,7 +89,9 @@ function MissingNotice({ missing }) {
 const ATT_TONE = { W: 'bg-info-50 text-info-700', H: 'bg-success-50 text-success-700', X: 'bg-warning-50 text-warning-700', C: 'bg-warning-50 text-warning-700', E: 'bg-warning-50 text-warning-700', P: 'bg-warning-50 text-warning-700', O: 'bg-success-50 text-success-700', A: 'bg-danger-50 text-danger-700', '#': 'bg-danger-50 text-danger-700' };
 
 export default function MonthlyReportView({ report, faculty, courses, biometric, missing, attendance = {} }) {
-  const { kpi, days, weeks, groups, topics, log } = report;
+  const { days, weeks, groups, topics, log } = report;
+  const counts = dayCounts(days, attendance, biometric?.rows);
+  const kpi = { ...report.kpi, workingDays: counts.workingDays }; // v110: same count as Present
   const issues = report.issues || [];
   const longIssues = issues.filter((i) => i.over1h);
   const used = groups.filter((g) => g.minutes > 0);
@@ -87,6 +99,7 @@ export default function MonthlyReportView({ report, faculty, courses, biometric,
   const dayData = days.map((d) => ({ label: d.label, total: d.minutes ? hours1(d.minutes) : null, ...Object.fromEntries(REPORT_GROUPS.map((g) => [g.key, hours1(d.byGroup[g.key])])) }));
   const weekData = weeks.map((w) => ({ label: `${w.label} · ${hm(w.minutes)}`, ...Object.fromEntries(REPORT_GROUPS.map((g) => [g.key, hours1(w.byGroup[g.key])])) }));
   const topicData = topics.slice(0, 10).map((t) => ({ topic: t.topic, ...Object.fromEntries(REPORT_GROUPS.map((g) => [g.key, hours1(t.byGroup[g.key])])) }));
+  const rest = kpi.total - kpi.performance - kpi.others; // v110: time in neither performance nor Others
   const maxDay = Math.max(1, ...days.map((d) => d.minutes));
   const lastIdx = (row) => [...series].reverse().find((g) => row[g.key] > 0)?.key;
 
@@ -120,13 +133,14 @@ export default function MonthlyReportView({ report, faculty, courses, biometric,
         <Kpi label="Average day" value={hm(kpi.averageDay)} sub="per working day" color={NAVY} />
         <Kpi label="Longest day" value={kpi.longest ? hm(kpi.longest.minutes) : '-'} sub={kpi.longest ? `${kpi.longest.dayName} ${kpi.longest.day}` : ''} color={NAVY} />
         <Kpi label="Performance time" value={hm(kpi.performance)} sub={`${pct(kpi.total ? kpi.performance / kpi.total : 0)} of logged time`} color="#1f9d55" />
-        <Kpi label="Class and seminar" value={hm(kpi.classSeminar)} sub={`${pct(kpi.total ? kpi.classSeminar / kpi.total : 0)} of logged time`} color="#2b78d6" />
+        <Kpi label="Class" value={hm(kpi.classMinutes)} sub={`${pct(kpi.total ? kpi.classMinutes / kpi.total : 0)} of logged time`} color="#2b78d6" />
+        <Kpi label="Seminar / Work Shop" value={hm(kpi.seminarMinutes)} sub={`${pct(kpi.total ? kpi.seminarMinutes / kpi.total : 0)} of logged time`} color="#e8663d" />
         <Kpi label="Course preparation / learning" value={hm(kpi.preparation)} sub={`${pct(kpi.total ? kpi.preparation / kpi.total : 0)} of logged time`} color="#e9a20a" />
         <Kpi label="Self learning / sharing" value={hm(kpi.selfLearning)} sub={`${pct(kpi.total ? kpi.selfLearning / kpi.total : 0)} of logged time`} color="#2b78d6" />
         <Kpi label="Faculty development" value={hm(kpi.facultyDevelopment)} sub={`${pct(kpi.total ? kpi.facultyDevelopment / kpi.total : 0)} of logged time`} color="#0ea5a4" />
         <Kpi label="Others" value={hm(kpi.others)} sub={`${pct(kpi.total ? kpi.others / kpi.total : 0)}, counted separately`} color="#8a93a6" />
       </div>
-      <p className="-mt-5 text-[11px] text-ink-500 italic">Performance time = class + self learning + course preparation + faculty development.</p>
+      <p className="-mt-5 text-[11px] text-ink-500 italic">Performance time = class + seminar + course preparation + self learning + faculty development. Total working time = performance time + Others{rest > 0 ? ` + ${hm(rest)} of Database, Software, Travel and Marketing Support` : ''}.</p>
 
       <Section no="1" title="Day by day" note="Each column is one calendar day, stacked by activity type, with the day's total above it. Days without a column had nothing logged.">
         <ChartBox title="Working hours per day" height={320}>
@@ -147,21 +161,21 @@ export default function MonthlyReportView({ report, faculty, courses, biometric,
 
       <div className="print-2col grid grid-cols-1 gap-6 xl:grid-cols-2">
         <Section no="2" title="Time by activity type" note="Share of the month's working time. Others is listed separately and is not part of activity performance.">
-          <ChartBox title="Share of working time by type" height={260}>
-            <PieChart margin={{ top: 8, right: 60, bottom: 8, left: 60 }}>
-              <Pie data={used} dataKey="minutes" nameKey="label" innerRadius="45%" outerRadius="80%" isAnimationActive={false} label={({ share, name, x, y, textAnchor }) => (share >= 0.02 ? <text x={x} y={y} textAnchor={textAnchor} fontSize={10} fontWeight={600} fill={NAVY}>{`${name} ${Math.round(share * 100)}%`}</text> : null)} labelLine>
+          <ChartBox title="Share of working time by type" height={300}>
+            <PieChart margin={{ top: 12, right: 16, bottom: 4, left: 16 }}>
+              <Pie data={used} dataKey="minutes" nameKey="label" innerRadius="40%" outerRadius="72%" paddingAngle={1} isAnimationActive={false} label={({ share, x, y, textAnchor }) => (share >= 0.03 ? <text x={x} y={y} textAnchor={textAnchor} dominantBaseline="central" fontSize={11} fontWeight={700} fill={NAVY}>{`${Math.round(share * 100)}%`}</text> : null)} labelLine>
                 {used.map((g) => <Cell key={g.key} fill={g.color} />)}
               </Pie>
-              <Legend {...legendProps} layout="vertical" align="right" verticalAlign="middle" />
+              <Legend {...legendProps} layout="horizontal" align="center" verticalAlign="bottom" formatter={(v, e) => `${v} · ${hm(e.payload.minutes)} (${Math.round(e.payload.share * 100)}%)`} />
               <Tooltip formatter={(v, n) => [hm(v), n]} contentStyle={{ fontSize: 12 }} />
             </PieChart>
           </ChartBox>
         </Section>
         <Section no="3" title="Week by week" note="Weeks run Monday to Sunday, cut at the month ends. The label under each bar is the week's total.">
-          <ChartBox title="Hours per week" height={260}>
+          <ChartBox title="Hours per week" height={300}>
             <BarChart data={weekData} margin={{ top: 8, right: 8, left: -14, bottom: 4 }}>
               <CartesianGrid stroke="#e6e9ef" vertical={false} />
-              <XAxis dataKey="label" tick={{ ...tick, fontSize: 10 }} interval={0} />
+              <XAxis dataKey="label" tick={<WeekTick />} interval={0} height={40} />
               <YAxis tick={tick} />
               <Tooltip {...tooltipProps} />
               <Legend {...legendProps} />
@@ -294,7 +308,7 @@ export default function MonthlyReportView({ report, faculty, courses, biometric,
         </div>
       </Section>
 
-      {biometric && <BiometricSection biometric={biometric} days={days} />}
+      {biometric && <BiometricSection biometric={biometric} days={days} counts={counts} />}
 
       <Section
         title="Issues faced"
@@ -386,10 +400,6 @@ export default function MonthlyReportView({ report, faculty, courses, biometric,
   );
 }
 
-// v87: two text colours per record: Bio hrs (blue) and Entered hrs (amber text); the difference turns red when entries are short. Text only, no cell fill.
-const BIO_HRS_FG = '#1d4ed8';
-const ENT_HRS_FG = '#b45309';
-const diffTone = (r) => (r.hoursDiff === null || r.hoursDiff === undefined ? '' : Math.abs(r.hoursDiff) <= 30 ? 'text-success-700' : 'text-danger-600');
 const BIO_TONE = {
   Present: 'bg-success-50 text-success-700',
   'Missing out punch': 'bg-warning-50 text-warning-700',
@@ -400,8 +410,8 @@ const BIO_TONE = {
 };
 
 /** Biometric Time In / Out against the first start and last finish of the day's entries. */
-function BiometricSection({ biometric, days }) {
-  const { rows, summary, month } = biometric;
+function BiometricSection({ biometric, days, counts }) {
+  const { rows, summary } = biometric;
   return (
     <Section
       title="Biometric time in / out vs entries"
@@ -414,22 +424,19 @@ function BiometricSection({ biometric, days }) {
         <>
           <div className="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-8">
             <Kpi label="Days" value={summary.days} />
-            <Kpi label="Present" value={summary.present} color="#079455" />
-            <Kpi label="Holiday (H) / C" value={`${summary.holidays ?? 0} / ${summary.c ?? 0}`} sub="From the biometric file and Attendance" />
-            <Kpi label="No of records / holidays" value={month ? `${month.records ?? '–'} / ${month.holidays ?? '–'}` : '–'} sub="From the biometric file" />
+            <Kpi label="Present" value={counts.present} sub="Days with an entry, or O (on duty)" color="#079455" />
+            <Kpi label="Holiday (H) / Leave (L)" value={`${counts.holidayDays} / ${counts.leaveDays}`} sub="H: declared by Admin. L: leave or week off" />
             <Kpi label="Missing out punch" value={summary.missingOut} color="#dc6803" />
             <Kpi label="No entries" value={summary.noEntries} color="#dc6803" />
-            <Kpi label="Biometric hours" value={hm(summary.bioMinutes)} />
-            <Kpi label="Entered hours" value={hm(summary.enteredMinutes)} sub={`Difference ${signedHm(summary.bioMinutes - summary.enteredMinutes)}`} />
           </div>
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[900px] border-collapse text-[11px]">
+            <table className="w-full min-w-[700px] border-collapse text-[11px]">
               <thead style={{ background: HEAD }}>
                 <tr>
                   <Th className="text-left">Date</Th><Th className="text-left">Day</Th>
                   <Th>Bio In</Th><Th>Entries start</Th><Th className="text-right">In diff</Th>
                   <Th>Bio Out</Th><Th>Entries end</Th><Th className="text-right">Out diff</Th>
-                  <Th className="text-right">Bio hrs</Th><Th className="text-right">Entered hrs</Th><Th className="text-right">Hours diff</Th><Th className="text-left">Status</Th>
+                  <Th className="text-left">Status</Th>
                 </tr>
               </thead>
               <tbody>
@@ -443,9 +450,6 @@ function BiometricSection({ biometric, days }) {
                     <Td className="text-center">{r.timeOut || '-'}</Td>
                     <Td className="text-center">{r.entryEnd || '-'}</Td>
                     <Td className="text-right">{signedHm(r.outDiff)}</Td>
-                    <Td className="text-right" style={{ color: BIO_HRS_FG }}>{r.bioMinutes === null ? '-' : hmm(r.bioMinutes)}</Td>
-                    <Td className="text-right" style={{ color: ENT_HRS_FG }}>{r.enteredMinutes ? hmm(r.enteredMinutes) : '-'}</Td>
-                    <Td className={cn('text-right font-semibold', diffTone(r))}>{signedHm(r.hoursDiff)}</Td>
                     <Td><span className={cn('rounded px-1.5 py-0.5 font-medium whitespace-nowrap', BIO_TONE[r.status])} title={r.holiday || undefined}>{r.status}</span></Td>
                   </tr>
                 ))}

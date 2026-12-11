@@ -1,7 +1,7 @@
 // Excel download of the monthly report: one sheet per section of the on-screen report.
 import { ACTIVITY_LABEL } from './constants';
 import { entrySummary, sessionDetails } from './entry';
-import { REPORT_GROUPS, hm, hmm, hours1, signedHm, topicOf } from './monthlyReport';
+import { REPORT_GROUPS, hm, hmm, hours1, signedHm, topicOf, dayCounts } from './monthlyReport';
 
 const NAVY = 'FF0F2A4D';
 const HEAD = 'FFDFE9F8';
@@ -34,7 +34,9 @@ export async function downloadMonthlyExcel(report, faculty, courses, biometric, 
   const { default: ExcelJS } = await import('exceljs');
   const wb = new ExcelJS.Workbook();
   wb.creator = 'Daily Entry Report';
-  const { kpi, days, weeks, groups, topics, log } = report;
+  const { days, weeks, groups, topics, log } = report;
+  const counts = dayCounts(days, attendance, biometric?.rows);
+  const kpi = { ...report.kpi, workingDays: counts.workingDays }; // v110: same count as Present
   const g = (k) => groups.find((x) => x.key === k).minutes;
   // v87: activity types with no entry in the month are left out of the Daily and Weekly sheets
   const cols = REPORT_GROUPS.filter((x) => g(x.key) > 0);
@@ -51,8 +53,9 @@ export async function downloadMonthlyExcel(report, faculty, courses, biometric, 
     ['Working days', `${kpi.workingDays} of ${kpi.calendarDays}`],
     ['Average day', hm(kpi.averageDay)],
     ['Longest day', kpi.longest ? `${hm(kpi.longest.minutes)} (${kpi.longest.dayName} ${kpi.longest.day})` : '-'],
-    ['Performance time (all except Others)', hm(kpi.performance)],
-    ['Class and seminar', hm(kpi.classSeminar)],
+    ['Performance time (class + seminar + course preparation + self learning + faculty development)', hm(kpi.performance)],
+    ['Class', hm(kpi.classMinutes)],
+    ['Seminar / Work Shop', hm(kpi.seminarMinutes)],
     ['Course preparation / learning', hm(kpi.preparation)],
     ['Self learning / sharing', hm(kpi.selfLearning)],
     ['Others (counted separately)', hm(kpi.others)],
@@ -142,23 +145,18 @@ export async function downloadMonthlyExcel(report, faculty, courses, biometric, 
 
   // Biometric Time In / Out vs entries
   if (biometric?.hasData) {
-    const bs = sheet(wb, 'Biometric', 'Biometric time in / out vs entries', biometric.month ? `No of records ${biometric.month.records ?? '-'} · No of holidays ${biometric.month.holidays ?? '-'}` : '', [
+    const bs = sheet(wb, 'Biometric', 'Biometric time in / out vs entries', `Present ${counts.present} · Holiday (H) ${counts.holidayDays} · Leave (L) ${counts.leaveDays}`, [
       { key: 'date', header: 'Date', width: 12 }, { key: 'bioIn', header: 'Bio In', width: 8 }, { key: 'start', header: 'Entries start', width: 10 }, { key: 'inDiff', header: 'In diff', width: 9 },
       { key: 'bioOut', header: 'Bio Out', width: 8 }, { key: 'end', header: 'Entries end', width: 10 }, { key: 'outDiff', header: 'Out diff', width: 9 },
-      { key: 'bioHrs', header: 'Bio hrs', width: 8 }, { key: 'entHrs', header: 'Entered hrs', width: 10 }, { key: 'hrsDiff', header: 'Hours diff', width: 10 }, { key: 'status', header: 'Status', width: 18 },
+      { key: 'status', header: 'Status', width: 18 },
     ]);
     biometric.rows.forEach((r) => {
-      const row = bs.addRow({
+      bs.addRow({
       date: r.date, bioIn: r.timeIn || '-', start: r.entryStart || '-', inDiff: signedHm(r.inDiff), bioOut: r.timeOut || '-', end: r.entryEnd || '-', outDiff: signedHm(r.outDiff),
-      bioHrs: r.bioMinutes === null ? '-' : hmm(r.bioMinutes), entHrs: r.enteredMinutes ? hmm(r.enteredMinutes) : '-', hrsDiff: signedHm(r.hoursDiff), status: r.status,
+      status: r.status,
       });
-      // two text colours per record: Bio hrs blue, Entered hrs amber (no cell fill); the difference is red when entries are short
-      row.getCell('bioHrs').font = { bold: true, color: { argb: 'FF1D4ED8' } };
-      row.getCell('entHrs').font = { bold: true, color: { argb: 'FFB45309' } };
-      if (r.hoursDiff !== null && r.hoursDiff !== undefined) row.getCell('hrsDiff').font = { bold: true, color: { argb: Math.abs(r.hoursDiff) <= 30 ? 'FF027A48' : 'FFB42318' } };
     });
-    const s = biometric.summary;
-    foot(bs.addRow({ date: 'Total', bioHrs: hmm(s.bioMinutes), entHrs: hmm(s.enteredMinutes), hrsDiff: signedHm(s.bioMinutes - s.enteredMinutes), status: `${s.present} present` }));
+    foot(bs.addRow({ date: 'Total', status: `${counts.present} present` }));
   }
 
   const buf = await wb.xlsx.writeBuffer();

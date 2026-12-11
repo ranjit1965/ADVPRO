@@ -6,7 +6,8 @@ import ErrorBoundary from '../components/ErrorBoundary';
 import { ClaimWatcher } from '../components/incentive/Claims';
 import BatchEndedPopup from '../components/dashboard/BatchEndedPopup';
 import CelebrationReminder from '../components/dashboard/CelebrationReminder';
-import { HR_ROLES } from '../services/api';
+import { HR_ROLES, getEntryGaps } from '../services/api';
+import { formatDate } from '../utils/format';
 import { useAuth } from '../context/AuthContext';
 import { useConfirm } from '../context/ConfirmContext';
 import { useToast } from '../context/ToastContext';
@@ -25,7 +26,18 @@ export default function AppLayout() {
   useEffect(() => setMobileOpen(false), [pathname]);
 
   const handleLogout = async () => {
-    const ok = await confirm({ title: 'Exit application', message: 'Do you want to log out of Daily Entry Report?', confirmLabel: 'Logout' });
+    // v110: biometric hours are longer than the entries (e.g. in 09:30, out 21:00, entries only until 20:00): ask for proper entries
+    let gaps = [];
+    try { gaps = (await getEntryGaps()) || []; } catch { /* the reminder is optional */ }
+    if (gaps.length) {
+      const stay = await confirm({
+        title: 'Complete your daily entries',
+        message: `The biometric file shows more time than you entered on: ${gaps.map((g) => `${formatDate(g.date)} (punch-out ${g.bioOut || '-'}, last entry ${g.entryEnd || '-'})`).join('; ')}. Please enter these dates properly.`,
+        confirmLabel: 'Logout anyway',
+      });
+      if (!stay) return;
+    }
+    const ok = gaps.length || await confirm({ title: 'Exit application', message: 'Do you want to log out of Daily Entry Report?', confirmLabel: 'Logout' });
     if (!ok) return;
     await logout();
     toast.info('You have been logged out.');

@@ -685,6 +685,11 @@ export async function setAutoInactiveRoles(roles) {
 
 /* ---------- v93: ended-batch pop-up for the MIS role ---------- */
 
+/** GET /api/biometric/entry-gaps: dates where the biometric hours exceed the entered hours by 1 hour or more (own login). */
+export async function getEntryGaps() {
+  return request('/biometric/entry-gaps');
+}
+
 /** GET /api/batch-alerts (MIS): batches that ended and are not closed yet. */
 export async function getBatchAlerts() {
   return request('/batch-alerts');

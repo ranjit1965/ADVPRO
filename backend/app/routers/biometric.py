@@ -305,3 +305,28 @@ def compare(month: str = Query(..., pattern=r"^\d{4}-\d{2}$"), facultyCode: str 
     code = scoped_code(me, facultyCode)
     frm, to = month_range(month)
     return compare_month(code, month, fetch(build_query(facultyCode=code, dateFrom=frm, dateTo=to)))
+
+
+GAP_MINUTES = 60  # v110: biometric hours exceed the entered hours by this much or more -> remind the faculty
+
+
+@router.get("/entry-gaps")
+def entry_gaps(me: dict = Depends(current_user)):
+    """v110: dates (this month and last month, before today) where the biometric file shows the person in the office
+    for an hour or more longer than the daily entries cover (for example punch 09:30-21:00, entries only until 20:00).
+    Shown to the faculty when they log out, so the entries are completed properly."""
+    from datetime import date, timedelta  # noqa: PLC0415
+    from .reports import fetch, month_range  # noqa: PLC0415
+    from .entries import build_query  # noqa: PLC0415
+
+    today = date.today()
+    prev = (today.replace(day=1) - timedelta(days=1))
+    out = []
+    for month in (f"{prev.year:04d}-{prev.month:02d}", f"{today.year:04d}-{today.month:02d}"):
+        frm, to = month_range(month)
+        res = compare_month(me["code"], month, fetch(build_query(facultyCode=me["code"], dateFrom=frm, dateTo=to)))
+        for r in res["rows"]:
+            if r["date"] >= today.isoformat() or r["hoursDiff"] is None or r["hoursDiff"] < GAP_MINUTES:
+                continue
+            out.append({"date": r["date"], "bioOut": r["timeOut"], "entryEnd": r["entryEnd"], "missingMinutes": r["hoursDiff"]})
+    return out

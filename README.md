@@ -1,4 +1,4 @@
-# Daily Entry Report (v109)
+# Daily Entry Report (v110)
 
 A modern React frontend for the Advpro **Faculty Daily Activity** application. It keeps the
 existing workflow (menu structure, the Faculty Daily Activity Entry screen with its nine
@@ -1311,3 +1311,10 @@ React 19, Vite 7, Tailwind CSS 4, React Router 7, Recharts, ExcelJS, lucide-reac
 ### v109
 * The built-in **Super Admin** role (key `MANAGER`) is now shown as **CEO & MD** everywhere (menus, profile, Users list, Master > Roles & Access, error messages, WhatsApp / mail texts, dropdown descriptions). The name is fixed; the role key `MANAGER` in the database does not change, so no data migration is needed.
 * **CEO & MD dashboard**: only the "View dashboard of (pick anybody)" picker is shown. The **Entry not completed** card and the first-to-complete message editor are removed for the CEO & MD (HR and Admin still have them); the server now also allows these only for HR and Admin (`/api/reports/pending-entries`, `/send`, `/champion/template`).
+
+### v110
+* **Monthly report, first page**: the **Class** card now shows Class time only, and **Seminar / Work Shop** is its own card. **Performance time** = Class + Seminar + Course preparation + Self learning + Faculty development. A line under the cards checks **Total working time = Performance + Others**; if Database / Software / Travel / Marketing Support time exists it is named there with its hours, so the totals can be reconciled.
+* **Working days and Present use one rule**: a day counts when the faculty entered a daily entry, or the biometric file marks it **O**. Holidays (H, declared by Admin) and Leave / Week off (declared by the faculty, plus C / E from the biometric file) are never counted. The biometric section card is now **Holiday (H) / Leave (L)** with those counts. The "No of records / holidays" card is removed. The Excel download follows the same numbers.
+* **Biometric section**: the Biometric hours / Entered hours cards and the Bio hrs / Entered hrs / Hours diff columns are removed (also in Excel). Everything else stays.
+* **Reminder when logging out**: if the biometric file shows an hour or more than the entries cover (e.g. in 09:30, out 21:00, entries until 20:00), the faculty gets a notice on Logout listing those dates (this and last month, before today) asking to enter them properly. API: `GET /api/biometric/entry-gaps`.
+* **Charts (sections 2 and 3)**: the pie shows % on the slices and its legend (below) carries name, hours and %; the week chart has two-line labels and a segment shows its name only when it fits, else only the hours, so text no longer overlaps (screen and PDF).

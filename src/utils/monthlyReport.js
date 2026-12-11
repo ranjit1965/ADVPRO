@@ -129,10 +129,12 @@ export function buildMonthlyReport(rows, month, courses = []) {
     averageDay: worked.length ? Math.round(total / worked.length) : 0,
     longest,
     classSeminar: byGroup.class + byGroup.seminar,
+    classMinutes: byGroup.class, // v110: Class alone (Seminar / Work Shop is its own card)
+    seminarMinutes: byGroup.seminar,
     preparation: byGroup.preparation,
     others: byGroup.others,
-    // v66: performance = class + self learning + course preparation + faculty development (nothing else)
-    performance: ['class', 'selfLearning', 'learning', 'facultyDevelopment'].reduce((s, t) => s + typeMin(t), 0),
+    // v110: performance = class + seminar + course preparation + self learning + faculty development (nothing else)
+    performance: ['class', 'seminar', 'selfLearning', 'learning', 'facultyDevelopment'].reduce((s, t) => s + typeMin(t), 0),
     selfLearning: typeMin('selfLearning'),
     facultyDevelopment: typeMin('facultyDevelopment'),
     classes: sorted.filter((e) => e.activityType === 'class').length,
@@ -154,6 +156,24 @@ export function buildMonthlyReport(rows, month, courses = []) {
     issues: issuesOf(sorted),
     kpi,
   };
+}
+
+/**
+ * v110: one rule for "Working days" (first page) and "Present" (biometric section).
+ * A day counts when the faculty entered a daily entry, or the biometric file marks it O (on duty).
+ * Holiday (H, declared by Admin), declared Leave / Week off (and C / E leave from the biometric file) never count.
+ * H = holidays, L = leave / week off days.
+ */
+export function dayCounts(days, attendance = {}, bioRows = []) {
+  const bio = Object.fromEntries((bioRows || []).map((r) => [r.date, r]));
+  let working = 0, holidays = 0, leave = 0;
+  days.forEach((d) => {
+    const marks = [bio[d.date]?.mark, attendance[d.date]?.mark];
+    if (bio[d.date]?.status === 'Holiday (H)' || marks.includes('H')) { holidays += 1; return; }
+    if (marks.some((m) => ['W', 'X', 'C', 'E'].includes(m))) { leave += 1; return; }
+    if (d.entries.length > 0 || marks.includes('O')) working += 1;
+  });
+  return { workingDays: working, present: working, holidayDays: holidays, leaveDays: leave };
 }
 
 /** Issues faced ("Issue faced? Yes" on any activity), longest first; over1h marks those over 1 hour. */
