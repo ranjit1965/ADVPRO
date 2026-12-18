@@ -1,4 +1,4 @@
-# Daily Entry Report (v110)
+# Daily Entry Report (v111)
 
 A modern React frontend for the Advpro **Faculty Daily Activity** application. It keeps the
 existing workflow (menu structure, the Faculty Daily Activity Entry screen with its nine
@@ -1318,3 +1318,9 @@ React 19, Vite 7, Tailwind CSS 4, React Router 7, Recharts, ExcelJS, lucide-reac
 * **Biometric section**: the Biometric hours / Entered hours cards and the Bio hrs / Entered hrs / Hours diff columns are removed (also in Excel). Everything else stays.
 * **Reminder when logging out**: if the biometric file shows an hour or more than the entries cover (e.g. in 09:30, out 21:00, entries until 20:00), the faculty gets a notice on Logout listing those dates (this and last month, before today) asking to enter them properly. API: `GET /api/biometric/entry-gaps`.
 * **Charts (sections 2 and 3)**: the pie shows % on the slices and its legend (below) carries name, hours and %; the week chart has two-line labels and a segment shows its name only when it fits, else only the hours, so text no longer overlaps (screen and PDF).
+
+### v111
+* **HR mails to faculty (Deferred Report, Certification Completed, Performance mail)** now go to **both** the faculty's official email and personal email in Employees (trimmed, blanks skipped, the same address twice in a different case sent once). Before, the Deferred Report and Certification Completed emails went only to the official email (the personal one was used only when the official one was empty).
+* **Sender (HR mail)**: the HR who clicks Send sends from their **official email** in Employees, or from their **personal Gmail** when the official one is empty (before, an HR with only a Gmail got "No HR mail" or the mail went out as another HR). Replies come to the same address. The CEO & MD copy (CC) is never also a To.
+* **Errors shown**: the Performance mail says at once when SMTP is not set up or your record has no email; the Deferred / Completed Send shows the reason of a failed email, and the success message names the From address.
+* Note: the server signs in to SMTP with `SMTP_USER`. Gmail / Google Workspace shows the HR address as From only when it is added as a verified **"Send mail as"** address of that account (Gmail > Settings > Accounts > Send mail as); otherwise Gmail shows `SMTP_USER` as From while Reply-To still points to the HR mail. Microsoft 365 needs "Send As" permission on the HR mailbox or it refuses the email (the error is now shown).

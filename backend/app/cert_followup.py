@@ -5,7 +5,8 @@ When the ending month of a row is over and a target certification is not complet
     (H1 → H2 ... H6 → H1, same number of months, starting the month after the old ending month). If HR already
     assigned that next quarter, the targets are added to it. The old row keeps them, marked as carried.
     This runs once a day inside the API (CERT_FOLLOWUP_ENABLED) and whenever the report is opened.
-Emails are sent only when HR clicks Send (never automatically), from the HR mail to the employee's email in Employees:
+Emails are sent only when HR clicks Send (never automatically), from the HR mail to the employee's official and
+personal email in Employees (v111: both addresses; before, only the official one, or the personal one when it was empty):
   * Deferred Report: one per ended row with unfinished certifications (marked `deferredMail`).
   * Certification Completed: one per row for the certifications newly marked Completed Yes (each target marked
     `completedMail`).
@@ -107,14 +108,17 @@ def templates() -> dict:
 
 
 def _email_of(q: dict) -> dict:
-    u = db.users.find_one({**q, "active": {"$ne": False}, "email": {"$nin": [None, ""]}}, {"name": 1, "code": 1, "email": 1}, sort=[("name", 1)])
-    return {"name": u.get("name", ""), "code": u.get("code", ""), "email": u["email"]} if u else {}
+    """First active user matching `q` with an official or personal email (v111: the personal Gmail counts too)."""
+    u = db.users.find_one({**q, "active": {"$ne": False}, "$or": [{"email": {"$nin": [None, ""]}}, {"personalEmail": {"$nin": [None, ""]}}]},
+                          {"name": 1, "code": 1, "email": 1, "personalEmail": 1}, sort=[("name", 1)])
+    return {"name": u.get("name", ""), "code": u.get("code", ""), "email": mailer.sender_email(u)} if u else {}
 
 
 def mail_ids(me: dict | None = None) -> dict:
-    """HR mail and CEO & MD mail from the employee records: the HR clicking Send when they have an email,
-    else the first active HR user with an email; the CEO & MD (MANAGER) user's email for the CC."""
-    hr = {"name": me.get("name", ""), "code": me.get("code", ""), "email": me["email"]} if me and me.get("role") == "HR" and me.get("email") else _email_of({"role": "HR"})
+    """HR mail and CEO & MD mail from the employee records: the HR clicking Send (their official email, else their
+    personal Gmail), else the first active HR user with an email; the CEO & MD (MANAGER) user's email for the CC."""
+    mine = mailer.sender_email(me) if me and me.get("role") == "HR" else ""
+    hr = {"name": me.get("name", ""), "code": me.get("code", ""), "email": mine} if mine else _email_of({"role": "HR"})
     return {"hr": hr, "superAdmin": _email_of({"role": "MANAGER"})}
 
 
@@ -292,7 +296,8 @@ def pending_mails(kind: str, today: date | None = None) -> list[dict]:
         targets = pick(row)
         if targets:
             u = db.users.find_one({"code": row["employeeCode"]}, {"email": 1, "personalEmail": 1, "name": 1}) or {}
-            out.append({"row": row, "targets": targets, "name": u.get("name") or row.get("employeeName", ""), "email": u.get("email") or u.get("personalEmail") or ""})
+            emails = mailer.faculty_emails(u)  # v111: official and personal email, not only the first one
+            out.append({"row": row, "targets": targets, "name": u.get("name") or row.get("employeeName", ""), "emails": emails, "email": ", ".join(emails)})
     return out
 
 
@@ -304,7 +309,7 @@ def running_not_completed(today: date | None = None) -> list[dict]:
         targets = pending_targets(row)
         if targets:
             u = db.users.find_one({"code": row["employeeCode"]}, {"email": 1, "personalEmail": 1, "name": 1}) or {}
-            out.append({"id": row["id"], "employeeCode": row["employeeCode"], "name": u.get("name") or row.get("employeeName", ""), "email": u.get("email") or u.get("personalEmail") or "",
+            out.append({"id": row["id"], "employeeCode": row["employeeCode"], "name": u.get("name") or row.get("employeeName", ""), "email": ", ".join(mailer.faculty_emails(u)),
                         "quarter": row.get("quarter"), "endMonth": row.get("endMonth"), "endLabel": month_label(row.get("endMonth", "")), "courses": [t["name"] for t in targets]})
     return out
 
@@ -324,32 +329,32 @@ def send(kind: str, by: str, ids: list[str] | None = None, me: dict | None = Non
     if not mailer.smtp_configured():
         return {"sent": [], "skipped": [], "failed": [], "error": "Email is not set up on the server (SMTP_* in backend/.env)."}
     if not hr_email:
-        return {"sent": [], "skipped": [], "failed": [], "error": "No HR mail: add the email of the HR user in Employees."}
+        return {"sent": [], "skipped": [], "failed": [], "error": "No HR mail: add the official or personal (Gmail) email of the HR user in Employees."}
     for p in pending_mails(kind):
         row = p["row"]
         if ids and row["id"] not in ids:
             continue
-        if not p["email"]:
+        if not p["emails"]:
             skipped.append({"id": row["id"], "name": p["name"], "reason": "No email in Employees"})
             continue
         subject, text = compose(kind, row, p["name"], hr_email, p["targets"])
         try:
-            mailer.send_mail(p["email"], subject, text, reply_to=hr_email, cc=cc or None, from_name="HR", from_addr=hr_email)
+            mailer.send_mail(p["emails"], subject, text, reply_to=hr_email, cc=cc or None, from_name="HR", from_addr=hr_email)
         except Exception as e:  # noqa: BLE001 - one failure must not stop the others; can be sent again
             log.warning("%s email for %s failed: %s", kind, row["id"], e)
             failed.append({"id": row["id"], "name": p["name"], "error": str(e)})
             continue
-        mark = {"status": "Sent", "to": p["email"], "from": hr_email, "cc": cc, "at": now(), "by": by}
+        mark = {"status": "Sent", "to": p["emails"], "from": hr_email, "cc": cc, "at": now(), "by": by}
         if kind == "deferred":
             col.update_one({"_id": row["_id"]}, {"$set": {"deferredMail": mark}})
         else:
             names = {t["name"] for t in p["targets"]}
             targets = [{**t, "completedMail": mark} if t.get("name") in names and t.get("achieved") == "Yes" else t for t in row["targets"]]
             col.update_one({"_id": row["_id"]}, {"$set": {"targets": targets}})
-        sent.append({"id": row["id"], "name": p["name"], "to": p["email"]})
+        sent.append({"id": row["id"], "name": p["name"], "to": p["emails"]})
     summary = {"at": now(), "by": by, "sent": len(sent), "skipped": len(skipped), "failed": len(failed)}
     db.db.settings.update_one({"_id": SETTINGS_ID}, {"$set": {f"lastSend.{kind}": summary}}, upsert=True)
-    return {"sent": sent, "skipped": skipped, "failed": failed}
+    return {"sent": sent, "skipped": skipped, "failed": failed, "from": hr_email, "cc": cc}
 
 
 def run(today: date | None = None, by: str = "System") -> dict:

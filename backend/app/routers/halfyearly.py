@@ -318,17 +318,22 @@ def perf_send(body: PerfSendIn, me: dict = Depends(perf_roles)):
         raise HTTPException(404, "Report row not found")
     row = upgrade(row)
     u = db.users.find_one({"code": row["employeeCode"]}) or {}
-    to = [e for e in dict.fromkeys([u.get("email"), u.get("personalEmail")]) if e]
+    to = mailer.faculty_emails(u)  # v111: trimmed, blanks and duplicates (any case) dropped
     if not to:
-        raise HTTPException(400, "This faculty has no email in the employee record")
+        raise HTTPException(400, "This faculty has no official or personal email in Employees")
+    if not mailer.smtp_configured():
+        raise HTTPException(503, "Email is not set up on the server (SMTP_* in backend/.env).")
+    hr_email = mailer.sender_email(me)  # v111: HR's official email, else their personal Gmail
+    if not hr_email:
+        raise HTTPException(400, "Your record in Employees has no official or personal email to send from. Add one and try again.")
     targets = "\n".join(f"- {t.get('name')}: {t.get('achieved') or 'Not updated'}" for t in row["targets"]) or "-"
     values = {"name": u.get("name") or row.get("employeeName", ""), "code": row["employeeCode"], "quarter": row.get("quarter") or "",
               "period": cert_followup.period_of(row), "targets": targets, "note": body.note, "hrName": me.get("name", "")}
     subject, text = cert_followup.fill(body.subject, values), cert_followup.fill(body.body, values)
     try:
-        mailer.send_mail(to, subject, text, reply_to=me.get("email") or None, from_name="HR", from_addr=me.get("email") or None)
+        mailer.send_mail(to, subject, text, reply_to=hr_email, from_name="HR", from_addr=hr_email)
     except Exception as exc:  # noqa: BLE001
         raise HTTPException(502, f"Mail did not send: {exc}") from exc
-    mark = {"to": to, "subject": subject, "at": now(), "by": me["name"]}
+    mark = {"to": to, "from": hr_email, "subject": subject, "at": now(), "by": me["name"]}
     col.update_one({"id": body.rowId}, {"$push": {"performanceMails": mark}})
     return {"ok": True, **mark}

@@ -85,7 +85,7 @@ function PerformanceCard({ rows }) {
     setBusy('send');
     try {
       const res = await api.sendPerformanceMail({ rowId, subject: form.subject, body: form.body, note });
-      toast.success(`Sent to ${res.to.join(', ')}.`);
+      toast.success(`Sent from ${res.from} to ${res.to.join(', ')}.`);
       setNote('');
     } catch (err) {
       toast.error(err.message);
@@ -97,7 +97,7 @@ function PerformanceCard({ rows }) {
   if (error) return <ErrorState message={error} onRetry={reload} />;
   if (!tpl) return null;
   return (
-    <Card title={<span className="flex items-center gap-2"><Mail className="size-5 text-brand-600" aria-hidden /> Performance mail</span>} description="Your own template (only you see it). Sent from your HR mail to the faculty's official and personal email in Employees.">
+    <Card title={<span className="flex items-center gap-2"><Mail className="size-5 text-brand-600" aria-hidden /> Performance mail</span>} description="Your own template (only you see it). Sent from your HR mail (your official email in Employees, else your personal Gmail) to the faculty's official and personal email in Employees.">
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         <Select label="Faculty and half-year" searchable sort={false} placeholder="Choose" options={options} value={rowId} onChange={(e) => setRowId(e.target.value)} />
         <Input label="Note ({note})" maxLength={4000} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Optional line for this faculty" />
@@ -150,14 +150,14 @@ function FollowupCard({ onRun, refreshKey }) {
       <Card
         className="mb-5"
         title={<span className="flex items-center gap-2"><Mail className="size-5 text-brand-600" aria-hidden /> Certification emails</span>}
-        description="Emails go only when HR clicks Send, to each employee's email in Employees. Unfinished certifications move to the next quarter automatically when a quarter ends."
+        description="Emails go only when HR clicks Send, to each employee's official and personal email in Employees. Unfinished certifications move to the next quarter automatically when a quarter ends."
         actions={<Button size="sm" variant="secondary" icon={ListChecks} loading={checking} onClick={check}>Check completed / not completed</Button>}
       >
         <dl className="grid grid-cols-1 gap-3 text-[13px] sm:grid-cols-2">
           <div className="rounded-xl border border-ink-200 p-3">
             <dt className="text-xs font-semibold uppercase tracking-wide text-ink-500">From: HR mail</dt>
             <dd className="mt-1">{who(data.hrUser, data.hrEmail)}</dd>
-            <dd className="mt-0.5 text-xs text-ink-500">The email of the HR user in Employees (the HR who clicks Send). Replies come here.</dd>
+            <dd className="mt-0.5 text-xs text-ink-500">The official email of the HR user in Employees, else their personal Gmail (the HR who clicks Send). Replies come here.</dd>
           </div>
           <div className="rounded-xl border border-ink-200 p-3">
             <dt className="text-xs font-semibold uppercase tracking-wide text-ink-500">CC: CEO & MD mail</dt>
@@ -227,7 +227,8 @@ function MailCard({ kind, title, note, data, setData, onSent }) {
     try {
       const r = await api.sendCertMails(kind);
       if (r.error) toast.error(r.error);
-      else toast.success(`${r.sent.length} email(s) sent${r.skipped.length ? `, ${r.skipped.length} without email` : ''}${r.failed.length ? `, ${r.failed.length} failed` : ''}.`);
+      else if (r.failed.length) toast.error(`${r.sent.length} email(s) sent${r.skipped.length ? `, ${r.skipped.length} without email` : ''}, ${r.failed.length} failed: ${r.failed[0].error}`);
+      else toast.success(`${r.sent.length} email(s) sent from ${r.from}${r.skipped.length ? `, ${r.skipped.length} without email` : ''}.`);
       setData(r.followup);
       onSent?.();
     } catch (err) {
