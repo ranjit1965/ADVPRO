@@ -1,0 +1,130 @@
+"""v112: each HR user's own mail sign-in, so HR mails to faculty go out from the HR mailbox itself.
+
+The Deferred Report, Certification Completed and Performance mails are sent by signing in to the SMTP server
+with the HR user's own address (e.g. HR@vectratech.in) and its app password. They are never sent from the
+server's SMTP_USER / SMTP_FROM (developer) mail: when the HR who clicks Send has not set up their mail, the
+send is refused with a message telling them to set it up.
+
+The app password is stored encrypted (Fernet; key from HR_MAIL_SECRET_KEY, else JWT_SECRET) and is never sent
+back to the browser.
+"""
+import base64
+import hashlib
+import smtplib
+import ssl
+from datetime import datetime, timezone
+
+from cryptography.fernet import Fernet, InvalidToken
+
+from . import db, mailer
+from .config import settings
+
+col = db.db.hr_mail_accounts  # {_id: userId, email, host, port, starttls, password (encrypted), updatedAt, lastTest}
+
+# Known providers by the domain of a free mail address; a company domain picks its host in the form.
+HOSTS = {"gmail.com": ("smtp.gmail.com", 587), "googlemail.com": ("smtp.gmail.com", 587),
+         "outlook.com": ("smtp.office365.com", 587), "hotmail.com": ("smtp.office365.com", 587),
+         "zoho.com": ("smtp.zoho.com", 587), "zohomail.in": ("smtp.zoho.in", 587)}
+PRESETS = [
+    {"label": "Google Workspace / Gmail", "host": "smtp.gmail.com", "port": 587},
+    {"label": "Microsoft 365 / Outlook", "host": "smtp.office365.com", "port": 587},
+    {"label": "Zoho Mail (India)", "host": "smtp.zoho.in", "port": 587},
+    {"label": "Zoho Mail", "host": "smtp.zoho.com", "port": 587},
+]
+
+
+class HrMailNotSetUp(RuntimeError):
+    pass
+
+
+def _fernet() -> Fernet:
+    secret = (settings.hr_mail_secret_key or settings.jwt_secret).encode()
+    return Fernet(base64.urlsafe_b64encode(hashlib.sha256(b"hr-mail|" + secret).digest()))
+
+
+def _now() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+def own_emails(user: dict) -> list[str]:
+    """The addresses HR may send from: their official and personal email in Employees."""
+    return mailer.emails_of(user.get("email"), user.get("personalEmail"))
+
+
+def public(user: dict | None) -> dict:
+    """What the page shows (no password)."""
+    if not user:
+        return {"ready": False, "emails": [], "presets": PRESETS}
+    d = col.find_one({"_id": user["userId"]}) or {}
+    emails = own_emails(user)
+    ok = bool(d.get("password")) and (d.get("email") or "").lower() in {e.lower() for e in emails}
+    return {"ready": ok, "email": d.get("email") or (emails[0] if emails else ""), "host": d.get("host") or "", "port": d.get("port") or 587,
+            "starttls": d.get("starttls", True), "hasPassword": bool(d.get("password")), "updatedAt": d.get("updatedAt"),
+            "lastTest": d.get("lastTest"), "emails": emails, "presets": PRESETS}
+
+
+def account(user: dict | None) -> dict:
+    """The HR user's own SMTP sign-in, ready for mailer.send_mail(account=...). Raises HrMailNotSetUp."""
+    if not user:
+        raise HrMailNotSetUp("Sign in as the HR user to send this mail.")
+    d = col.find_one({"_id": user["userId"]}) or {}
+    if not d.get("password"):
+        raise HrMailNotSetUp("Your HR mail is not set up. Open HR mail sign-in on this page, enter your HR mail's app password and save. "
+                             "HR mails are never sent from any other mail.")
+    if (d.get("email") or "").lower() not in {e.lower() for e in own_emails(user)}:
+        raise HrMailNotSetUp(f"Your HR mail sign-in ({d.get('email')}) is no longer your email in Employees. Set it up again.")
+    try:
+        password = _fernet().decrypt(d["password"].encode()).decode()
+    except InvalidToken as e:
+        raise HrMailNotSetUp("Your saved HR mail password cannot be read (the server secret changed). Enter it again.") from e
+    return {"email": d["email"], "host": d["host"], "port": int(d.get("port") or 587), "starttls": d.get("starttls", True),
+            "user": d["email"], "password": password}
+
+
+def check_login(acc: dict) -> None:
+    """Signs in to the SMTP server once; raises with the server's reason when it refuses."""
+    ctx = ssl.create_default_context()
+    server = smtplib.SMTP_SSL(acc["host"], acc["port"], timeout=20, context=ctx) if acc["port"] == 465 else smtplib.SMTP(acc["host"], acc["port"], timeout=20)
+    with server as s:
+        if acc["port"] != 465 and acc.get("starttls", True):
+            s.starttls(context=ctx)
+        s.login(acc["user"], acc["password"])
+
+
+def save(user: dict, email: str, host: str, port: int, starttls: bool, password: str | None) -> dict:
+    email = email.strip()
+    if email.lower() not in {e.lower() for e in own_emails(user)}:
+        raise ValueError("Choose your own official or personal email from Employees.")
+    host = (host or "").strip() or HOSTS.get(email.split("@")[-1].lower(), ("", 0))[0]
+    if not host:
+        raise ValueError("Choose the mail provider (SMTP server) of this address.")
+    old = col.find_one({"_id": user["userId"]}) or {}
+    if not password:
+        if not old.get("password") or (old.get("email") or "").lower() != email.lower():
+            raise ValueError("Enter the app password of this mail.")
+        password = _fernet().decrypt(old["password"].encode()).decode()
+    acc = {"email": email, "host": host, "port": port, "starttls": starttls, "user": email, "password": password}
+    try:
+        check_login(acc)
+    except smtplib.SMTPAuthenticationError as e:
+        raise ValueError(f"The mail server refused the sign-in for {email}. Use an app password (not the normal password). Server said: {e.smtp_code} {e.smtp_error.decode(errors='ignore') if isinstance(e.smtp_error, bytes) else e.smtp_error}") from e
+    except (smtplib.SMTPException, OSError) as e:
+        raise ValueError(f"Could not reach {host}:{port}: {e}") from e
+    col.update_one({"_id": user["userId"]}, {"$set": {"email": email, "host": host, "port": port, "starttls": starttls,
+                                                      "password": _fernet().encrypt(password.encode()).decode(),
+                                                      "code": user.get("code"), "updatedAt": _now()}}, upsert=True)
+    return public(user)
+
+
+def send_test(user: dict) -> dict:
+    acc = account(user)
+    mailer.send_mail([acc["email"]], "Daily Entry Report: HR mail test",
+                     "This is a test from Daily Entry Report. HR mails to faculty will be sent from this address.",
+                     from_name="HR", account=acc)
+    col.update_one({"_id": user["userId"]}, {"$set": {"lastTest": {"at": _now(), "ok": True}}})
+    return public(user)
+
+
+def remove(user: dict) -> dict:
+    col.delete_one({"_id": user["userId"]})
+    return public(user)

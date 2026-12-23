@@ -563,8 +563,25 @@ export async function getPerformanceTemplate() {
 export async function savePerformanceTemplate(subject, body) {
   return request('/hr/halfyearly/performance/template', { method: 'PUT', body: { subject, body } });
 }
+export async function getPerformanceRecipients(rowId) {
+  return request(`/hr/halfyearly/performance/recipients/${encodeURIComponent(rowId)}`);
+}
 export async function sendPerformanceMail(body) {
   return request('/hr/halfyearly/performance/send', { method: 'POST', body });
+}
+
+/** v112: the signed-in HR's own mail sign-in; HR mails to faculty go out only from this mailbox. */
+export async function getHrMailAccount() {
+  return request('/hr/halfyearly/hr-mail/sign-in');
+}
+export async function saveHrMailAccount(body) {
+  return request('/hr/halfyearly/hr-mail/sign-in', { method: 'PUT', body });
+}
+export async function testHrMailAccount() {
+  return request('/hr/halfyearly/hr-mail/test', { method: 'POST' });
+}
+export async function removeHrMailAccount() {
+  return request('/hr/halfyearly/hr-mail/sign-in', { method: 'DELETE' });
 }
 
 export async function deleteHalfyearly(id) {

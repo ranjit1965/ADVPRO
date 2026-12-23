@@ -1,4 +1,4 @@
-# Daily Entry Report (v111)
+# Daily Entry Report (v112)
 
 A modern React frontend for the Advpro **Faculty Daily Activity** application. It keeps the
 existing workflow (menu structure, the Faculty Daily Activity Entry screen with its nine
@@ -1324,3 +1324,9 @@ React 19, Vite 7, Tailwind CSS 4, React Router 7, Recharts, ExcelJS, lucide-reac
 * **Sender (HR mail)**: the HR who clicks Send sends from their **official email** in Employees, or from their **personal Gmail** when the official one is empty (before, an HR with only a Gmail got "No HR mail" or the mail went out as another HR). Replies come to the same address. The CEO & MD copy (CC) is never also a To.
 * **Errors shown**: the Performance mail says at once when SMTP is not set up or your record has no email; the Deferred / Completed Send shows the reason of a failed email, and the success message names the From address.
 * Note: the server signs in to SMTP with `SMTP_USER`. Gmail / Google Workspace shows the HR address as From only when it is added as a verified **"Send mail as"** address of that account (Gmail > Settings > Accounts > Send mail as); otherwise Gmail shows `SMTP_USER` as From while Reply-To still points to the HR mail. Microsoft 365 needs "Send As" permission on the HR mailbox or it refuses the email (the error is now shown).
+
+### v112
+* **HR mails go out only from the HR's own mailbox.** Before, the app sent through the server's `SMTP_USER` (e.g. a developer Gmail) and only put the HR mail in From / Reply-To; Gmail replaces such a From with the signed-in account, so faculty saw `HR <developer@gmail.com>`. Now the Deferred Report, Certification Completed and Performance mails sign in to the HR mailbox itself (e.g. `HR@vectratech.in`) and send from it. If the HR who clicks Send has not set it up, nothing is sent and the page says so; there is no fallback to the server / developer mail or to another HR's mail.
+* **New card: HR > Halfyearly Program Report > Mail to faculty > HR mail sign-in.** Each HR picks their address (official or personal from Employees), the provider (Google Workspace / Gmail, Microsoft 365, Zoho, or a known host) and enters the **app password** once. Save checks the sign-in with the mail server before saving; **Send test mail** sends a test from the HR mail to itself. The password is stored encrypted (`HR_MAIL_SECRET_KEY`, else derived from `JWT_SECRET`) and never sent back to the browser. API: `GET/PUT/DELETE /api/hr/halfyearly/hr-mail/sign-in`, `POST /api/hr/halfyearly/hr-mail/test`.
+* **Recipients shown before sending.** The Performance mail asks with the exact From and To (official and personal email from Employees) before Send, so a wrong address can be corrected in Employees first. API: `GET /api/hr/halfyearly/performance/recipients/{rowId}`. Bounces ("Address not found") now come back to the HR mailbox, not the developer mail.
+* New backend dependency: `cryptography` (in requirements.txt; run `pip install -r requirements.txt`).

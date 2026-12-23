@@ -7,6 +7,8 @@ class Settings(BaseSettings):
     mongodb_uri: str = "mongodb://localhost:27017"
     mongodb_db: str = "daily_entry_report"
     jwt_secret: str = "dev-secret-change-me"
+    # v112: encrypts each HR user's own mail app password; empty = derived from JWT_SECRET
+    hr_mail_secret_key: str = ""
     jwt_expire_minutes: int = 720
     cors_origins: str = "http://localhost:5173"
 

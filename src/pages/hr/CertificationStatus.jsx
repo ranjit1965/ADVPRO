@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, ListChecks, Mail, Pencil, Save, Send } from 'lucide-react';
+import { ArrowLeft, KeyRound, ListChecks, Mail, Pencil, Save, Send, Trash2 } from 'lucide-react';
 import * as api from '../../services/api';
 import PageHeader from '../../components/ui/PageHeader';
 import Card from '../../components/ui/Card';
@@ -45,9 +45,78 @@ export default function CertificationStatus() {
         description="Deferred Report, Certification Completed and Performance emails. Record the certification status in Halfyearly Program Report."
         actions={<Button variant="secondary" icon={ArrowLeft} onClick={() => navigate('/hr-report/halfyearly')}>Halfyearly Program Report</Button>}
       />
+      <HrMailCard onChange={reload} />
       <FollowupCard onRun={reload} refreshKey={data} />
       {canPerf && <PerformanceCard rows={data || []} />}
     </>
+  );
+}
+
+/**
+ * v112: the HR's own mail sign-in. HR mails to faculty are sent by signing in to this mailbox with its app
+ * password, so they come from the HR mail itself; without it nothing is sent (never from the developer mail).
+ */
+function HrMailCard({ onChange }) {
+  const toast = useToast();
+  const confirm = useConfirm();
+  const { data: loaded, error, reload } = useAsync(() => api.getHrMailAccount(), []);
+  const [acc, setAcc] = useState(null);
+  const [form, setForm] = useState({ email: '', host: '', port: 587, password: '' });
+  const [busy, setBusy] = useState('');
+  useEffect(() => setAcc(loaded), [loaded]);
+  useEffect(() => {
+    if (acc) setForm({ email: acc.email || acc.emails?.[0] || '', host: acc.host || '', port: acc.port || 587, password: '' });
+  }, [acc]);
+  const isFree = /@(gmail|googlemail)\.com$/i.test(form.email);
+
+  const run = async (key, fn, ok) => {
+    setBusy(key);
+    try {
+      setAcc(await fn());
+      toast.success(ok);
+      onChange?.();
+    } catch (err) {
+      toast.error(err.message);
+    } finally {
+      setBusy('');
+    }
+  };
+  const save = () => run('save', () => api.saveHrMailAccount({ email: form.email, host: form.host, port: Number(form.port) || 587, starttls: Number(form.port) !== 465, password: form.password }), `Signed in. HR mails will be sent from ${form.email}.`);
+  const test = () => run('test', () => api.testHrMailAccount(), `Test mail sent from ${acc.email} to itself. Check its inbox.`);
+  const remove = async () => {
+    if (!(await confirm({ title: 'Remove HR mail sign-in', message: 'HR mails cannot be sent until you set it up again. Remove?', confirmLabel: 'Remove' }))) return;
+    run('remove', () => api.removeHrMailAccount(), 'HR mail sign-in removed.');
+  };
+
+  if (error) return <ErrorState message={error} onRetry={reload} />;
+  if (!acc) return null;
+  return (
+    <Card
+      title={<span className="flex items-center gap-2"><KeyRound className="size-5 text-brand-600" aria-hidden /> HR mail sign-in</span>}
+      description="Deferred Report, Certification Completed and Performance mails go out only from your own HR mail. Sign in once with its app password (not the normal password)."
+    >
+      <p className={`mb-3 text-sm font-medium ${acc.ready ? 'text-success-700' : 'text-danger-700'}`}>
+        {acc.ready ? `Ready: mails are sent from ${acc.email}.` : 'Not set up: HR mails cannot be sent until you sign in below.'}
+      </p>
+      {acc.emails.length === 0 ? (
+        <p className="text-sm text-danger-700">Your record in Employees has no email. Add your HR mail there first.</p>
+      ) : (
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
+          <Select label="Send from" sort={false} options={acc.emails.map((e) => ({ value: e, label: e }))} value={form.email} onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))} />
+          <Select label="Mail provider (SMTP server)" sort={false} placeholder={isFree ? 'Gmail (automatic)' : 'Choose'}
+            options={[...acc.presets.map((p) => ({ value: p.host, label: `${p.label} (${p.host})` })), ...(form.host && !acc.presets.some((p) => p.host === form.host) ? [{ value: form.host, label: form.host }] : [])]}
+            value={form.host} onChange={(e) => setForm((f) => ({ ...f, host: e.target.value, port: 587 }))} />
+          <Input label="Port" type="number" value={form.port} onChange={(e) => setForm((f) => ({ ...f, port: e.target.value }))} />
+          <Input label="App password" type="password" autoComplete="new-password" value={form.password} placeholder={acc.hasPassword ? 'Saved (leave empty to keep)' : '16-character app password'} onChange={(e) => setForm((f) => ({ ...f, password: e.target.value }))} />
+        </div>
+      )}
+      <p className="mt-2 text-[12px] text-ink-500">Google Workspace / Gmail: turn on 2-Step Verification, then create an app password at myaccount.google.com/apppasswords. Microsoft 365: SMTP sign-in must be allowed for this mailbox.</p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <Button size="sm" icon={Save} loading={busy === 'save'} disabled={!form.email} onClick={save}>Save and check sign-in</Button>
+        {acc.ready && <Button size="sm" variant="secondary" icon={Send} loading={busy === 'test'} onClick={test}>Send test mail</Button>}
+        {acc.hasPassword && <Button size="sm" variant="secondary" icon={Trash2} loading={busy === 'remove'} onClick={remove}>Remove</Button>}
+      </div>
+    </Card>
   );
 }
 
@@ -81,7 +150,16 @@ function PerformanceCard({ rows }) {
   const send = async () => {
     const r = rows.find((x) => x.id === rowId);
     if (!r) return toast.error('Choose the faculty and half-year first.');
-    if (!(await confirm({ title: 'Send performance mail', message: `Send this email to ${r.employeeName} (official and personal email)?`, confirmLabel: 'Send' }))) return;
+    let who;
+    try {
+      who = await api.getPerformanceRecipients(rowId);
+    } catch (err) {
+      return toast.error(err.message);
+    }
+    if (!who.ready) return toast.error('Set up your HR mail sign-in (above) first. HR mails are never sent from any other mail.');
+    if (!who.to.length) return toast.error(`${r.employeeName} has no official or personal email in Employees.`);
+    const msg = `From: ${who.from}\nTo: ${who.to.join(', ')}\n\nCheck these are ${r.employeeName}'s real addresses (a wrong address in Employees comes back as "Address not found"). Send now?`;
+    if (!(await confirm({ title: 'Send performance mail', message: msg, confirmLabel: 'Send' }))) return;
     setBusy('send');
     try {
       const res = await api.sendPerformanceMail({ rowId, subject: form.subject, body: form.body, note });
@@ -97,7 +175,7 @@ function PerformanceCard({ rows }) {
   if (error) return <ErrorState message={error} onRetry={reload} />;
   if (!tpl) return null;
   return (
-    <Card title={<span className="flex items-center gap-2"><Mail className="size-5 text-brand-600" aria-hidden /> Performance mail</span>} description="Your own template (only you see it). Sent from your HR mail (your official email in Employees, else your personal Gmail) to the faculty's official and personal email in Employees.">
+    <Card title={<span className="flex items-center gap-2"><Mail className="size-5 text-brand-600" aria-hidden /> Performance mail</span>} description="Your own template (only you see it). Sent only from your own HR mail (HR mail sign-in above) to the faculty's official and personal email in Employees.">
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         <Select label="Faculty and half-year" searchable sort={false} placeholder="Choose" options={options} value={rowId} onChange={(e) => setRowId(e.target.value)} />
         <Input label="Note ({note})" maxLength={4000} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Optional line for this faculty" />
@@ -157,7 +235,7 @@ function FollowupCard({ onRun, refreshKey }) {
           <div className="rounded-xl border border-ink-200 p-3">
             <dt className="text-xs font-semibold uppercase tracking-wide text-ink-500">From: HR mail</dt>
             <dd className="mt-1">{who(data.hrUser, data.hrEmail)}</dd>
-            <dd className="mt-0.5 text-xs text-ink-500">The official email of the HR user in Employees, else their personal Gmail (the HR who clicks Send). Replies come here.</dd>
+            <dd className="mt-0.5 text-xs text-ink-500">Your own HR mail from HR mail sign-in above. Emails go out only from it, never from another mail. Replies come here.</dd>
           </div>
           <div className="rounded-xl border border-ink-200 p-3">
             <dt className="text-xs font-semibold uppercase tracking-wide text-ink-500">CC: CEO & MD mail</dt>

@@ -12,7 +12,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, model_validator
 
-from .. import cert_followup, db
+from .. import cert_followup, db, hr_mail
 from ..schemas import Form
 from ..security import manage_access, is_super_admin, require_section, current_user, require_roles
 HALFYEARLY_ROLES = ("HR", "MANAGER", "ADMIN")  # v60: not MIS
@@ -308,6 +308,23 @@ def perf_save(body: TemplateIn, me: dict = Depends(perf_roles)):
     return _perf_template(me)
 
 
+@router.get("/performance/recipients/{rid}")
+def perf_recipients(rid: str, me: dict = Depends(perf_roles)):
+    """v112: the From and To the Performance mail will use, shown before Send so a wrong address can be fixed in Employees."""
+    row = col.find_one({"id": rid})
+    if not row:
+        raise HTTPException(404, "Report row not found")
+    u = db.users.find_one({"code": row["employeeCode"]}, {"email": 1, "personalEmail": 1, "name": 1}) or {}
+    mine = hr_mail.public(me)
+    return {"to": mailer_emails(u), "official": (u.get("email") or "").strip(), "personal": (u.get("personalEmail") or "").strip(),
+            "from": mine["email"] if mine["ready"] else "", "ready": mine["ready"]}
+
+
+def mailer_emails(u: dict) -> list[str]:
+    from .. import mailer  # noqa: PLC0415
+    return mailer.faculty_emails(u)
+
+
 @router.post("/performance/send")
 def perf_send(body: PerfSendIn, me: dict = Depends(perf_roles)):
     """Sends the performance mail to the faculty's official and personal email, from HR's own mail."""
@@ -321,19 +338,63 @@ def perf_send(body: PerfSendIn, me: dict = Depends(perf_roles)):
     to = mailer.faculty_emails(u)  # v111: trimmed, blanks and duplicates (any case) dropped
     if not to:
         raise HTTPException(400, "This faculty has no official or personal email in Employees")
-    if not mailer.smtp_configured():
-        raise HTTPException(503, "Email is not set up on the server (SMTP_* in backend/.env).")
-    hr_email = mailer.sender_email(me)  # v111: HR's official email, else their personal Gmail
-    if not hr_email:
-        raise HTTPException(400, "Your record in Employees has no official or personal email to send from. Add one and try again.")
+    try:  # v112: only from the HR's own mailbox, never from the server / developer mail
+        acc = hr_mail.account(me)
+    except hr_mail.HrMailNotSetUp as e:
+        raise HTTPException(400, str(e)) from e
+    hr_email = acc["email"]
     targets = "\n".join(f"- {t.get('name')}: {t.get('achieved') or 'Not updated'}" for t in row["targets"]) or "-"
     values = {"name": u.get("name") or row.get("employeeName", ""), "code": row["employeeCode"], "quarter": row.get("quarter") or "",
               "period": cert_followup.period_of(row), "targets": targets, "note": body.note, "hrName": me.get("name", "")}
     subject, text = cert_followup.fill(body.subject, values), cert_followup.fill(body.body, values)
     try:
-        mailer.send_mail(to, subject, text, reply_to=hr_email, from_name="HR", from_addr=hr_email)
+        mailer.send_mail(to, subject, text, reply_to=hr_email, from_name="HR", account=acc)
     except Exception as exc:  # noqa: BLE001
         raise HTTPException(502, f"Mail did not send: {exc}") from exc
     mark = {"to": to, "from": hr_email, "subject": subject, "at": now(), "by": me["name"]}
     col.update_one({"id": body.rowId}, {"$push": {"performanceMails": mark}})
     return {"ok": True, **mark}
+
+
+# ---------------------------------------------------------------- v112: the HR's own mail sign-in
+
+class HrMailIn(BaseModel):
+    email: str = Field(min_length=3, max_length=200)
+    host: str = Field(default="", max_length=200)
+    port: int = Field(default=587, ge=1, le=65535)
+    starttls: bool = True
+    password: str = Field(default="", max_length=200)  # empty = keep the saved one
+
+
+mail_roles = require_roles("HR", "MANAGER", "ADMIN")
+
+
+@router.get("/hr-mail/sign-in")
+def mail_account(me: dict = Depends(mail_roles)):
+    """The signed-in user's own HR mail sign-in (no password)."""
+    return hr_mail.public(me)
+
+
+@router.put("/hr-mail/sign-in")
+def mail_account_save(body: HrMailIn, me: dict = Depends(mail_roles)):
+    """Checks the sign-in with the mail server, then saves it (password encrypted)."""
+    try:
+        return hr_mail.save(me, body.email, body.host, body.port, body.starttls, body.password.replace(" ", "") or None)
+    except ValueError as e:
+        raise HTTPException(400, str(e)) from e
+
+
+@router.post("/hr-mail/test")
+def mail_account_test(me: dict = Depends(mail_roles)):
+    """Sends a test mail from the HR mail to itself."""
+    try:
+        return hr_mail.send_test(me)
+    except hr_mail.HrMailNotSetUp as e:
+        raise HTTPException(400, str(e)) from e
+    except Exception as e:  # noqa: BLE001
+        raise HTTPException(502, f"Test mail did not send: {e}") from e
+
+
+@router.delete("/hr-mail/sign-in")
+def mail_account_remove(me: dict = Depends(mail_roles)):
+    return hr_mail.remove(me)

@@ -11,15 +11,16 @@ personal email in Employees (v111: both addresses; before, only the official one
   * Certification Completed: one per row for the certifications newly marked Completed Yes (each target marked
     `completedMail`).
 HR edits both email templates in HR › Certification Status ({name}, {quarter}, {courses} ... are filled in).
-v52: the mail ids come from the employee records (no typing): the email is sent from the HR mail (the HR user's
-email in Employees; the HR who clicks Send, else the first active HR) with the CEO & MD's email in CC.
+v52: the mail ids come from the employee records (no typing), with the CEO & MD's email in CC.
+v112: the email is sent only from the mailbox of the HR who clicks Send, signed in with their own app password
+(app/hr_mail.py); never from the server SMTP_FROM (developer) mail or another HR's mail.
 """
 import logging
 import threading
 import time
 from datetime import date, datetime, timezone
 
-from . import db, mailer
+from . import db, hr_mail, mailer
 from .auto_inactive import local_now, local_today
 from .config import settings
 
@@ -125,7 +126,12 @@ def mail_ids(me: dict | None = None) -> dict:
 def get_settings(me: dict | None = None) -> dict:
     doc = db.db.settings.find_one({"_id": SETTINGS_ID}) or {}
     ids = mail_ids(me)
-    return {"hrEmail": ids["hr"].get("email", ""), "ccEmail": ids["superAdmin"].get("email", ""), "hrUser": ids["hr"], "superAdminUser": ids["superAdmin"], "updatedBy": doc.get("updatedBy"), "updatedAt": doc.get("updatedAt"),
+    mine = hr_mail.public(me)  # v112: the clicking HR's own mail sign-in; the mails go out only from it
+    if mine.get("ready"):
+        ids["hr"] = {"name": me.get("name", ""), "code": me.get("code", ""), "email": mine["email"]}
+    elif me:
+        ids["hr"] = {"name": me.get("name", ""), "code": me.get("code", ""), "email": ""}
+    return {"hrMail": mine, "hrEmail": ids["hr"].get("email", ""), "ccEmail": ids["superAdmin"].get("email", ""), "hrUser": ids["hr"], "superAdminUser": ids["superAdmin"], "updatedBy": doc.get("updatedBy"), "updatedAt": doc.get("updatedAt"),
             "lastRun": doc.get("lastRun"), "lastSend": doc.get("lastSend") or {}, "enabled": settings.cert_followup_enabled,
             "time": settings.cert_followup_time, "templates": templates(), "placeholders": PLACEHOLDERS}
 
@@ -323,13 +329,15 @@ def send(kind: str, by: str, ids: list[str] | None = None, me: dict | None = Non
     """Sends the Deferred Report or the Certification Completed email to every row waiting for it (or only `ids`),
     from the HR mail with the CEO & MD mail in CC (both from the employee records)."""
     cfg = get_settings(me)
-    hr_email = cfg["hrEmail"]
+    # v112: sent only from the mailbox of the HR who clicks Send (their own sign-in), never from the server /
+    # developer mail (SMTP_FROM) or another HR's mail.
+    try:
+        acc = hr_mail.account(me)
+    except hr_mail.HrMailNotSetUp as e:
+        return {"sent": [], "skipped": [], "failed": [], "error": str(e)}
+    hr_email = acc["email"]
     cc = [e for e in (cfg["ccEmail"],) if e and e.lower() != (hr_email or "").lower()]  # the CEO & MD gets a copy
     sent, skipped, failed = [], [], []
-    if not mailer.smtp_configured():
-        return {"sent": [], "skipped": [], "failed": [], "error": "Email is not set up on the server (SMTP_* in backend/.env)."}
-    if not hr_email:
-        return {"sent": [], "skipped": [], "failed": [], "error": "No HR mail: add the official or personal (Gmail) email of the HR user in Employees."}
     for p in pending_mails(kind):
         row = p["row"]
         if ids and row["id"] not in ids:
@@ -339,7 +347,7 @@ def send(kind: str, by: str, ids: list[str] | None = None, me: dict | None = Non
             continue
         subject, text = compose(kind, row, p["name"], hr_email, p["targets"])
         try:
-            mailer.send_mail(p["emails"], subject, text, reply_to=hr_email, cc=cc or None, from_name="HR", from_addr=hr_email)
+            mailer.send_mail(p["emails"], subject, text, reply_to=hr_email, cc=cc or None, from_name="HR", account=acc)
         except Exception as e:  # noqa: BLE001 - one failure must not stop the others; can be sent again
             log.warning("%s email for %s failed: %s", kind, row["id"], e)
             failed.append({"id": row["id"], "name": p["name"], "error": str(e)})
