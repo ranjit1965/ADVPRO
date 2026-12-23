@@ -25,12 +25,22 @@ col = db.db.hr_mail_accounts  # {_id: userId, email, host, port, starttls, passw
 HOSTS = {"gmail.com": ("smtp.gmail.com", 587), "googlemail.com": ("smtp.gmail.com", 587),
          "outlook.com": ("smtp.office365.com", 587), "hotmail.com": ("smtp.office365.com", 587),
          "zoho.com": ("smtp.zoho.com", 587), "zohomail.in": ("smtp.zoho.in", 587)}
+# v114: Hostinger (the office domain mail, e.g. HR@vectratech.in) is first and the default for a company domain.
+# Hostinger signs in with the mailbox's normal password (port 465 SSL, or 587 STARTTLS); Google / Microsoft
+# need an app password. "password" tells the page which one to ask for.
+DEFAULT_HOST = "smtp.hostinger.com"
 PRESETS = [
-    {"label": "Google Workspace / Gmail", "host": "smtp.gmail.com", "port": 587},
-    {"label": "Microsoft 365 / Outlook", "host": "smtp.office365.com", "port": 587},
-    {"label": "Zoho Mail (India)", "host": "smtp.zoho.in", "port": 587},
-    {"label": "Zoho Mail", "host": "smtp.zoho.com", "port": 587},
+    {"label": "Hostinger Mail (office domain mail)", "host": "smtp.hostinger.com", "port": 465, "password": "mailbox"},
+    {"label": "Google Workspace / Gmail", "host": "smtp.gmail.com", "port": 587, "password": "app"},
+    {"label": "Microsoft 365 / Outlook", "host": "smtp.office365.com", "port": 587, "password": "app"},
+    {"label": "Zoho Mail (India)", "host": "smtp.zoho.in", "port": 587, "password": "app"},
+    {"label": "Zoho Mail", "host": "smtp.zoho.com", "port": 587, "password": "app"},
 ]
+
+
+def default_host(email: str) -> tuple[str, int]:
+    """Gmail / Outlook addresses use their own server; any company domain defaults to Hostinger."""
+    return HOSTS.get(email.split("@")[-1].lower(), (DEFAULT_HOST, 465))
 
 
 class HrMailNotSetUp(RuntimeError):
@@ -61,7 +71,8 @@ def public(user: dict | None) -> dict:
     d = col.find_one({"_id": user["userId"]}) or {}
     emails = own_emails(user)
     ok = bool(d.get("password")) and (d.get("email") or "").lower() in {e.lower() for e in emails}
-    return {"ready": ok, "email": emails[0] if emails else "", "savedEmail": d.get("email") or "", "role": user.get("role"), "host": d.get("host") or "", "port": d.get("port") or 587,
+    dh, dp = default_host(emails[0]) if emails else (DEFAULT_HOST, 465)
+    return {"ready": ok, "email": emails[0] if emails else "", "savedEmail": d.get("email") or "", "role": user.get("role"), "host": d.get("host") or dh, "port": d.get("port") or dp,
             "starttls": d.get("starttls", True), "hasPassword": bool(d.get("password")), "updatedAt": d.get("updatedAt"),
             "lastTest": d.get("lastTest"), "emails": emails, "presets": PRESETS}
 
@@ -99,9 +110,10 @@ def save(user: dict, email: str | None, host: str, port: int, starttls: bool, pa
     if not own:
         raise ValueError("Your record in Employees has no email. Add your official mail there first.")
     email = own[0]
-    host = (host or "").strip() or HOSTS.get(email.split("@")[-1].lower(), ("", 0))[0]
-    if not host:
-        raise ValueError("Choose the mail provider (SMTP server) of this address.")
+    if not (host or "").strip():
+        host, port = default_host(email)
+    host = host.strip()
+    starttls = port != 465  # 465 = SSL from the start, any other port = STARTTLS
     old = col.find_one({"_id": user["userId"]}) or {}
     if not password:
         if not old.get("password") or (old.get("email") or "").lower() != email.lower():
@@ -111,7 +123,8 @@ def save(user: dict, email: str | None, host: str, port: int, starttls: bool, pa
     try:
         check_login(acc)
     except smtplib.SMTPAuthenticationError as e:
-        raise ValueError(f"The mail server refused the sign-in for {email}. Use an app password (not the normal password). Server said: {e.smtp_code} {e.smtp_error.decode(errors='ignore') if isinstance(e.smtp_error, bytes) else e.smtp_error}") from e
+        what = "the mailbox password (the one used in Hostinger webmail)" if "hostinger" in host else "an app password (not the normal password)"
+        raise ValueError(f"The mail server refused the sign-in for {email}. Check {what}. Server said: {e.smtp_code} {e.smtp_error.decode(errors='ignore') if isinstance(e.smtp_error, bytes) else e.smtp_error}") from e
     except (smtplib.SMTPException, OSError) as e:
         raise ValueError(f"Could not reach {host}:{port}: {e}") from e
     col.update_one({"_id": user["userId"]}, {"$set": {"email": email, "host": host, "port": port, "starttls": starttls,
