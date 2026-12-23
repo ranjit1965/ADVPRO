@@ -1,4 +1,4 @@
-# Daily Entry Report (v113)
+# Daily Entry Report (v115)
 
 A modern React frontend for the Advpro **Faculty Daily Activity** application. It keeps the
 existing workflow (menu structure, the Faculty Daily Activity Entry screen with its nine
@@ -1333,3 +1333,10 @@ React 19, Vite 7, Tailwind CSS 4, React Router 7, Recharts, ExcelJS, lucide-reac
 
 ### v113
 * **Mail sign-in: Send from is loaded from the user's own record** in Employees and cannot be picked or typed: the official email (HR → e.g. HR@vectratech.in, CEO & MD → their own mail), else the personal email when the record has no official one. The server ignores any other address. The card is titled "CEO & MD mail sign-in" for the CEO & MD, and explains each field (provider, port, app password). Only the app password is typed.
+
+### v114
+* **Hostinger Mail** added to the mail sign-in provider list and made the **default** for a company domain (e.g. HR@vectratech.in): server `smtp.hostinger.com`, port **465 (SSL)** by default; **587 (STARTTLS)** also works. Hostinger signs in with the **mailbox's normal password** (no app password): the field is labelled "Mailbox password" for Hostinger and "App password" for Google / Microsoft / Zoho, with matching help text. Picking a provider fills in its port. Encrypted storage, Save and check sign-in and Send test mail are unchanged.
+
+### v115
+* **Hostinger: no app password.** With Hostinger Mail chosen the card asks only for the **mailbox password** (no "App password" label, no 16-character hint, help text for Hostinger). The label now follows the chosen server even if the provider list is old.
+* **Optional: passwords kept on the server** so nobody types one in the app. In `backend/.env`: `HR_MAIL_PASSWORDS=hr@vectratech.in:MailboxPassword` (address:password pairs, comma separated; a password must not contain a comma) and/or `HOSTINGER_MAIL_PASSWORD=` (one password for every sender address not listed). When set, the card shows "Configured by admin (server)", is Ready at once, and Save / Send test mail / sending to faculty work without typing; the password is not stored in the database. The mail server still needs this password to sign in. Restart the API after changing `.env`.

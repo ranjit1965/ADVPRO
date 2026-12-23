@@ -9,6 +9,11 @@ class Settings(BaseSettings):
     jwt_secret: str = "dev-secret-change-me"
     # v112: encrypts each HR user's own mail app password; empty = derived from JWT_SECRET
     hr_mail_secret_key: str = ""
+    # v115: optional mailbox passwords kept on the server, so HR does not type one in the app.
+    # HR_MAIL_PASSWORDS = "hr@vectratech.in:Password1,ceo@vectratech.in:Password2" (address:password, comma separated)
+    # HOSTINGER_MAIL_PASSWORD = one password used for every sender address not listed in HR_MAIL_PASSWORDS
+    hr_mail_passwords: str = ""
+    hostinger_mail_password: str = ""
     jwt_expire_minutes: int = 720
     cors_origins: str = "http://localhost:5173"
 

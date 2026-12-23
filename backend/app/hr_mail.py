@@ -64,16 +64,26 @@ def own_emails(user: dict) -> list[str]:
     return [e] if e else []
 
 
+def env_password(email: str) -> str:
+    """v115: the mailbox password set by the admin in backend/.env for this address ('' = none)."""
+    for item in (settings.hr_mail_passwords or "").split(","):
+        addr, sep, pw = item.strip().partition(":")
+        if sep and addr.strip().lower() == (email or "").strip().lower() and pw:
+            return pw
+    return settings.hostinger_mail_password or ""
+
+
 def public(user: dict | None) -> dict:
     """What the page shows (no password)."""
     if not user:
         return {"ready": False, "emails": [], "presets": PRESETS}
     d = col.find_one({"_id": user["userId"]}) or {}
     emails = own_emails(user)
-    ok = bool(d.get("password")) and (d.get("email") or "").lower() in {e.lower() for e in emails}
+    by_admin = bool(emails) and bool(env_password(emails[0]))
+    ok = by_admin or (bool(d.get("password")) and (d.get("email") or "").lower() in {e.lower() for e in emails})
     dh, dp = default_host(emails[0]) if emails else (DEFAULT_HOST, 465)
     return {"ready": ok, "email": emails[0] if emails else "", "savedEmail": d.get("email") or "", "role": user.get("role"), "host": d.get("host") or dh, "port": d.get("port") or dp,
-            "starttls": d.get("starttls", True), "hasPassword": bool(d.get("password")), "updatedAt": d.get("updatedAt"),
+            "starttls": d.get("starttls", True), "hasPassword": bool(d.get("password")) or by_admin, "configuredByAdmin": by_admin, "updatedAt": d.get("updatedAt"),
             "lastTest": d.get("lastTest"), "emails": emails, "presets": PRESETS}
 
 
@@ -82,8 +92,13 @@ def account(user: dict | None) -> dict:
     if not user:
         raise HrMailNotSetUp("Sign in as the HR user to send this mail.")
     d = col.find_one({"_id": user["userId"]}) or {}
+    own = own_emails(user)
+    admin_pw = env_password(own[0]) if own else ""
+    if admin_pw:  # v115: password kept in backend/.env by the admin; host / port from the card, else the default
+        host, port = (d["host"], int(d.get("port") or 465)) if d.get("host") else default_host(own[0])
+        return {"email": own[0], "host": host, "port": port, "starttls": port != 465, "user": own[0], "password": admin_pw}
     if not d.get("password"):
-        raise HrMailNotSetUp("Your HR mail is not set up. Open HR mail sign-in on this page, enter your HR mail's app password and save. "
+        raise HrMailNotSetUp("Your HR mail is not set up. Open HR mail sign-in on this page, enter your mailbox password (Hostinger) or app password (Google / Microsoft) and save. "
                              "HR mails are never sent from any other mail.")
     if (d.get("email") or "").lower() not in {e.lower() for e in own_emails(user)}:
         raise HrMailNotSetUp(f"Your HR mail sign-in ({d.get('email')}) is no longer your email in Employees. Set it up again.")
@@ -115,9 +130,12 @@ def save(user: dict, email: str | None, host: str, port: int, starttls: bool, pa
     host = host.strip()
     starttls = port != 465  # 465 = SSL from the start, any other port = STARTTLS
     old = col.find_one({"_id": user["userId"]}) or {}
+    admin_pw = env_password(email)
+    if admin_pw:
+        password = admin_pw  # v115: set by the admin in backend/.env; nothing to type
     if not password:
         if not old.get("password") or (old.get("email") or "").lower() != email.lower():
-            raise ValueError("Enter the app password of this mail.")
+            raise ValueError("Enter the password of this mail (Hostinger: the mailbox password; Google / Microsoft: an app password).")
         password = _fernet().decrypt(old["password"].encode()).decode()
     acc = {"email": email, "host": host, "port": port, "starttls": starttls, "user": email, "password": password}
     try:
@@ -128,7 +146,7 @@ def save(user: dict, email: str | None, host: str, port: int, starttls: bool, pa
     except (smtplib.SMTPException, OSError) as e:
         raise ValueError(f"Could not reach {host}:{port}: {e}") from e
     col.update_one({"_id": user["userId"]}, {"$set": {"email": email, "host": host, "port": port, "starttls": starttls,
-                                                      "password": _fernet().encrypt(password.encode()).decode(),
+                                                      "password": "" if admin_pw else _fernet().encrypt(password.encode()).decode(),
                                                       "code": user.get("code"), "updatedAt": _now()}}, upsert=True)
     return public(user)
 

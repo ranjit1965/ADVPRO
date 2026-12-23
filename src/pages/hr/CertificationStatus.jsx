@@ -65,9 +65,12 @@ function HrMailCard({ onChange }) {
   const [busy, setBusy] = useState('');
   useEffect(() => setAcc(loaded), [loaded]);
   useEffect(() => {
-    if (acc) setForm({ email: acc.email || '', host: acc.host || (/@(gmail|googlemail)\.com$/i.test(acc.email || '') ? 'smtp.gmail.com' : ''), port: acc.port || 587, password: '' });
+    if (acc) setForm({ email: acc.email || '', host: acc.host || 'smtp.hostinger.com', port: acc.port || 465, password: '' });
   }, [acc]);
-  const isFree = /@(gmail|googlemail)\.com$/i.test(form.email);
+  // v114: Hostinger (office domain mail) signs in with the mailbox's normal password; Google / Microsoft / Zoho need an app password.
+  const preset = acc?.presets.find((p) => p.host === form.host);
+  const mailboxPw = /hostinger/i.test(form.host) || preset?.password === 'mailbox';
+  const byAdmin = !!acc?.configuredByAdmin;
 
   const run = async (key, fn, ok) => {
     setBusy(key);
@@ -93,7 +96,7 @@ function HrMailCard({ onChange }) {
   return (
     <Card
       title={<span className="flex items-center gap-2"><KeyRound className="size-5 text-brand-600" aria-hidden /> {acc.role === 'MANAGER' ? 'CEO & MD mail sign-in' : 'HR mail sign-in'}</span>}
-      description="Deferred Report, Certification Completed and Performance mails go out only from your own mail in Employees. Only the app password needs to be typed, once."
+      description="Deferred Report, Certification Completed and Performance mails go out only from your own mail in Employees. Hostinger needs only the mailbox password (no app password)."
     >
       <p className={`mb-3 text-sm font-medium ${acc.ready ? 'text-success-700' : 'text-danger-700'}`}>
         {acc.ready ? `Ready: mails are sent from ${acc.email}.` : 'Not set up: HR mails cannot be sent until you sign in below.'}
@@ -103,18 +106,30 @@ function HrMailCard({ onChange }) {
       ) : (
         <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
           <Input label="Send from (your mail in Employees)" value={acc.email} readOnly disabled />
-          <Select label="Mail provider (SMTP server)" sort={false} placeholder={isFree ? 'Gmail (automatic)' : 'Choose'}
+          <Select label="Mail provider (SMTP server)" sort={false} placeholder="Choose"
             options={[...acc.presets.map((p) => ({ value: p.host, label: `${p.label} (${p.host})` })), ...(form.host && !acc.presets.some((p) => p.host === form.host) ? [{ value: form.host, label: form.host }] : [])]}
-            value={form.host} onChange={(e) => setForm((f) => ({ ...f, host: e.target.value, port: 587 }))} />
+            value={form.host} onChange={(e) => { const h = e.target.value; setForm((f) => ({ ...f, host: h, port: acc.presets.find((p) => p.host === h)?.port || 587 })); }} />
           <Input label="Port" type="number" value={form.port} onChange={(e) => setForm((f) => ({ ...f, port: e.target.value }))} />
-          <Input label="App password" type="password" autoComplete="new-password" value={form.password} placeholder={acc.hasPassword ? 'Saved (leave empty to keep)' : '16-character app password'} onChange={(e) => setForm((f) => ({ ...f, password: e.target.value }))} />
+          {byAdmin ? (
+            <Input label="Mailbox password" value="Configured by admin (server)" readOnly disabled />
+          ) : (
+          <Input label={mailboxPw ? 'Mailbox password' : 'App password'} type="password" autoComplete="new-password" value={form.password}
+            placeholder={acc.hasPassword ? 'Saved (leave empty to keep)' : mailboxPw ? 'Password of this mailbox (Hostinger webmail)' : '16-character app password'}
+            onChange={(e) => setForm((f) => ({ ...f, password: e.target.value }))} />
+          )}
         </div>
       )}
       <ul className="mt-2 list-disc space-y-0.5 pl-5 text-[12px] text-ink-500">
         <li><b>Send from</b> is loaded from your own record in Employees (official email, else personal). To change it, change your record.</li>
-        <li><b>Mail provider</b>: where this mailbox is hosted. A @gmail.com address or a company mail on Google Workspace = Google Workspace / Gmail; Outlook / Office 365 = Microsoft 365; Zoho = Zoho Mail.</li>
-        <li><b>Port</b>: keep 587 (465 only if your provider says so).</li>
-        <li><b>App password</b>: not your normal password. Google: sign in to this mailbox, turn on 2-Step Verification, open myaccount.google.com/apppasswords, create one and paste the 16 letters. Microsoft 365: SMTP sign-in must be allowed for this mailbox.</li>
+        <li><b>Mail provider</b>: where this mailbox is hosted. Office domain mail (e.g. HR@vectratech.in) = <b>Hostinger Mail</b> (default). A @gmail.com address = Google Workspace / Gmail; Outlook / Office 365 = Microsoft 365; Zoho = Zoho Mail.</li>
+        <li><b>Port</b>: filled in with the provider. Hostinger: 465 (SSL); 587 also works. Google / Microsoft / Zoho: 587.</li>
+        {byAdmin ? (
+          <li><b>Mailbox password</b>: kept on the server by the admin (backend/.env), so nothing to type. The mail server still needs it to sign in; to change it, the admin edits backend/.env and restarts the API.</li>
+        ) : mailboxPw ? (
+          <li><b>Mailbox password</b>: Hostinger needs no app password. Type the normal password of this mailbox (the one used to open it in Hostinger webmail). If it was changed in Hostinger, save the new one here again.</li>
+        ) : (
+          <li><b>App password</b>: not your normal password. Google: sign in to this mailbox, turn on 2-Step Verification, open myaccount.google.com/apppasswords, create one and paste the 16 letters. Microsoft 365: SMTP sign-in must be allowed for this mailbox.</li>
+        )}
       </ul>
       <div className="mt-3 flex flex-wrap gap-2">
         <Button size="sm" icon={Save} loading={busy === 'save'} disabled={!form.email} onClick={save}>Save and check sign-in</Button>
