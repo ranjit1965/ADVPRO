@@ -47,8 +47,11 @@ def _now() -> str:
 
 
 def own_emails(user: dict) -> list[str]:
-    """The addresses HR may send from: their official and personal email in Employees."""
-    return mailer.emails_of(user.get("email"), user.get("personalEmail"))
+    """v113: the one address this user sends from, loaded from their own record in Employees: the official
+    email (e.g. HR@vectratech.in for HR, the CEO & MD's own mail for the CEO & MD), else the personal email
+    when the record has no official one. It cannot be picked or typed."""
+    e = mailer.sender_email(user)
+    return [e] if e else []
 
 
 def public(user: dict | None) -> dict:
@@ -58,7 +61,7 @@ def public(user: dict | None) -> dict:
     d = col.find_one({"_id": user["userId"]}) or {}
     emails = own_emails(user)
     ok = bool(d.get("password")) and (d.get("email") or "").lower() in {e.lower() for e in emails}
-    return {"ready": ok, "email": d.get("email") or (emails[0] if emails else ""), "host": d.get("host") or "", "port": d.get("port") or 587,
+    return {"ready": ok, "email": emails[0] if emails else "", "savedEmail": d.get("email") or "", "role": user.get("role"), "host": d.get("host") or "", "port": d.get("port") or 587,
             "starttls": d.get("starttls", True), "hasPassword": bool(d.get("password")), "updatedAt": d.get("updatedAt"),
             "lastTest": d.get("lastTest"), "emails": emails, "presets": PRESETS}
 
@@ -91,10 +94,11 @@ def check_login(acc: dict) -> None:
         s.login(acc["user"], acc["password"])
 
 
-def save(user: dict, email: str, host: str, port: int, starttls: bool, password: str | None) -> dict:
-    email = email.strip()
-    if email.lower() not in {e.lower() for e in own_emails(user)}:
-        raise ValueError("Choose your own official or personal email from Employees.")
+def save(user: dict, email: str | None, host: str, port: int, starttls: bool, password: str | None) -> dict:
+    own = own_emails(user)  # v113: always the address in the user's own record; anything sent by the page is ignored
+    if not own:
+        raise ValueError("Your record in Employees has no email. Add your official mail there first.")
+    email = own[0]
     host = (host or "").strip() or HOSTS.get(email.split("@")[-1].lower(), ("", 0))[0]
     if not host:
         raise ValueError("Choose the mail provider (SMTP server) of this address.")

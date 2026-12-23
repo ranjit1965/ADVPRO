@@ -359,7 +359,7 @@ def perf_send(body: PerfSendIn, me: dict = Depends(perf_roles)):
 # ---------------------------------------------------------------- v112: the HR's own mail sign-in
 
 class HrMailIn(BaseModel):
-    email: str = Field(min_length=3, max_length=200)
+    email: str | None = Field(default=None, max_length=200)  # v113: ignored; the address comes from the user's record
     host: str = Field(default="", max_length=200)
     port: int = Field(default=587, ge=1, le=65535)
     starttls: bool = True

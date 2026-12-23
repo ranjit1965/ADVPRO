@@ -1,4 +1,4 @@
-# Daily Entry Report (v112)
+# Daily Entry Report (v113)
 
 A modern React frontend for the Advpro **Faculty Daily Activity** application. It keeps the
 existing workflow (menu structure, the Faculty Daily Activity Entry screen with its nine
@@ -1330,3 +1330,6 @@ React 19, Vite 7, Tailwind CSS 4, React Router 7, Recharts, ExcelJS, lucide-reac
 * **New card: HR > Halfyearly Program Report > Mail to faculty > HR mail sign-in.** Each HR picks their address (official or personal from Employees), the provider (Google Workspace / Gmail, Microsoft 365, Zoho, or a known host) and enters the **app password** once. Save checks the sign-in with the mail server before saving; **Send test mail** sends a test from the HR mail to itself. The password is stored encrypted (`HR_MAIL_SECRET_KEY`, else derived from `JWT_SECRET`) and never sent back to the browser. API: `GET/PUT/DELETE /api/hr/halfyearly/hr-mail/sign-in`, `POST /api/hr/halfyearly/hr-mail/test`.
 * **Recipients shown before sending.** The Performance mail asks with the exact From and To (official and personal email from Employees) before Send, so a wrong address can be corrected in Employees first. API: `GET /api/hr/halfyearly/performance/recipients/{rowId}`. Bounces ("Address not found") now come back to the HR mailbox, not the developer mail.
 * New backend dependency: `cryptography` (in requirements.txt; run `pip install -r requirements.txt`).
+
+### v113
+* **Mail sign-in: Send from is loaded from the user's own record** in Employees and cannot be picked or typed: the official email (HR → e.g. HR@vectratech.in, CEO & MD → their own mail), else the personal email when the record has no official one. The server ignores any other address. The card is titled "CEO & MD mail sign-in" for the CEO & MD, and explains each field (provider, port, app password). Only the app password is typed.

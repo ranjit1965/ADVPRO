@@ -65,7 +65,7 @@ function HrMailCard({ onChange }) {
   const [busy, setBusy] = useState('');
   useEffect(() => setAcc(loaded), [loaded]);
   useEffect(() => {
-    if (acc) setForm({ email: acc.email || acc.emails?.[0] || '', host: acc.host || '', port: acc.port || 587, password: '' });
+    if (acc) setForm({ email: acc.email || '', host: acc.host || (/@(gmail|googlemail)\.com$/i.test(acc.email || '') ? 'smtp.gmail.com' : ''), port: acc.port || 587, password: '' });
   }, [acc]);
   const isFree = /@(gmail|googlemail)\.com$/i.test(form.email);
 
@@ -92,17 +92,17 @@ function HrMailCard({ onChange }) {
   if (!acc) return null;
   return (
     <Card
-      title={<span className="flex items-center gap-2"><KeyRound className="size-5 text-brand-600" aria-hidden /> HR mail sign-in</span>}
-      description="Deferred Report, Certification Completed and Performance mails go out only from your own HR mail. Sign in once with its app password (not the normal password)."
+      title={<span className="flex items-center gap-2"><KeyRound className="size-5 text-brand-600" aria-hidden /> {acc.role === 'MANAGER' ? 'CEO & MD mail sign-in' : 'HR mail sign-in'}</span>}
+      description="Deferred Report, Certification Completed and Performance mails go out only from your own mail in Employees. Only the app password needs to be typed, once."
     >
       <p className={`mb-3 text-sm font-medium ${acc.ready ? 'text-success-700' : 'text-danger-700'}`}>
         {acc.ready ? `Ready: mails are sent from ${acc.email}.` : 'Not set up: HR mails cannot be sent until you sign in below.'}
       </p>
       {acc.emails.length === 0 ? (
-        <p className="text-sm text-danger-700">Your record in Employees has no email. Add your HR mail there first.</p>
+        <p className="text-sm text-danger-700">Your record in Employees has no email. Add your official mail there first (Master &gt; Employees).</p>
       ) : (
         <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
-          <Select label="Send from" sort={false} options={acc.emails.map((e) => ({ value: e, label: e }))} value={form.email} onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))} />
+          <Input label="Send from (your mail in Employees)" value={acc.email} readOnly disabled />
           <Select label="Mail provider (SMTP server)" sort={false} placeholder={isFree ? 'Gmail (automatic)' : 'Choose'}
             options={[...acc.presets.map((p) => ({ value: p.host, label: `${p.label} (${p.host})` })), ...(form.host && !acc.presets.some((p) => p.host === form.host) ? [{ value: form.host, label: form.host }] : [])]}
             value={form.host} onChange={(e) => setForm((f) => ({ ...f, host: e.target.value, port: 587 }))} />
@@ -110,7 +110,12 @@ function HrMailCard({ onChange }) {
           <Input label="App password" type="password" autoComplete="new-password" value={form.password} placeholder={acc.hasPassword ? 'Saved (leave empty to keep)' : '16-character app password'} onChange={(e) => setForm((f) => ({ ...f, password: e.target.value }))} />
         </div>
       )}
-      <p className="mt-2 text-[12px] text-ink-500">Google Workspace / Gmail: turn on 2-Step Verification, then create an app password at myaccount.google.com/apppasswords. Microsoft 365: SMTP sign-in must be allowed for this mailbox.</p>
+      <ul className="mt-2 list-disc space-y-0.5 pl-5 text-[12px] text-ink-500">
+        <li><b>Send from</b> is loaded from your own record in Employees (official email, else personal). To change it, change your record.</li>
+        <li><b>Mail provider</b>: where this mailbox is hosted. A @gmail.com address or a company mail on Google Workspace = Google Workspace / Gmail; Outlook / Office 365 = Microsoft 365; Zoho = Zoho Mail.</li>
+        <li><b>Port</b>: keep 587 (465 only if your provider says so).</li>
+        <li><b>App password</b>: not your normal password. Google: sign in to this mailbox, turn on 2-Step Verification, open myaccount.google.com/apppasswords, create one and paste the 16 letters. Microsoft 365: SMTP sign-in must be allowed for this mailbox.</li>
+      </ul>
       <div className="mt-3 flex flex-wrap gap-2">
         <Button size="sm" icon={Save} loading={busy === 'save'} disabled={!form.email} onClick={save}>Save and check sign-in</Button>
         {acc.ready && <Button size="sm" variant="secondary" icon={Send} loading={busy === 'test'} onClick={test}>Send test mail</Button>}
