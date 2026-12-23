@@ -1,4 +1,4 @@
-# Daily Entry Report (v115)
+# Daily Entry Report (v117)
 
 A modern React frontend for the Advpro **Faculty Daily Activity** application. It keeps the
 existing workflow (menu structure, the Faculty Daily Activity Entry screen with its nine
@@ -1340,3 +1340,9 @@ React 19, Vite 7, Tailwind CSS 4, React Router 7, Recharts, ExcelJS, lucide-reac
 ### v115
 * **Hostinger: no app password.** With Hostinger Mail chosen the card asks only for the **mailbox password** (no "App password" label, no 16-character hint, help text for Hostinger). The label now follows the chosen server even if the provider list is old.
 * **Optional: passwords kept on the server** so nobody types one in the app. In `backend/.env`: `HR_MAIL_PASSWORDS=hr@vectratech.in:MailboxPassword` (address:password pairs, comma separated; a password must not contain a comma) and/or `HOSTINGER_MAIL_PASSWORD=` (one password for every sender address not listed). When set, the card shows "Configured by admin (server)", is Ready at once, and Save / Send test mail / sending to faculty work without typing; the password is not stored in the database. The mail server still needs this password to sign in. Restart the API after changing `.env`.
+
+### v116
+* **Hostinger office mail: HR never types a password.** With Hostinger Mail the card shows no password box and no Save step. If the admin has set the mailbox password in `backend/.env` (`HR_MAIL_PASSWORDS=hr@vectratech.in:MailboxPassword`, or `HOSTINGER_MAIL_PASSWORD`), the card says **Ready: sending from hr@vectratech.in** and the Deferred Report, Certification Completed and Performance mails send from it straight away (Send test mail stays). If it is not set, the card says the admin must add that line and restart the API. The password box stays only for Google / Microsoft / Zoho (app password).
+
+### v117
+* **The mailbox password is typed once in the app again; the .env password logic of v115 / v116 is removed** (`HR_MAIL_PASSWORDS` and `HOSTINGER_MAIL_PASSWORD` are no longer read; delete them from `backend/.env` if you added them). With Hostinger Mail (default, port 465) the card shows the **Mailbox password** box (no app-password wording): HR types the normal mailbox password once, **Save and check sign-in** checks it with smtp.hostinger.com and stores it encrypted, then **Send test mail**. Everything else from v111 to v116 stays: Send from locked to the user's own mail in Employees, mails sent only From that HR mail to the faculty, never from the developer / server mail.
