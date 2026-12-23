@@ -104,7 +104,7 @@ export function buildMonthlyReport(rows, month, courses = []) {
   });
 
   const total = sorted.reduce((s, e) => s + e.minutes, 0);
-  const worked = days.filter((d) => d.minutes > 0);
+  const worked = days.filter((d) => d.entries.length > 0); // v118: one rule with dayCounts()
   const longest = worked.reduce((best, d) => (!best || d.minutes > best.minutes ? d : best), null);
 
   const weeks = [];
@@ -115,7 +115,7 @@ export function buildMonthlyReport(rows, month, courses = []) {
       weeks.push(w);
     }
     w.to = d.day;
-    if (d.minutes) w.days += 1;
+    if (d.entries.length) w.days += 1;
     w.minutes += d.minutes;
     REPORT_GROUPS.forEach((g) => (w.byGroup[g.key] += d.byGroup[g.key]));
   });
@@ -124,9 +124,9 @@ export function buildMonthlyReport(rows, month, courses = []) {
   const sessions = sorted.filter((e) => e.activityType === 'class' || e.activityType === 'seminar');
   const kpi = {
     total,
-    workingDays: worked.length,
+    workingDays: worked.length, // v118: days with at least one entry (same as the Day by day chart)
     calendarDays: lastDay,
-    averageDay: worked.length ? Math.round(total / worked.length) : 0,
+    averageDay: worked.length ? Math.round(total / worked.length) : 0, // total ÷ working days
     longest,
     classSeminar: byGroup.class + byGroup.seminar,
     classMinutes: byGroup.class, // v110: Class alone (Seminar / Work Shop is its own card)
@@ -159,21 +159,23 @@ export function buildMonthlyReport(rows, month, courses = []) {
 }
 
 /**
- * v110: one rule for "Working days" (first page) and "Present" (biometric section).
- * A day counts when the faculty entered a daily entry, or the biometric file marks it O (on duty).
- * Holiday (H, declared by Admin), declared Leave / Week off (and C / E leave from the biometric file) never count.
+ * v118: "Working days" = every calendar day with at least one daily entry, exactly the columns of the
+ * "Day by day" chart. Sundays, holidays, leave or week-off days count too when an entry was saved on them.
+ * "Present" (biometric section) = those days plus days the biometric file marks O (on duty) without an entry.
+ * Holiday (H) / Leave (L) count only days with no entry, so a worked holiday is never counted twice.
  * H = holidays, L = leave / week off days.
  */
 export function dayCounts(days, attendance = {}, bioRows = []) {
   const bio = Object.fromEntries((bioRows || []).map((r) => [r.date, r]));
-  let working = 0, holidays = 0, leave = 0;
+  let working = 0, present = 0, holidays = 0, leave = 0;
   days.forEach((d) => {
+    if (d.entries.length > 0) { working += 1; present += 1; return; }
     const marks = [bio[d.date]?.mark, attendance[d.date]?.mark];
     if (bio[d.date]?.status === 'Holiday (H)' || marks.includes('H')) { holidays += 1; return; }
     if (marks.some((m) => ['W', 'X', 'C', 'E'].includes(m))) { leave += 1; return; }
-    if (d.entries.length > 0 || marks.includes('O')) working += 1;
+    if (marks.includes('O')) present += 1;
   });
-  return { workingDays: working, present: working, holidayDays: holidays, leaveDays: leave };
+  return { workingDays: working, present, holidayDays: holidays, leaveDays: leave };
 }
 
 /** Issues faced ("Issue faced? Yes" on any activity), longest first; over1h marks those over 1 hour. */

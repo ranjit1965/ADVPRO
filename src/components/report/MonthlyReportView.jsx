@@ -91,7 +91,7 @@ const ATT_TONE = { W: 'bg-info-50 text-info-700', H: 'bg-success-50 text-success
 export default function MonthlyReportView({ report, faculty, courses, biometric, missing, attendance = {} }) {
   const { days, weeks, groups, topics, log } = report;
   const counts = dayCounts(days, attendance, biometric?.rows);
-  const kpi = { ...report.kpi, workingDays: counts.workingDays }; // v110: same count as Present
+  const kpi = { ...report.kpi, workingDays: counts.workingDays }; // v118: days with an entry (Day by day chart); averageDay uses the same count
   const issues = report.issues || [];
   const longIssues = issues.filter((i) => i.over1h);
   const used = groups.filter((g) => g.minutes > 0);
@@ -424,7 +424,7 @@ function BiometricSection({ biometric, days, counts }) {
         <>
           <div className="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-8">
             <Kpi label="Days" value={summary.days} />
-            <Kpi label="Present" value={counts.present} sub="Days with an entry, or O (on duty)" color="#079455" />
+            <Kpi label="Present" value={counts.present} sub="Days with an entry, plus O (on duty) days" color="#079455" />
             <Kpi label="Holiday (H) / Leave (L)" value={`${counts.holidayDays} / ${counts.leaveDays}`} sub="H: declared by Admin. L: leave or week off" />
             <Kpi label="Missing out punch" value={summary.missingOut} color="#dc6803" />
             <Kpi label="No entries" value={summary.noEntries} color="#dc6803" />

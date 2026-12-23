@@ -36,7 +36,7 @@ export async function downloadMonthlyExcel(report, faculty, courses, biometric, 
   wb.creator = 'Daily Entry Report';
   const { days, weeks, groups, topics, log } = report;
   const counts = dayCounts(days, attendance, biometric?.rows);
-  const kpi = { ...report.kpi, workingDays: counts.workingDays }; // v110: same count as Present
+  const kpi = { ...report.kpi, workingDays: counts.workingDays }; // v118: days with an entry (Day by day chart); averageDay uses the same count
   const g = (k) => groups.find((x) => x.key === k).minutes;
   // v87: activity types with no entry in the month are left out of the Daily and Weekly sheets
   const cols = REPORT_GROUPS.filter((x) => g(x.key) > 0);

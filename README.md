@@ -1346,3 +1346,9 @@ React 19, Vite 7, Tailwind CSS 4, React Router 7, Recharts, ExcelJS, lucide-reac
 
 ### v117
 * **The mailbox password is typed once in the app again; the .env password logic of v115 / v116 is removed** (`HR_MAIL_PASSWORDS` and `HOSTINGER_MAIL_PASSWORD` are no longer read; delete them from `backend/.env` if you added them). With Hostinger Mail (default, port 465) the card shows the **Mailbox password** box (no app-password wording): HR types the normal mailbox password once, **Save and check sign-in** checks it with smtp.hostinger.com and stores it encrypted, then **Send test mail**. Everything else from v111 to v116 stays: Send from locked to the user's own mail in Employees, mails sent only From that HR mail to the faculty, never from the developer / server mail.
+
+### v118: Working days = days with entries
+* **Monthly report, Working days** now counts every calendar day that has at least one daily entry, so it always matches the columns of the **Day by day** chart. Sundays, holidays, leave or week-off days count too when an entry was saved on them (before, those days were dropped, e.g. 16 instead of 18).
+* **Average day** = total working time ÷ that same Working days count; the Weeks table "Days" column and its Month total use the same rule.
+* Biometric section: **Present** = days with an entry plus O (on duty) days without an entry. **Holiday (H) / Leave (L)** now count only days with no entry, so a worked holiday is not counted twice. The Excel download follows the same numbers.
+* Files: `src/utils/monthlyReport.js`, `src/components/report/MonthlyReportView.jsx`, `src/utils/monthlyExcel.js`.
